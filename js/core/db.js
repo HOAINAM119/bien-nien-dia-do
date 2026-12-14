@@ -121,11 +121,15 @@ export const dbAPI = {
     if (existingMeta.length > 0) return false;
 
     const legacy = await txStore(STORES.LEGACY, 'readonly', s => s.get('main_workspace'));
-    if (!legacy || !Array.isArray(legacy.branches)) return false;
+    if (!legacy || !legacy.branches) return false;
 
-    for (const br of legacy.branches) {
-      await this.saveBranch(br);
+    const list = Array.isArray(legacy.branches)
+      ? legacy.branches
+      : Object.values(legacy.branches);
+
+    for (const br of list) {
+      if (br && br.id) await this.saveBranch(br);
     }
-    return true;
+    return list.length > 0;
   }
 };
