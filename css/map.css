@@ -1,0 +1,929 @@
+/* ============================================================================
+   BIÊN NIÊN ĐỊA ĐỒ 1.5 — CSS: MAP.CSS
+   Bản đồ Leaflet, Bảng chỉ số, Sparkline, Công cụ vẽ, Thước đo & Khung in
+   ============================================================================ */
+
+#map-view {
+  flex: 1;
+  position: relative;
+  display: block;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  background-color: #E7DFC8;
+  transition: background 0.3s ease;
+}
+
+/* Nền Mặt biển cổ điển */
+#map.ocean-mode {
+  background: radial-gradient(circle at 50% 45%, #E3ECEB 0%, #D3E1E0 65%, #C4D6D6 100%);
+}
+
+/* Chế độ đang chấm vẽ, vẽ tự do hoặc chọn tọa độ */
+#map.drawing-active {
+  cursor: crosshair !important;
+}
+
+#map.freehand-active {
+  cursor: cell !important;
+}
+
+#map.drawing-active .leaflet-overlay-pane path,
+#map.drawing-active .leaflet-marker-pane,
+#map.drawing-active .leaflet-pane path {
+  pointer-events: none !important;
+}
+
+/* Bộ lọc màu tân cổ điển thế kỷ 19 tông sáng cho nền bản đồ */
+.leaflet-tile-pane {
+  filter: sepia(25%) brightness(104%) contrast(97%) saturate(86%);
+}
+
+/* Lớp vân giấy cổ & độ tối viền siêu nhẹ */
+.paper-grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 390;
+  background-image:
+    radial-gradient(ellipse at center, rgba(250, 246, 236, 0) 58%, rgba(86, 65, 38, 0.14) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* Khung địa đồ khắc đồng có góc trang trí */
+.map-frame-overlay {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(154, 119, 56, 0.52);
+  outline: 3px double rgba(154, 119, 56, 0.28);
+  box-shadow: inset 0 0 0 4px rgba(250, 246, 236, 0.16);
+  pointer-events: none;
+  z-index: 400;
+}
+
+.frame-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--gold-accent);
+  border-style: solid;
+  opacity: 0.85;
+}
+
+.frame-corner.tl { top: -2px; left: -2px; border-width: 2.5px 0 0 2.5px; }
+.frame-corner.tr { top: -2px; right: -2px; border-width: 2.5px 2.5px 0 0; }
+.frame-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 2.5px 2.5px; }
+.frame-corner.br { bottom: -2px; right: -2px; border-width: 0 2.5px 2.5px 0; }
+
+/* ================= BẢNG CHỈ SỐ ĐỘNG, SPARKLINE & HỒ SƠ GIAI ĐOẠN ================= */
+.stats-overlay {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  width: 258px;
+  max-height: calc(100% - 118px);
+  overflow-y: auto;
+  background: rgba(255, 253, 247, 0.95);
+  border: 1px solid var(--gold-border);
+  outline: 1px solid rgba(197, 174, 130, 0.5);
+  outline-offset: -4px;
+  padding: 13px 15px;
+  box-shadow: var(--shadow-soft);
+  z-index: 500;
+  backdrop-filter: blur(4px);
+}
+
+.stats-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--gold-border);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-title-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stat-year-badge {
+  color: var(--crimson);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stats-edit-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  border: 1px solid var(--gold-border);
+  background: var(--bg-panel);
+  color: var(--ink-dark);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.stats-edit-btn:hover {
+  background: var(--gold-accent);
+  border-color: var(--gold-accent);
+  color: #FFFDF7;
+}
+
+.stat-row {
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.stat-val-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.stat-delta {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+  display: none;
+}
+
+.stat-delta.pos {
+  display: inline-block;
+  color: var(--sage);
+  background: rgba(78, 107, 82, 0.14);
+}
+
+.stat-delta.neg {
+  display: inline-block;
+  color: var(--crimson);
+  background: rgba(143, 45, 36, 0.13);
+}
+
+.stat-bar-bg {
+  height: 6px;
+  background: #E6DCC6;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.sparkline-section {
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--gold-border);
+}
+
+.sparkline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.sparkline-toggle-btn {
+  background: none;
+  border: none;
+  font-family: 'Lora', serif;
+  font-size: 10.5px;
+  color: var(--prussian);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.sparkline-wrap {
+  height: 52px;
+  background: rgba(243, 236, 220, 0.65);
+  border: 1px solid #DFD2B5;
+  border-radius: 3px;
+  padding: 3px 4px;
+  overflow: hidden;
+  transition: height 0.2s ease, opacity 0.2s ease;
+}
+
+.sparkline-wrap.collapsed {
+  height: 0;
+  padding: 0;
+  border-width: 0;
+  opacity: 0;
+}
+
+#stats-sparkline-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.phase-dossier-box {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--gold-border);
+}
+
+.phase-dossier-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.phase-dossier-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.era-summary {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 8px;
+  border-top: 1px dashed var(--gold-border);
+  padding-top: 6px;
+  line-height: 1.45;
+}
+
+.phase-dossier-box .era-summary {
+  margin-top: 2px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.phase-constraint-line {
+  margin-top: 5px;
+  padding: 4px 6px;
+  background: rgba(143, 45, 36, 0.06);
+  border-left: 2px solid var(--crimson);
+  font-size: 10.5px;
+  color: #4A3829;
+  line-height: 1.4;
+}
+
+.stage-layer-pill {
+  margin-top: 7px;
+  padding: 4px 7px;
+  background: #F4ECD8;
+  border: 1px solid #D7C5A0;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--prussian);
+  line-height: 1.3;
+}
+
+/* ================= HOA GIÓ, CHỌN NỀN & CÔNG CỤ VẼ ================= */
+.compass-rose {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  width: 72px;
+  height: 72px;
+  z-index: 450;
+  pointer-events: none;
+  opacity: 0.82;
+  filter: drop-shadow(0 2px 4px rgba(43, 33, 24, 0.14));
+}
+
+.layer-bar {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 500;
+  display: flex;
+  gap: 5px;
+  background: rgba(255, 253, 247, 0.94);
+  padding: 4px 5px;
+  border: 1px solid var(--gold-border);
+  box-shadow: var(--shadow-soft);
+}
+
+.layer-btn {
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.layer-btn.active {
+  background: var(--bg-panel);
+  border-color: var(--gold-accent);
+  color: var(--ink-dark);
+  font-weight: 600;
+}
+
+.draw-toolbar {
+  position: absolute;
+  top: 62px;
+  right: 22px;
+  z-index: 500;
+  display: flex;
+  gap: 5px;
+  background: rgba(255, 253, 247, 0.94);
+  padding: 4px 5px;
+  border: 1px solid var(--gold-border);
+  box-shadow: var(--shadow-soft);
+}
+
+.draw-tool-btn {
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border: 1px solid var(--gold-border);
+  background: var(--bg-card);
+  color: var(--ink-dark);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.draw-tool-btn:hover {
+  background: #EFE4CE;
+  border-color: var(--gold-accent);
+}
+
+.draw-tool-btn.active {
+  background: var(--crimson);
+  color: #FFFDF7;
+  border-color: #6E1F18;
+}
+
+.custom-layers-panel {
+  display: none;
+  position: absolute;
+  top: 104px;
+  right: 22px;
+  width: 308px;
+  max-height: calc(100% - 210px);
+  background: rgba(255, 253, 247, 0.97);
+  border: 1px solid var(--gold-accent);
+  box-shadow: 0 8px 24px rgba(43, 33, 24, 0.16);
+  z-index: 550;
+  flex-direction: column;
+}
+
+.custom-layers-panel.open {
+  display: flex;
+}
+
+.custom-layers-list {
+  overflow-y: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 70px;
+}
+
+.custom-item {
+  background: var(--bg-card);
+  border: 1px solid #E2D6BA;
+  padding: 8px 10px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.custom-item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.custom-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  border: 1px solid rgba(43, 33, 24, 0.35);
+}
+
+.custom-item-meta {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.custom-item-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* Nhãn in nghiêng cho Vùng đất tự tạo trên bản đồ */
+.landmass-label {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba(66, 51, 35, 0.86);
+  text-transform: uppercase;
+  text-shadow: 0 0 4px rgba(250, 246, 236, 0.92), 0 0 2px rgba(250, 246, 236, 0.92);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Thanh nổi dưới bản đồ khi đang vẽ / cân đối nét */
+.draw-status-bar {
+  display: none;
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 600;
+  background: rgba(43, 33, 24, 0.95);
+  color: #FAF6EC;
+  border: 1.5px solid var(--gold-accent);
+  padding: 9px 14px;
+  border-radius: 6px;
+  box-shadow: 0 8px 26px rgba(43, 33, 24, 0.34);
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 420px;
+  max-width: 92%;
+}
+
+.draw-status-bar.show {
+  display: flex;
+}
+
+.draw-status-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.draw-input-switch {
+  display: flex;
+  background: rgba(250, 246, 236, 0.14);
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid rgba(197, 174, 130, 0.55);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.input-mode-pill {
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: none;
+  background: transparent;
+  color: #E8DEC8;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.input-mode-pill.active {
+  background: #FAF6EC;
+  color: var(--ink-dark);
+}
+
+.draw-balance-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(197, 174, 130, 0.35);
+}
+
+.smooth-slider-label {
+  font-size: 11px;
+  color: #EFE6D2;
+  white-space: nowrap;
+}
+
+.draw-balance-row input[type="range"] {
+  width: 96px;
+  accent-color: var(--gold-accent);
+}
+
+.draw-status-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.draw-act-btn {
+  font-family: 'Lora', serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--gold-border);
+  background: #FAF6EC;
+  color: var(--ink-dark);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.draw-act-btn.balance {
+  background: #F3ECDC;
+  color: var(--prussian);
+  border-color: var(--gold-accent);
+}
+
+.draw-act-btn.confirm {
+  background: var(--sage);
+  color: #FFFDF7;
+  border-color: #3B543F;
+}
+
+.draw-act-btn.cancel {
+  background: var(--crimson);
+  color: #FFFDF7;
+  border-color: #6E1F18;
+}
+
+/* Chú giải bản đồ */
+.map-legend {
+  position: absolute;
+  bottom: 24px;
+  right: 22px;
+  z-index: 500;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1px solid var(--gold-border);
+  padding: 9px 12px;
+  font-size: 11px;
+  box-shadow: var(--shadow-soft);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.legend-item:last-child {
+  margin-bottom: 0;
+}
+
+.swatch {
+  width: 14px;
+  height: 10px;
+  border: 1px solid rgba(43, 33, 24, 0.4);
+  display: inline-block;
+}
+
+/* ================= TÙY CHỈNH LEAFLET, NHÃN ĐỊA DANH & CHỐNG ĐÈ ================= */
+.leaflet-popup-content-wrapper {
+  background: var(--bg-card);
+  color: var(--ink-dark);
+  border: 1px solid var(--gold-accent);
+  border-radius: 2px;
+  font-family: 'Lora', serif;
+  box-shadow: var(--shadow-soft);
+}
+
+.leaflet-popup-tip {
+  background: var(--bg-card);
+  border: 1px solid var(--gold-accent);
+}
+
+.popup-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--crimson);
+  margin-bottom: 4px;
+  border-bottom: 1px solid #E8DEC8;
+  padding-bottom: 3px;
+}
+
+.popup-meta {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #3E3126;
+}
+
+.popup-del-btn {
+  margin-top: 8px;
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  padding: 3px 8px;
+  background: #FDF4F2;
+  border: 1px solid #D8A9A3;
+  color: var(--crimson);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.city-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1px solid var(--gold-accent);
+  padding: 2px 7px;
+  font-family: 'Playfair Display', serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-dark);
+  white-space: nowrap;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(43, 33, 24, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.city-pin:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(43, 33, 24, 0.24);
+  z-index: 900;
+}
+
+.city-pin .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--crimson);
+  flex-shrink: 0;
+}
+
+.city-pin.capital {
+  border: 1.5px solid var(--crimson);
+  background: #FFFBF0;
+  padding: 2.5px 8px;
+  font-size: 11.5px;
+}
+
+.city-pin.capital .dot {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px rgba(143, 45, 36, 0.24);
+}
+
+.city-pin.port .dot {
+  background: var(--prussian);
+}
+
+.city-pin.secondary {
+  font-size: 10.5px;
+  padding: 1.5px 6px;
+  background: rgba(250, 246, 236, 0.9);
+  border-color: var(--gold-border);
+  color: var(--ink-muted);
+}
+
+.city-pin.alt-marker {
+  border-color: var(--crimson);
+  background: #FFF1EE;
+  color: var(--crimson);
+  position: relative;
+}
+
+.city-pin.alt-marker .pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--crimson);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(143, 45, 36, 0.55);
+  animation: altPulse 2.2s infinite;
+}
+
+@keyframes altPulse {
+  0% { box-shadow: 0 0 0 0 rgba(143, 45, 36, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(143, 45, 36, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(143, 45, 36, 0); }
+}
+
+.city-dot-only {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 2px solid var(--gold-accent);
+  box-shadow: 0 1px 4px rgba(43, 33, 24, 0.3);
+  cursor: pointer;
+}
+
+.city-dot-only.port {
+  border-color: var(--prussian);
+}
+
+.city-dot-only.alt {
+  background: var(--crimson);
+  border-color: #FFFDF7;
+  box-shadow: 0 0 0 2px rgba(143, 45, 36, 0.35);
+}
+
+/* ================= KHUNG IN TƯ LIỆU (ATLAS CLEAN VIEW) ================= */
+.atlas-clean-banner {
+  display: none;
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 650;
+  background: rgba(255, 253, 247, 0.96);
+  border: 1.5px solid var(--gold-accent);
+  outline: 1px solid rgba(197, 174, 130, 0.55);
+  outline-offset: -4px;
+  padding: 9px 18px;
+  box-shadow: var(--shadow-soft);
+  align-items: center;
+  gap: 18px;
+  max-width: 82%;
+}
+
+.atlas-clean-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-dark);
+  letter-spacing: 0.6px;
+}
+
+.atlas-clean-sub {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.atlas-exit-btn {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 4px 9px;
+}
+
+body.clean-view-active header,
+body.clean-view-active .stats-overlay,
+body.clean-view-active .layer-bar,
+body.clean-view-active .draw-toolbar,
+body.clean-view-active .custom-layers-panel,
+body.clean-view-active .logistics-ruler-box,
+body.clean-view-active .draw-status-bar,
+body.clean-view-active .timeline-bar,
+body.clean-view-active .chat-panel,
+body.clean-view-active .leaflet-control-zoom {
+  display: none !important;
+}
+
+body.clean-view-active .atlas-clean-banner {
+  display: flex;
+}
+
+/* ================= THƯỚC ĐO HẬU CẦN & HÀNH QUÂN ANNALES ================= */
+.logistics-ruler-box {
+  display: none;
+  position: absolute;
+  top: 104px;
+  right: 22px;
+  width: 318px;
+  background: rgba(255, 253, 247, 0.97);
+  border: 1px solid var(--gold-accent);
+  box-shadow: 0 8px 24px rgba(43, 33, 24, 0.18);
+  z-index: 560;
+  flex-direction: column;
+}
+
+.logistics-ruler-box.open {
+  display: flex;
+}
+
+.ruler-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ruler-hint {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.ruler-kpi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 9px;
+  background: #F4ECD8;
+  border: 1px solid var(--gold-border);
+  border-radius: 3px;
+}
+
+.ruler-km {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  color: var(--crimson);
+}
+
+.ruler-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ruler-mode-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--ink-dark);
+  padding-bottom: 4px;
+  border-bottom: 1px dashed #E5D9BE;
+}
+
+.ruler-mode-item strong {
+  color: var(--prussian);
+  white-space: nowrap;
+}
+
+.ruler-note {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.ruler-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ruler-pin {
+  background: #2B2118;
+  color: #FAF6EC;
+  border: 1px solid var(--gold-accent);
+  font-family: 'Lora', serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(43, 33, 24, 0.25);
+}
+
+/* ================= RESPONSIVE LAPTOP (BẢN ĐỒ) ================= */
+@media (max-width: 1400px) {
+  .stats-overlay {
+    width: 236px;
+    left: 16px;
+    top: 16px;
+    padding: 10px 12px;
+  }
+  .layer-bar {
+    top: 16px;
+    right: 16px;
+  }
+  .draw-toolbar {
+    top: 54px;
+    right: 16px;
+  }
+  .layer-btn,
+  .draw-tool-btn {
+    font-size: 10.5px;
+    padding: 4px 7px;
+  }
+}

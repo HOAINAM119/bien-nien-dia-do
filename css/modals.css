@@ -1,0 +1,383 @@
+/* ============================================================================
+   BIÊN NIÊN ĐỊA ĐỒ 1.5 — CSS: MODALS.CSS
+   Khung hộp thoại, biểu mẫu nhập liệu, Keyframe & So sánh Đa nhánh (Diff)
+   ============================================================================ */
+
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 33, 24, 0.52);
+  z-index: 2200;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 480px;
+  max-width: 92vw;
+  max-height: 90vh;
+  background: var(--bg-card);
+  border: 2px solid var(--gold-accent);
+  outline: 1px solid rgba(197, 174, 130, 0.5);
+  outline-offset: -6px;
+  box-shadow: 0 14px 36px rgba(43, 33, 24, 0.28);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-card.modal-wide {
+  width: 600px;
+}
+
+.modal-card.modal-diff {
+  width: 690px;
+}
+
+.modal-head {
+  padding: 13px 18px;
+  background: #EFE6D2;
+  border-bottom: 1px solid var(--gold-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.modal-head h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+}
+
+.modal-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-body.modal-scroll {
+  overflow-y: auto;
+}
+
+.modal-section-box {
+  background: #FAF5E8;
+  border: 1px solid #DFD3B8;
+  border-radius: 4px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.modal-section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-dark);
+  border-bottom: 1px dashed var(--gold-border);
+  padding-bottom: 4px;
+}
+
+.modal-hint {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group select,
+.form-group textarea {
+  font-family: 'Lora', serif;
+  font-size: 13px;
+  padding: 7px 10px;
+  border: 1px solid var(--gold-border);
+  background: #FFFDF9;
+  color: var(--ink-dark);
+  border-radius: 3px;
+}
+
+.form-group input[type="file"] {
+  font-family: 'Lora', serif;
+  font-size: 12px;
+  padding: 4px;
+  border: 1px dashed var(--gold-border);
+  background: #FAF6EC;
+  border-radius: 3px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 110px 1fr 1fr;
+  gap: 10px;
+}
+
+.form-row-3-eq {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.form-row-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.keyframe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.keyframe-item {
+  background: var(--bg-card);
+  border: 1px solid #E2D6BA;
+  border-radius: 3px;
+  padding: 7px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.keyframe-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keyframe-item-head {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.keyframe-item-vals {
+  font-size: 11px;
+  color: var(--prussian);
+}
+
+.keyframe-item-note {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.keyframe-empty {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+  padding: 10px;
+}
+
+.upload-preview-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #F6EFE0;
+  border: 1px solid var(--gold-border);
+  border-radius: 3px;
+}
+
+.upload-preview-box img {
+  max-height: 72px;
+  max-width: 130px;
+  object-fit: cover;
+  border: 1px solid var(--gold-accent);
+}
+
+.upload-preview-box img.portrait-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.color-dot.active {
+  border-color: var(--ink-dark);
+  transform: scale(1.1);
+}
+
+#draw-color {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--gold-border);
+  background: none;
+  cursor: pointer;
+}
+
+.checkbox-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox-row label {
+  font-weight: 500;
+  color: var(--ink-dark);
+  cursor: pointer;
+}
+
+.modal-foot {
+  padding: 12px 18px;
+  background: #F6EFE0;
+  border-top: 1px solid var(--gold-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.modal-foot .btn-primary {
+  flex: 0 0 auto;
+  padding: 7px 18px;
+}
+
+/* ================= SO SÁNH ĐA NHÁNH SONG SONG (BRANCH DIFF) ================= */
+.diff-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 112px;
+  gap: 10px;
+}
+
+.diff-spark-box {
+  background: #FAF5E8;
+  border: 1px solid #DFD3B8;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.diff-legend-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.diff-metric-card {
+  background: var(--bg-card);
+  border: 1px solid #DFD3B8;
+  border-radius: 4px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.diff-metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.diff-delta-chip {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.diff-delta-chip.pos { background: rgba(78, 107, 82, 0.16); color: var(--sage); }
+.diff-delta-chip.neg { background: rgba(143, 45, 36, 0.15); color: var(--crimson); }
+.diff-delta-chip.zero { background: #EDE4CF; color: var(--ink-muted); }
+
+.diff-bar-line {
+  font-size: 11px;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.diff-events-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.diff-ev-col {
+  background: #FAF5E8;
+  border: 1px solid #DFD3B8;
+  border-radius: 4px;
+  padding: 9px 11px;
+}
+
+.diff-ev-col h4 {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed var(--gold-border);
+  padding-bottom: 4px;
+}
+
+.diff-ev-item {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-dark);
+  padding: 4px 0;
+  border-bottom: 1px dotted #E5D9BE;
+}
+
+.diff-ev-item:last-child {
+  border-bottom: none;
+}
