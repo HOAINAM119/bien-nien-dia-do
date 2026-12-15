@@ -23,6 +23,17 @@ import {
 } from './map/split-map.js';
 
 import {
+  initMapPatches,
+  toggleMapPatches,
+  focusMapPatch,
+  deleteMapPatch,
+  openPatchImportModal,
+  closePatchImportModal,
+  fillPatchImportSample,
+  applyPatchImportJSON
+} from './map/map-patches.js';
+
+import {
   initDrawTools,
   setDrawInputMode,
   onSmoothSliderChange,
@@ -220,6 +231,8 @@ Object.assign(window, {
   switchMode, locateOnMap, toggleChatPanel, toggleCleanView,
   setBaseLayer, toggleBaseVietnam, toggleBaseRivers, toggleSmartLabels,
   toggleSplitMap, openSplitMap, closeSplitMap,
+  toggleMapPatches, focusMapPatch, deleteMapPatch,
+  openPatchImportModal, closePatchImportModal, fillPatchImportSample, applyPatchImportJSON,
   setDrawInputMode, onSmoothSliderChange, balanceCurrentDraft, startDrawing,
   editCustomItemStroke, undoLastDrawPoint, handleStatusCancel,
   openSaveDrawModal, onRouteKindChange, closeSaveDrawModal, pickDrawColor,
@@ -259,6 +272,7 @@ document.addEventListener('keydown', (e) => {
   } else if (store.get('drawMode')) {
     cancelDrawing();
   } else {
+    closePatchImportModal();
     closeBranchTreeModal();
     closeStatsModal();
     closePhaseModal();
@@ -279,6 +293,7 @@ async function startApp() {
 
     const mapHandles = initBaseMap();
     initSplitMap(mapHandles.map);
+    initMapPatches(mapHandles.map);
     initDrawTools(mapHandles);
     initLogisticsRuler(mapHandles.map);
     initChronicle();

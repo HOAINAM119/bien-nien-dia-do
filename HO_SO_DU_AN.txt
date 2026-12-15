@@ -80,4 +80,11 @@ Nguyên tắc kỹ thuật: Trần ~15–20 KB (~400–500 dòng) mỗi tệp m�
 7. GHI CHÚ VẬN HÀNH NHANH KHI CODE TIẾP
 - Luồng Event Bus lõi (store.js): branch:loaded | year:request -> year:changed | branch:save | chronicle:updated | map:flyTo | map:invalidate | draw:cancel | ruler:toggle | event:coordsPicked.
 - Thêm nút onclick mới trong HTML: phải export từ mô-đun và đăng ký vào Object.assign(window, ...) trong js/main.js.
-- Phím mở DevTools dự phòng (khi F12 bị khóa âm lượng laptop): Ctrl + Shift + J hoặc chuột phải -> Inspect -> Console.
+- Phím mở DevTools dự phòng (khi F12 bị khóa âm lượng laptop): Ctrl + Shift + J hoặc chuột phải -> Inspect -> 
+Console.
+[15/12/2026 — Hoàn thành Chặng 1.5b: Đa nhánh trực quan & Màn hình đôi]
+- Nhánh Git: v1.5 (IndexedDB v3 đa bảng, ES Modules).
+- Nhịp 1 (js/modules/branch-tree.js): Sơ đồ Cây Rẽ Nhánh SVG kéo thả/thu phóng, rẽ nhánh con trực tiếp và chỉnh liên kết phả hệ cha-con.
+- Nhịp 2 (js/map/split-map.js): Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ góc nhìn 2 chiều, khóa/mở khóa mốc năm đối chiếu 2 thời kỳ và bảng chỉ số mini động.
+- Nhịp 3 (js/map/map-patches.js): Cơ chế Vá Bản Đồ Động có thời hạn (blockade, zone, route, marker) tự sinh từ Bảng Can Thiệp Nhân Quả và hỗ trợ nhập gói JSON chuẩn hóa từ AI.
+- Chặng tiếp theo: 1.5c (Tích hợp cổng AI nhân quả trực tiếp & bài phân tích chuyên sâu trong articles_store).

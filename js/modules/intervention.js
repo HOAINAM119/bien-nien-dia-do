@@ -1,6 +1,6 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MODULES: INTERVENTION.JS
-   Bảng Can Thiệp Nhân Quả cục bộ & Cầu nối gói dữ kiện sang Gemini (sẵn cho API AI)
+   BIÊN NIÊN ĐỊA ĐỒ 1.5b — MODULES: INTERVENTION.JS
+   Bảng Can Thiệp Nhân Quả cục bộ, tự sinh Vá Bản Đồ Động & Cầu nối AI JSON
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -54,6 +54,176 @@ export function fillPrompt(text) {
   input.focus();
 }
 
+function makeLocalDiamondPolygon([lat, lng], dLat = 0.55, dLng = 0.65) {
+  return [
+    [+(lat + dLat).toFixed(4), +(lng - dLng * 0.35).toFixed(4)],
+    [+(lat + dLat * 0.25).toFixed(4), +(lng + dLng).toFixed(4)],
+    [+(lat - dLat).toFixed(4), +(lng + dLng * 0.3).toFixed(4)],
+    [+(lat - dLat * 0.3).toFixed(4), +(lng - dLng).toFixed(4)]
+  ];
+}
+
+function buildInterventionPatches(scenarioType, coords, regionName, targetYear, analysis, eventId) {
+  const [lat, lng] = coords;
+  const hueCoords = [16.56, 107.63];
+  const daNangCoords = [16.0544, 108.2022];
+  const giaDinhCoords = [10.65, 106.55];
+  const nearHue = Math.hypot(lat - hueCoords[0], lng - hueCoords[1]) < 0.45;
+  const hubTarget = nearHue ? daNangCoords : hueCoords;
+
+  if (scenarioType === 'tech') {
+    return [
+      {
+        id: generateId('patch'),
+        kind: 'marker',
+        name: `Căn cứ khí tài ${regionName}`,
+        iconLabel: '⚓',
+        yearStart: targetYear,
+        yearEnd: targetYear + 25,
+        coords,
+        color: '#2A4D69',
+        source: 'intervention',
+        reason: analysis.shortTerm,
+        eventId
+      },
+      {
+        id: generateId('patch'),
+        kind: 'route',
+        name: `Tuyến tuần duyên hơi nước (${formatYear(targetYear)})`,
+        iconLabel: '〰',
+        yearStart: targetYear,
+        yearEnd: targetYear + 25,
+        coords: [coords, [+(lat + 0.1).toFixed(4), +(lng + 0.85).toFixed(4)], hubTarget],
+        color: '#2A4D69',
+        dashArray: '8 5',
+        source: 'intervention',
+        reason: 'Tăng cường cơ động phòng thủ duyên hải và liên lạc với Kinh kỳ.',
+        eventId
+      }
+    ];
+  }
+
+  if (scenarioType === 'war') {
+    return [
+      {
+        id: generateId('patch'),
+        kind: 'blockade',
+        name: `Vành đai phong tỏa ${regionName}`,
+        iconLabel: '⚔',
+        yearStart: targetYear,
+        yearEnd: targetYear + 8,
+        coords,
+        radius: 76000,
+        color: '#8F2D24',
+        dashArray: '7 5',
+        source: 'intervention',
+        reason: analysis.reality,
+        eventId
+      },
+      {
+        id: generateId('patch'),
+        kind: 'route',
+        name: `Hành lang tiếp vận khẩn cấp (${formatYear(targetYear)})`,
+        iconLabel: '〰',
+        yearStart: targetYear,
+        yearEnd: targetYear + 8,
+        coords: [coords, [+(lat + (hubTarget[0] - lat) * 0.5).toFixed(4), +(Math.min(lng, hubTarget[1]) - 0.55).toFixed(4)], hubTarget],
+        color: '#8F2D24',
+        dashArray: '5 5',
+        source: 'intervention',
+        reason: 'Tuyến vận lương đường bộ ứng phó nguy cơ cắt đứt đường biển.',
+        eventId
+      }
+    ];
+  }
+
+  if (scenarioType === 'port') {
+    return [
+      {
+        id: generateId('patch'),
+        kind: 'marker',
+        name: `Thương cảng mở cửa ${regionName}`,
+        iconLabel: '⛵',
+        yearStart: targetYear,
+        yearEnd: targetYear + 30,
+        coords,
+        color: '#2D6A4F',
+        source: 'intervention',
+        reason: analysis.shortTerm,
+        eventId
+      },
+      {
+        id: generateId('patch'),
+        kind: 'route',
+        name: `Hải trình ngoại thương ${regionName}`,
+        iconLabel: '〰',
+        yearStart: targetYear,
+        yearEnd: targetYear + 30,
+        coords: [coords, [+(lat - 0.15).toFixed(4), +(lng + 1.35).toFixed(4)], [+(lat - 0.55).toFixed(4), +(lng + 2.75).toFixed(4)]],
+        color: '#2D6A4F',
+        dashArray: '9 5',
+        source: 'intervention',
+        reason: 'Kết nối thương thuyền quốc tế và xưởng đóng tàu thí điểm.',
+        eventId
+      }
+    ];
+  }
+
+  if (scenarioType === 'disaster') {
+    const isNearSouth = Math.hypot(lat - giaDinhCoords[0], lng - giaDinhCoords[1]) < 1.2;
+    const reliefFrom = isNearSouth ? hueCoords : giaDinhCoords;
+    return [
+      {
+        id: generateId('patch'),
+        kind: 'zone',
+        name: `Vùng thiên tai ${regionName}`,
+        iconLabel: '◈',
+        yearStart: targetYear,
+        yearEnd: targetYear + 4,
+        coords: makeLocalDiamondPolygon(coords, 0.58, 0.68),
+        color: '#B5651D',
+        fillOpacity: 0.25,
+        dashArray: '5 4',
+        source: 'intervention',
+        reason: analysis.shortTerm,
+        eventId
+      },
+      {
+        id: generateId('patch'),
+        kind: 'route',
+        name: `Tuyến điều chuyển lúa gạo cứu tế (${formatYear(targetYear)})`,
+        iconLabel: '〰',
+        yearStart: targetYear,
+        yearEnd: targetYear + 4,
+        coords: [reliefFrom, [15.5, 109.2], coords],
+        color: '#9A7738',
+        dashArray: '6 5',
+        source: 'intervention',
+        reason: analysis.reality,
+        eventId
+      }
+    ];
+  }
+
+  return [
+    {
+      id: generateId('patch'),
+      kind: 'zone',
+      name: `Vùng thí điểm cải cách ${regionName}`,
+      iconLabel: '✦',
+      yearStart: targetYear,
+      yearEnd: targetYear + 15,
+      coords,
+      radius: 56000,
+      color: '#9A7738',
+      fillOpacity: 0.18,
+      source: 'intervention',
+      reason: analysis.longTerm,
+      eventId
+    }
+  ];
+}
+
 function evaluateLocalIntervention(rawText, targetYear) {
   const lower = rawText.toLowerCase();
   let coords = [16.4637, 107.5909];
@@ -73,8 +243,10 @@ function evaluateLocalIntervention(rawText, targetYear) {
     regionName = 'Gia Định & Nam Kỳ';
   }
 
+  let scenarioType = 'general';
   let analysis;
   if (lower.includes('tặng') || lower.includes('viện trợ') || lower.includes('súng') || lower.includes('vũ khí') || lower.includes('hơi nước') || lower.includes('công nghệ')) {
+    scenarioType = 'tech';
     analysis = {
       title: `Tiếp nhận Khí tài & Hiện đại hóa Quân sự (${formatYear(targetYear)})`,
       reality: 'Sở hữu đột biến khí tài hiện đại nhưng vấp phải nút thắt vật chất lớn: thiếu nguồn than đá ổn định, xưởng sửa chữa nồi hơi, đạn dược chuẩn hóa và đội ngũ sĩ quan, thợ máy vận hành.',
@@ -86,6 +258,7 @@ function evaluateLocalIntervention(rawText, targetYear) {
       caption: 'Biên chế tàu hơi nước và khí tài mới tại cửa biển'
     };
   } else if (lower.includes('tấn công') || lower.includes('chiến tranh') || lower.includes('phong tỏa') || lower.includes('xâm lược') || lower.includes('nổ súng') || lower.includes('pháp')) {
+    scenarioType = 'war';
     analysis = {
       title: `Khủng hoảng Quân sự & Phong tỏa Duyên hải (${formatYear(targetYear)})`,
       reality: 'Hỏa lực hải quân hiện đại tạo áp lực trực diện lên các pháo đài cửa biển, trong khi tuyến tiếp vận lương thực Bắc - Nam qua đường biển đứng trước nguy cơ bị cắt đứt.',
@@ -97,6 +270,7 @@ function evaluateLocalIntervention(rawText, targetYear) {
       caption: 'Sơ đồ phòng thủ cửa biển và tuyến tiếp vận khẩn cấp'
     };
   } else if (lower.includes('cảng') || lower.includes('thương') || lower.includes('tàu') || lower.includes('mở cửa')) {
+    scenarioType = 'port';
     analysis = {
       title: `Thử nghiệm Mở Cảng & Đóng Tàu (${formatYear(targetYear)})`,
       reality: 'Ngân khố ban đầu chịu áp lực lớn do phải nhập vật liệu cơ khí và thuê kỹ sư ngoại quốc; giới quan lại bảo thủ phản đối vì lo ngại mất kiểm soát ngoại thương.',
@@ -108,6 +282,7 @@ function evaluateLocalIntervention(rawText, targetYear) {
       caption: 'Ký họa thương cảng và xưởng đóng tàu thí điểm'
     };
   } else if (lower.includes('hạn hán') || lower.includes('vỡ đê') || lower.includes('thiên tai') || lower.includes('lũ') || lower.includes('mất mùa')) {
+    scenarioType = 'disaster';
     analysis = {
       title: `Khủng hoảng Thiên tai & Lương thực (${formatYear(targetYear)})`,
       reality: 'Hệ thống vận chuyển Bắc - Nam phụ thuộc gió mùa khiến việc điều chuyển lúa gạo cứu tế từ Nam Kỳ ra Bắc gặp độ trễ lớn.',
@@ -131,7 +306,7 @@ function evaluateLocalIntervention(rawText, targetYear) {
     };
   }
 
-  return { coords, regionName, analysis };
+  return { coords, regionName, scenarioType, analysis };
 }
 
 export function runIntervention() {
@@ -153,7 +328,9 @@ export function runIntervention() {
   const parsedYear = yearMatch ? parseInt(yearMatch[1], 10) : (br.currentYear + 2);
   const targetYear = Math.min(br.timelineRange.max, Math.max(br.timelineRange.min, parsedYear));
 
-  const { coords, regionName, analysis } = evaluateLocalIntervention(rawText, targetYear);
+  const { coords, regionName, scenarioType, analysis } = evaluateLocalIntervention(rawText, targetYear);
+  const eventId = generateId('alt');
+  const newPatches = buildInterventionPatches(scenarioType, coords, regionName, targetYear, analysis, eventId);
 
   br.isCounterfactual = true;
   br.isAlt = true;
@@ -170,7 +347,8 @@ export function runIntervention() {
       <li><strong>Trung & Dài hạn:</strong> ${analysis.longTerm}</li>
     </ul>
     <div style="font-size:11.5px; color: var(--prussian); margin-top:6px;">
-      ✓ Đã lưu vào nhánh "<strong>${escapeHtml(br.name)}</strong>", chấm mốc <strong>★ ${formatYear(targetYear)}</strong> lên thanh thời gian và ghi vào <strong>Biên niên sử</strong>.
+      ✓ Đã lưu vào nhánh "<strong>${escapeHtml(br.name)}</strong>", chấm mốc <strong>★ ${formatYear(targetYear)}</strong>,
+      tạo <strong>${newPatches.length} bản vá bản đồ động</strong> và ghi vào <strong>Biên niên sử</strong>.
     </div>
   `;
 
@@ -191,8 +369,11 @@ export function runIntervention() {
     deltas: analysis.deltas
   });
 
+  if (!Array.isArray(br.mapPatches)) br.mapPatches = [];
+  br.mapPatches.push(...newPatches);
+
   br.chronicleEvents.push({
-    id: generateId('alt'),
+    id: eventId,
     year: targetYear,
     region: regionName,
     category: 'Phản thực',
@@ -208,6 +389,7 @@ export function runIntervention() {
   });
 
   renderChatHistory();
+  store.emit('patches:changed');
   store.emit('chronicle:updated');
   store.emit('year:request', { year: br.currentYear, silent: true });
   store.emit('map:flyTo', { coords, zoom: 7, duration: 1.0 });
@@ -224,6 +406,7 @@ export function copyGeminiBridge() {
   const customCount = (br.customLandmasses?.length || 0)
     + (br.customTerritories?.length || 0)
     + (br.customRoutes?.length || 0);
+  const patchCount = (br.mapPatches || []).length;
   const branchCount = Math.max(1, (store.get('branchesMeta') || []).length);
 
   const payload = `[GÓI DỮ KIỆN MÔ PHỎNG — NĂM ${formatYear(br.currentYear)}]
@@ -231,12 +414,12 @@ export function copyGeminiBridge() {
 - Phân kỳ giai đoạn hiện tại: ${phase ? `${phase.name} (${formatYearRange(phase.startYear, phase.endYear)})` : br.timelineRange.label}
 - Lực cản vật chất giai đoạn: ${phase?.logistics || '(Chưa ghi nhận)'}
 - Chỉ số nền tảng (${cfg.panelTitle}): ${cfg.labels.economy} ${br.worldStats.economy}/100 | ${cfg.labels.stability} ${br.worldStats.stability}/100 | ${cfg.labels.logistics} ${br.worldStats.logistics}/100
-- Số mốc Keyframe tùy chỉnh: ${(br.statKeyframes || []).length} | Lớp địa đồ tự tạo: ${customCount}
-- Biến cố muốn Gemini phân tích nhân quả khách quan: ${draft}
-Yêu cầu: Phân tích theo lực cản vật chất (địa hình, hậu cần, thể chế), đưa ra diễn biến ngắn-trung-dài hạn và đề xuất tọa độ/chỉ số cập nhật cho bản đồ Leaflet.`;
+- Số mốc Keyframe: ${(br.statKeyframes || []).length} | Lớp tự tạo: ${customCount} | Bản vá động: ${patchCount}
+- Biến cố muốn phân tích nhân quả khách quan: ${draft}
+Yêu cầu: Phân tích theo lực cản vật chất (địa hình, hậu cần, thể chế), đưa ra diễn biến ngắn-trung-dài hạn, và xuất kèm 1 khối JSON "mapPatches" gồm các phần tử {kind: "zone"|"blockade"|"route"|"marker", name, yearStart, yearEnd, coords, color, reason} để dán trực tiếp vào ứng dụng.`;
 
   navigator.clipboard.writeText(payload).then(() => {
-    toast('Đã sao chép gói dữ kiện — bạn chỉ cần dán (Ctrl+V) vào khung chat Gemini.');
+    toast('Đã sao chép gói dữ kiện kèm khuôn JSON mapPatches!');
   }).catch(() => {
     toast('Trình duyệt chặn tự sao chép. Hãy gõ trực tiếp biến cố sang Gemini.');
   });
