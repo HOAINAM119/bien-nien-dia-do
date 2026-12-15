@@ -46,10 +46,22 @@ export function openDB() {
       }
     };
 
+    req.onblocked = () => {
+      reject(new Error('IndexedDB đang bị khóa bởi một tab Biên Niên Địa Đồ khác. Hãy đóng các tab thừa rồi tải lại trang.'));
+    };
+
     req.onsuccess = e => {
       dbInstance = e.target.result;
+      dbInstance.onversionchange = () => {
+        dbInstance.close();
+        dbInstance = null;
+      };
+      dbInstance.onclose = () => {
+        dbInstance = null;
+      };
       resolve(dbInstance);
     };
+
     req.onerror = e => reject(e.target.error);
   });
 }
