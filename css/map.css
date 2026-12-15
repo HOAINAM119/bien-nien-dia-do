@@ -927,3 +927,242 @@ body.clean-view-active .atlas-clean-banner {
     padding: 4px 7px;
   }
 }
+/* ============================================================================
+   CHẶNG 1.5b — CHẾ ĐỘ MÀN HÌNH ĐÔI 2 BẢN ĐỒ SONG SONG (SPLIT-SCREEN MAP)
+   ============================================================================ */
+.split-map-pane,
+.split-hud-left {
+  display: none;
+}
+
+#btn-split-map.active {
+  background: #2A4D69;
+  color: #FAF6EC;
+  border-color: #2A4D69;
+}
+
+#map-view.split-active #map {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 50% !important;
+  right: auto !important;
+}
+
+/* Ẩn các bảng nổi lớn để 2 bản đồ song song cân đối, không bị chồng chéo */
+#map-view.split-active .stats-overlay,
+#map-view.split-active .layer-bar,
+#map-view.split-active .draw-toolbar,
+#map-view.split-active .map-legend,
+#map-view.split-active .compass-rose,
+#map-view.split-active .custom-layers-panel,
+#map-view.split-active .logistics-ruler-box {
+  display: none !important;
+}
+
+#map-view.split-active .split-map-pane {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 820;
+  background: var(--bg-paper, #FAF6EC);
+  border-left: 3px solid #9A7738;
+  box-shadow: -4px 0 14px rgba(44, 36, 27, 0.14);
+}
+
+#map-view.split-active .split-hud-left {
+  display: block;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(50% - 28px);
+  z-index: 830;
+}
+
+.split-toolbar {
+  background: rgba(243, 236, 220, 0.96);
+  border-bottom: 1px solid rgba(154, 119, 56, 0.45);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 840;
+}
+
+.split-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.split-sync-row {
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #4A3720;
+}
+
+.split-branch-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(154, 119, 56, 0.6);
+  background: #FAF6EC;
+  color: #2C241B;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.split-base-select {
+  width: 112px;
+  flex-shrink: 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(154, 119, 56, 0.5);
+  background: #FAF6EC;
+  color: #2C241B;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 11.5px;
+}
+
+.split-close-btn {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: #8F2D24;
+  border-color: rgba(143, 45, 36, 0.45);
+}
+
+.split-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+}
+
+.split-custom-year-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.split-custom-year-wrap.unlocked {
+  opacity: 1;
+}
+.split-year-input {
+  width: 64px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(154, 119, 56, 0.55);
+  background: #FAF6EC;
+  color: #2C241B;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.split-map-canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  position: relative;
+  background: #E8E0CE;
+}
+.split-map-canvas.ocean-mode {
+  background: radial-gradient(circle at 50% 45%, #E7F0EE 0%, #D4E4E2 100%);
+}
+
+.split-hud {
+  background: rgba(250, 246, 236, 0.93);
+  border: 1px solid rgba(154, 119, 56, 0.55);
+  border-radius: 8px;
+  padding: 7px 10px;
+  box-shadow: 0 3px 10px rgba(44, 36, 27, 0.12);
+  pointer-events: auto;
+}
+
+.split-hud-right {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 62px);
+  z-index: 840;
+}
+
+.split-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.split-side-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #2A4D69;
+  color: #FAF6EC;
+  flex-shrink: 0;
+}
+.split-side-tag.alt {
+  background: #8F2D24;
+}
+
+.split-year-pill {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #2A4D69;
+}
+.split-year-pill.alt {
+  color: #8F2D24;
+}
+
+.split-hud-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2C241B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.split-hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #4D3C27;
+}
+.split-hud-stats em {
+  font-style: normal;
+  font-weight: 700;
+  margin-left: 2px;
+}
+.split-hud-stats .s-up { color: #2D6A4F; }
+.split-hud-stats .s-dn { color: #8F2D24; }
+.split-hud-stats .s-eq { color: #8A7960; }
+
+.split-hud-stage {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #6B5B45;
+  font-style: italic;
+}

@@ -16,6 +16,13 @@ import {
 } from './map/base-map.js';
 
 import {
+  initSplitMap,
+  toggleSplitMap,
+  openSplitMap,
+  closeSplitMap
+} from './map/split-map.js';
+
+import {
   initDrawTools,
   setDrawInputMode,
   onSmoothSliderChange,
@@ -159,6 +166,7 @@ function switchMode(mode) {
     setTimeout(() => store.emit('map:invalidate'), 60);
   } else {
     stopTimelinePlay();
+    closeSplitMap(true);
     if (store.get('drawMode')) cancelDrawing(true);
     if (store.get('isMeasuringLogistics')) toggleLogisticsRuler(false);
     mapView.style.display = 'none';
@@ -188,6 +196,7 @@ function toggleCleanView(forceState) {
 
   if (nextState) {
     stopTimelinePlay();
+    closeSplitMap(true);
     switchMode('map');
     if (store.get('drawMode')) cancelDrawing(true);
     if (store.get('isMeasuringLogistics')) toggleLogisticsRuler(false);
@@ -210,6 +219,7 @@ function toggleCleanView(forceState) {
 Object.assign(window, {
   switchMode, locateOnMap, toggleChatPanel, toggleCleanView,
   setBaseLayer, toggleBaseVietnam, toggleBaseRivers, toggleSmartLabels,
+  toggleSplitMap, openSplitMap, closeSplitMap,
   setDrawInputMode, onSmoothSliderChange, balanceCurrentDraft, startDrawing,
   editCustomItemStroke, undoLastDrawPoint, handleStatusCancel,
   openSaveDrawModal, onRouteKindChange, closeSaveDrawModal, pickDrawColor,
@@ -268,6 +278,7 @@ async function startApp() {
     store.setState({ presets }, null);
 
     const mapHandles = initBaseMap();
+    initSplitMap(mapHandles.map);
     initDrawTools(mapHandles);
     initLogisticsRuler(mapHandles.map);
     initChronicle();
