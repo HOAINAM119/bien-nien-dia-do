@@ -1,5 +1,5 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MAIN.JS
+   BIÊN NIÊN ĐỊA ĐỒ 1.5b — MAIN.JS
    Điểm khởi chạy ES Module duy nhất: lắp ráp lõi, bản đồ, các mô-đun & phím tắt
    ============================================================================ */
 
@@ -106,9 +106,11 @@ import {
   toggleBranchMenu,
   switchBranch,
   openCreateBranchModal,
+  openForkBranchModal,
   openRenameBranchModal,
   closeBranchModal,
   saveBranchFromModal,
+  reparentBranch,
   deleteBranch,
   exportBackupJSON,
   exportGeoJSON,
@@ -117,6 +119,12 @@ import {
   resetCurrentBranchToDefault,
   resetAllToDefault
 } from './modules/branches.js';
+
+import {
+  initBranchTree,
+  openBranchTreeModal,
+  closeBranchTreeModal
+} from './modules/branch-tree.js';
 
 import {
   initIntervention,
@@ -218,7 +226,9 @@ Object.assign(window, {
   applyCustomStageRange, resetFullStageRange, setYear,
   openBranchDiffModal, closeBranchDiffModal, renderBranchDiffContent,
   toggleDataMenu, toggleBranchMenu, switchBranch, openCreateBranchModal,
-  openRenameBranchModal, closeBranchModal, saveBranchFromModal, deleteBranch,
+  openForkBranchModal, openRenameBranchModal, closeBranchModal, saveBranchFromModal,
+  reparentBranch, deleteBranch,
+  openBranchTreeModal, closeBranchTreeModal,
   exportBackupJSON, exportGeoJSON, triggerImportJSON, importBackupJSON,
   resetCurrentBranchToDefault, resetAllToDefault,
   fillPrompt, runIntervention, copyGeminiBridge
@@ -239,6 +249,7 @@ document.addEventListener('keydown', (e) => {
   } else if (store.get('drawMode')) {
     cancelDrawing();
   } else {
+    closeBranchTreeModal();
     closeStatsModal();
     closePhaseModal();
     closeBranchDiffModal();
@@ -262,6 +273,7 @@ async function startApp() {
     initChronicle();
     initTimeline();
     initBranches();
+    initBranchTree();
     initIntervention();
 
     await bootstrapWorkspace();

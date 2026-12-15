@@ -1,6 +1,6 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MODULES: BRANCHES.JS
-   Quản lý Đa nhánh trên IndexedDB v3 (lưu riêng từng nhánh) & Xuất/Nhập dữ liệu
+   BIÊN NIÊN ĐỊA ĐỒ 1.5b — MODULES: BRANCHES.JS
+   Quản lý Đa nhánh trên IndexedDB v3, Phả hệ Cha-Con & Xuất/Nhập dữ liệu
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -17,6 +17,7 @@ const ACTIVE_BRANCH_STORAGE_KEY = 'BienNienDiaDo_ActiveBranchId';
 
 let branchModalMode = 'create';
 let renamingBranchId = null;
+let forkSourceBranchId = null;
 
 const getActiveBranch = () => store.get('activeBranch');
 const toast = (msg) => store.emit('ui:toast', msg);
@@ -50,11 +51,16 @@ export function normalizeBranch(br) {
   if (typeof br.showBaseRivers !== 'boolean') br.showBaseRivers = true;
   if (typeof br.smartLabels !== 'boolean') br.smartLabels = true;
   if (typeof br.currentYear !== 'number') br.currentYear = defTl.defaultYear;
+  if (br.parentBranchId === undefined) br.parentBranchId = null;
+  if (br.forkYear === undefined) br.forkYear = null;
+  if (typeof br.forkReason !== 'string') br.forkReason = '';
   return br;
 }
 
 export function initBranches() {
   store.on('branch:save', () => persistActiveBranch());
+  store.on('branch:switch', (id) => { if (id) switchBranch(id); });
+  store.on('branch:fork', (id) => openForkBranchModal(id));
   store.on('ui:closeMenus', () => closeAllHeaderMenus());
   document.addEventListener('click', closeAllHeaderMenus);
 }
@@ -161,6 +167,7 @@ export async function renderBranchDropdown() {
   const activeId = store.get('activeBranchId');
   const payloads = await Promise.all(metas.map(m => dbAPI.getBranchPayload(m.id)));
   const branches = payloads.filter(Boolean);
+  const nameMap = new Map(branches.map(b => [b.id, b.name]));
 
   countEl.textContent = `${branches.length} nhánh`;
 
@@ -169,6 +176,10 @@ export async function renderBranchDropdown() {
     const customTotal = (b.customLandmasses?.length || 0) + (b.customTerritories?.length || 0) + (b.customRoutes?.length || 0);
     const evTotal = b.chronicleEvents?.length || 0;
     const dotClass = b.isAlt ? 'dot-alt' : 'dot-main';
+    const parentName = b.parentBranchId ? nameMap.get(b.parentBranchId) : null;
+    const lineageHtml = parentName
+      ? `<br><span style="color:var(--gold-dark);">↳ Rẽ từ "${escapeHtml(parentName)}"${b.forkYear != null ? ` (${formatYear(b.forkYear)})` : ''}</span>`
+      : '';
 
     return `
       <div class="branch-row ${isActive ? 'active' : ''}">
@@ -181,10 +192,12 @@ export async function renderBranchDropdown() {
         </div>
         <div class="branch-row-meta">
           Năm ${formatYear(b.currentYear ?? 1832)} • ${evTotal} sự kiện • ${customTotal} lớp tự tạo
+          ${lineageHtml}
           ${b.desc ? `<br><em>${escapeHtml(b.desc)}</em>` : ''}
         </div>
         <div class="branch-row-actions">
           ${!isActive ? `<button class="mini-btn" onclick="switchBranch('${b.id}')">Mở nhánh</button>` : ''}
+          <button class="mini-btn" onclick="openForkBranchModal('${b.id}')">Rẽ nhánh</button>
           <button class="mini-btn" onclick="openRenameBranchModal('${b.id}')">Đổi tên</button>
           ${branches.length > 1 ? `<button class="mini-btn danger" onclick="deleteBranch('${b.id}')">Xóa</button>` : ''}
         </div>
@@ -209,24 +222,39 @@ export async function switchBranch(targetId) {
   await activateBranchById(targetId, { silent: false });
 }
 
-export function openCreateBranchModal(sourcePreset = 'clone') {
+export async function openCreateBranchModal(sourcePreset = 'clone', sourceBranchId = null) {
   closeAllHeaderMenus();
   store.emit('timeline:stopPlay');
   branchModalMode = 'create';
   renamingBranchId = null;
 
   const activeBr = getActiveBranch();
-  document.getElementById('branch-modal-title').textContent = 'Tạo Nhánh Thời Gian Mới';
+  let sourceBr = activeBr;
+  if (sourceBranchId && sourceBranchId !== activeBr?.id) {
+    sourceBr = (await dbAPI.getBranchPayload(sourceBranchId)) || activeBr;
+  }
+  forkSourceBranchId = sourcePreset === 'clone' && sourceBr ? sourceBr.id : null;
+
+  const titleEl = document.getElementById('branch-modal-title');
+  if (titleEl) {
+    titleEl.textContent = sourceBranchId && sourceBr
+      ? `Rẽ Nhánh Con Từ "${sourceBr.name}"`
+      : 'Tạo Nhánh Thời Gian Mới';
+  }
   document.getElementById('br-name').value = '';
-  document.getElementById('br-source-group').style.display = 'flex';
+  document.getElementById('br-source-group').style.display = sourceBranchId ? 'none' : 'flex';
   document.getElementById('br-source-mode').value = sourcePreset;
-  document.getElementById('br-desc').value = sourcePreset === 'clone' && activeBr
-    ? `Rẽ nhánh từ "${activeBr.name}" (mốc năm ${formatYear(activeBr.currentYear)})`
+  document.getElementById('br-desc').value = sourcePreset === 'clone' && sourceBr
+    ? `Rẽ nhánh từ "${sourceBr.name}" (mốc năm ${formatYear(sourceBr.currentYear)})`
     : 'Kịch bản độc lập khởi đầu từ Lịch sử gốc Đại Nam';
   document.getElementById('br-is-alt').checked = true;
 
   document.getElementById('branch-modal-backdrop')?.classList.add('open');
   setTimeout(() => document.getElementById('br-name')?.focus(), 50);
+}
+
+export function openForkBranchModal(sourceBranchId) {
+  return openCreateBranchModal('clone', sourceBranchId);
 }
 
 export async function openRenameBranchModal(branchId) {
@@ -238,6 +266,7 @@ export async function openRenameBranchModal(branchId) {
 
   branchModalMode = 'rename';
   renamingBranchId = branchId;
+  forkSourceBranchId = null;
 
   document.getElementById('branch-modal-title').textContent = 'Đổi Tên & Ghi Chú Nhánh';
   document.getElementById('br-name').value = br.name;
@@ -250,6 +279,7 @@ export async function openRenameBranchModal(branchId) {
 }
 
 export function closeBranchModal() {
+  forkSourceBranchId = null;
   document.getElementById('branch-modal-backdrop')?.classList.remove('open');
 }
 
@@ -271,6 +301,7 @@ export async function saveBranchFromModal() {
 
     br.name = name;
     br.desc = desc;
+    if (br.parentBranchId && !br.forkReason) br.forkReason = desc;
     br.isAlt = isAlt;
     if (isAlt) br.isCounterfactual = true;
 
@@ -280,26 +311,33 @@ export async function saveBranchFromModal() {
       await activateBranchById(br.id, { silent: true });
     } else {
       const metas = await dbAPI.getAllBranchesMeta();
-      store.setState({ branchesMeta: metas }, null);
+      store.setState({ branchesMeta: metas }, 'branches:changed');
       updateBranchIndicatorUI();
     }
+    store.emit('branches:changed');
     toast(`Đã cập nhật nhánh "${name}".`);
     return;
   }
 
   const newId = generateId('branch');
-  const sourceMode = document.getElementById('br-source-mode').value;
+  const sourceMode = forkSourceBranchId
+    ? 'clone'
+    : document.getElementById('br-source-mode').value;
   const activeBr = getActiveBranch();
+  let sourceBr = activeBr;
+  if (forkSourceBranchId && forkSourceBranchId !== activeBr?.id) {
+    sourceBr = (await dbAPI.getBranchPayload(forkSourceBranchId)) || activeBr;
+  }
 
   let newBranch;
-  if (sourceMode === 'clone' && activeBr) {
-    newBranch = deepClone(activeBr);
+  if (sourceMode === 'clone' && sourceBr) {
+    newBranch = deepClone(sourceBr);
     newBranch.id = newId;
     newBranch.name = name;
     newBranch.desc = desc;
     newBranch.isAlt = isAlt;
-    newBranch.parentBranchId = activeBr.id;
-    newBranch.forkYear = activeBr.currentYear;
+    newBranch.parentBranchId = sourceBr.id;
+    newBranch.forkYear = sourceBr.currentYear;
     newBranch.forkReason = desc;
     if (isAlt) newBranch.isCounterfactual = true;
     newBranch.createdAt = new Date().toISOString();
@@ -318,7 +356,49 @@ export async function saveBranchFromModal() {
   await dbAPI.saveBranch(newBranch);
   closeBranchModal();
   await activateBranchById(newId, { silent: true });
+  store.emit('branches:changed');
   toast(`Đã tạo và mở nhánh mới: "${name}".`);
+}
+
+export async function reparentBranch(branchId, newParentId, forkYear = null, forkReason = null) {
+  if (!branchId || branchId === newParentId) {
+    toast('Một nhánh không thể tự làm nhánh cha của chính nó.');
+    return false;
+  }
+
+  const metas = await dbAPI.getAllBranchesMeta();
+  const metaMap = new Map(metas.map(m => [m.id, m]));
+
+  /* Chống tạo vòng lặp cha-con trong cây phả hệ */
+  let cursor = newParentId || null;
+  while (cursor) {
+    if (cursor === branchId) {
+      toast('Không thể gắn nhánh con làm nhánh cha (sẽ tạo vòng lặp).');
+      return false;
+    }
+    cursor = metaMap.get(cursor)?.parentBranchId || null;
+  }
+
+  const isCurrent = branchId === store.get('activeBranchId');
+  const br = isCurrent ? getActiveBranch() : await dbAPI.getBranchPayload(branchId);
+  if (!br) return false;
+
+  br.parentBranchId = newParentId || null;
+  if (!br.parentBranchId) {
+    br.forkYear = null;
+  } else if (forkYear !== null && forkYear !== undefined && !Number.isNaN(Number(forkYear))) {
+    br.forkYear = Number(forkYear);
+  }
+  if (typeof forkReason === 'string') {
+    br.forkReason = forkReason.trim();
+  }
+
+  await dbAPI.saveBranch(br);
+  const updatedMetas = await dbAPI.getAllBranchesMeta();
+  store.setState({ branchesMeta: updatedMetas }, 'branches:changed');
+  updateBranchIndicatorUI();
+  toast(`Đã cập nhật liên kết phả hệ cho nhánh "${br.name}".`);
+  return true;
 }
 
 export async function deleteBranch(branchId) {
@@ -332,6 +412,18 @@ export async function deleteBranch(branchId) {
   if (!targetMeta) return;
   if (!confirm(`Bạn có chắc muốn xóa nhánh "${targetMeta.name}" cùng toàn bộ dữ liệu riêng của nhánh này không?`)) return;
 
+  /* Tự động nối lại nhánh con lên nhánh cha của nhánh bị xóa để không đứt cây */
+  const fallbackParentId = targetMeta.parentBranchId || null;
+  const childMetas = metas.filter(m => m.parentBranchId === branchId);
+  for (const childMeta of childMetas) {
+    const isChildActive = childMeta.id === store.get('activeBranchId');
+    const childBr = isChildActive ? getActiveBranch() : await dbAPI.getBranchPayload(childMeta.id);
+    if (childBr) {
+      childBr.parentBranchId = fallbackParentId;
+      await dbAPI.saveBranch(childBr);
+    }
+  }
+
   await dbAPI.deleteBranch(branchId);
   const remaining = await dbAPI.getAllBranchesMeta();
 
@@ -341,6 +433,7 @@ export async function deleteBranch(branchId) {
     store.setState({ branchesMeta: remaining }, null);
     updateBranchIndicatorUI();
   }
+  store.emit('branches:changed');
   await renderBranchDropdown();
   toast(`Đã xóa nhánh "${targetMeta.name}".`);
 }
@@ -383,7 +476,7 @@ export async function exportBackupJSON() {
   }
 
   const exportPkg = {
-    schemaVersion: '1.5.0',
+    schemaVersion: '1.5.1',
     exportedAt: new Date().toISOString(),
     activeBranchId: store.get('activeBranchId'),
     branches: branchesMap
@@ -510,6 +603,7 @@ export function importBackupJSON(event) {
       if (targetActiveId) {
         await activateBranchById(targetActiveId, { silent: true });
       }
+      store.emit('branches:changed');
       toast(`Đã khôi phục ${incomingBranches.length} nhánh từ tệp sao lưu!`);
     } catch (err) {
       console.error('[Branches] Lỗi nhập tệp sao lưu:', err);
@@ -564,6 +658,7 @@ export async function resetAllToDefault() {
 
   document.getElementById('chronicle-badge')?.classList.remove('show');
   await activateBranchById(rootBr.id, { silent: true });
+  store.emit('branches:changed');
   store.emit('map:flyTo', { coords: [16.15, 106.8], zoom: 6, duration: 0.9 });
   toast('Đã khôi phục toàn bộ kho về mốc Lịch sử gốc.');
 }
