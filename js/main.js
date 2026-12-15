@@ -1,0 +1,274 @@
+/* ============================================================================
+   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MAIN.JS
+   Điểm khởi chạy ES Module duy nhất: lắp ráp lõi, bản đồ, các mô-đun & phím tắt
+   ============================================================================ */
+
+import { store } from './core/store.js';
+import { loadPresets } from './core/data-loader.js';
+import { mountModals } from './modules/modals-ui.js';
+
+import {
+  initBaseMap,
+  setBaseLayer,
+  toggleBaseVietnam,
+  toggleBaseRivers,
+  toggleSmartLabels
+} from './map/base-map.js';
+
+import {
+  initDrawTools,
+  setDrawInputMode,
+  onSmoothSliderChange,
+  balanceCurrentDraft,
+  startDrawing,
+  editCustomItemStroke,
+  undoLastDrawPoint,
+  handleStatusCancel,
+  cancelDrawing,
+  openSaveDrawModal,
+  onRouteKindChange,
+  closeSaveDrawModal,
+  pickDrawColor,
+  syncCustomColor,
+  confirmSaveDrawing,
+  toggleCustomLayersPanel,
+  focusCustomItem,
+  deleteCustomItem
+} from './map/draw-tools.js';
+
+import {
+  initLogisticsRuler,
+  toggleLogisticsRuler,
+  undoLogisticsPoint,
+  clearLogisticsRuler
+} from './map/logistics-ruler.js';
+
+import {
+  initChronicle,
+  switchChronicleSubtab,
+  setChronicleFilter,
+  openEventModal,
+  closeEventModal,
+  handleEventImageUpload,
+  clearEventImage,
+  startPickEventCoords,
+  cancelPickEventCoords,
+  saveEventFromModal,
+  deleteEvent,
+  openCharModal,
+  closeCharModal,
+  handleCharPortraitUpload,
+  clearCharPortrait,
+  saveCharFromModal,
+  deleteCharacter,
+  renderChronicle
+} from './modules/chronicle.js';
+
+import {
+  initTimeline,
+  jumpToPhase,
+  jumpToTimelineEvent,
+  openPhaseModal,
+  closePhaseModal,
+  resetPhaseForm,
+  loadPhaseIntoForm,
+  savePhaseFromModal,
+  deletePhase,
+  resetBranchPhasesToDefault,
+  toggleSparkline,
+  openStatsModal,
+  closeStatsModal,
+  loadKeyframeIntoForm,
+  saveStatKeyframe,
+  deleteStatKeyframe,
+  saveStatsLabelsFromModal,
+  toggleTimelinePlay,
+  stopTimelinePlay,
+  onPlaySpeedChange,
+  toggleStageInputBox,
+  applyCustomStageRange,
+  resetFullStageRange,
+  updateCleanViewBanner,
+  setYear
+} from './modules/timeline.js';
+
+import {
+  openBranchDiffModal,
+  closeBranchDiffModal,
+  renderBranchDiffContent
+} from './modules/branch-diff.js';
+
+import {
+  initBranches,
+  bootstrapWorkspace,
+  closeAllHeaderMenus,
+  toggleDataMenu,
+  toggleBranchMenu,
+  switchBranch,
+  openCreateBranchModal,
+  openRenameBranchModal,
+  closeBranchModal,
+  saveBranchFromModal,
+  deleteBranch,
+  exportBackupJSON,
+  exportGeoJSON,
+  triggerImportJSON,
+  importBackupJSON,
+  resetCurrentBranchToDefault,
+  resetAllToDefault
+} from './modules/branches.js';
+
+import {
+  initIntervention,
+  fillPrompt,
+  runIntervention,
+  copyGeminiBridge
+} from './modules/intervention.js';
+
+/* ---------------- ĐIỀU KHIỂN GIAO DIỆN CHUNG & TOAST ---------------- */
+let toastTimer = null;
+
+function showToast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function switchMode(mode) {
+  const mapView = document.getElementById('map-view');
+  const chronView = document.getElementById('chronicle-view');
+  const btnMap = document.getElementById('btn-map-mode');
+  const btnChron = document.getElementById('btn-chronicle-mode');
+
+  if (mode === 'map') {
+    mapView.style.display = 'block';
+    chronView.style.display = 'none';
+    btnMap?.classList.add('active');
+    btnChron?.classList.remove('active');
+    setTimeout(() => store.emit('map:invalidate'), 60);
+  } else {
+    stopTimelinePlay();
+    if (store.get('drawMode')) cancelDrawing(true);
+    if (store.get('isMeasuringLogistics')) toggleLogisticsRuler(false);
+    mapView.style.display = 'none';
+    chronView.style.display = 'block';
+    btnMap?.classList.remove('active');
+    btnChron?.classList.add('active');
+    document.getElementById('chronicle-badge')?.classList.remove('show');
+    renderChronicle();
+  }
+}
+
+function locateOnMap(lat, lng) {
+  switchMode('map');
+  setTimeout(() => {
+    store.emit('map:flyTo', { coords: [lat, lng], zoom: 8, duration: 1.1 });
+  }, 120);
+}
+
+function toggleChatPanel() {
+  document.getElementById('chat-panel')?.classList.toggle('collapsed');
+  setTimeout(() => store.emit('map:invalidate'), 260);
+}
+
+function toggleCleanView(forceState) {
+  const isCurrentlyClean = document.body.classList.contains('clean-view-active');
+  const nextState = typeof forceState === 'boolean' ? forceState : !isCurrentlyClean;
+
+  if (nextState) {
+    stopTimelinePlay();
+    switchMode('map');
+    if (store.get('drawMode')) cancelDrawing(true);
+    if (store.get('isMeasuringLogistics')) toggleLogisticsRuler(false);
+    toggleCustomLayersPanel(false);
+    closeAllHeaderMenus();
+    updateCleanViewBanner();
+  }
+
+  document.body.classList.toggle('clean-view-active', nextState);
+  document.getElementById('btn-clean-view')?.classList.toggle('active', nextState);
+
+  setTimeout(() => store.emit('map:invalidate'), 80);
+
+  if (nextState) {
+    showToast('Đã bật Khung in tư liệu — nhấn Esc hoặc "Thoát khung in" để quay lại.');
+  }
+}
+
+/* ---------------- CẦU NỐI HÀM CHO SỰ KIỆN HTML (ONCLICK) ---------------- */
+Object.assign(window, {
+  switchMode, locateOnMap, toggleChatPanel, toggleCleanView,
+  setBaseLayer, toggleBaseVietnam, toggleBaseRivers, toggleSmartLabels,
+  setDrawInputMode, onSmoothSliderChange, balanceCurrentDraft, startDrawing,
+  editCustomItemStroke, undoLastDrawPoint, handleStatusCancel,
+  openSaveDrawModal, onRouteKindChange, closeSaveDrawModal, pickDrawColor,
+  syncCustomColor, confirmSaveDrawing, toggleCustomLayersPanel, focusCustomItem, deleteCustomItem,
+  toggleLogisticsRuler, undoLogisticsPoint, clearLogisticsRuler,
+  switchChronicleSubtab, setChronicleFilter, openEventModal, closeEventModal,
+  handleEventImageUpload, clearEventImage, startPickEventCoords, saveEventFromModal, deleteEvent,
+  openCharModal, closeCharModal, handleCharPortraitUpload, clearCharPortrait, saveCharFromModal, deleteCharacter,
+  jumpToPhase, jumpToTimelineEvent, openPhaseModal, closePhaseModal, resetPhaseForm,
+  loadPhaseIntoForm, savePhaseFromModal, deletePhase, resetBranchPhasesToDefault,
+  toggleSparkline, openStatsModal, closeStatsModal, loadKeyframeIntoForm,
+  saveStatKeyframe, deleteStatKeyframe, saveStatsLabelsFromModal,
+  toggleTimelinePlay, onPlaySpeedChange, toggleStageInputBox,
+  applyCustomStageRange, resetFullStageRange, setYear,
+  openBranchDiffModal, closeBranchDiffModal, renderBranchDiffContent,
+  toggleDataMenu, toggleBranchMenu, switchBranch, openCreateBranchModal,
+  openRenameBranchModal, closeBranchModal, saveBranchFromModal, deleteBranch,
+  exportBackupJSON, exportGeoJSON, triggerImportJSON, importBackupJSON,
+  resetCurrentBranchToDefault, resetAllToDefault,
+  fillPrompt, runIntervention, copyGeminiBridge
+});
+
+/* ---------------- PHÍM TẮT & LẮNG NGHE EVENT BUS CHUNG ---------------- */
+store.on('ui:toast', (msg) => showToast(msg));
+store.on('view:switch', (mode) => switchMode(mode));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.body.classList.contains('clean-view-active')) {
+    toggleCleanView(false);
+  } else if (store.get('isPickingCoords')) {
+    cancelPickEventCoords(false);
+  } else if (store.get('isMeasuringLogistics')) {
+    toggleLogisticsRuler(false);
+  } else if (store.get('drawMode')) {
+    cancelDrawing();
+  } else {
+    closeStatsModal();
+    closePhaseModal();
+    closeBranchDiffModal();
+    closeBranchModal();
+    closeEventModal();
+    closeCharModal();
+  }
+});
+
+/* ---------------- KHỞI CHẠY ỨNG DỤNG ---------------- */
+async function startApp() {
+  try {
+    mountModals('modals-root');
+
+    const presets = await loadPresets();
+    store.setState({ presets }, null);
+
+    const mapHandles = initBaseMap();
+    initDrawTools(mapHandles);
+    initLogisticsRuler(mapHandles.map);
+    initChronicle();
+    initTimeline();
+    initBranches();
+    initIntervention();
+
+    await bootstrapWorkspace();
+  } catch (err) {
+    console.error('[Main] Lỗi khởi chạy Biên Niên Địa Đồ 1.5:', err);
+    showToast('Không khởi chạy được ứng dụng — hãy kiểm tra bạn đang mở bằng Live Server (không mở file://).');
+  }
+}
+
+startApp();
