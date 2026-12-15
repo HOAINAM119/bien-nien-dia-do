@@ -1,7 +1,7 @@
 ================================================================
 HỒ SƠ DỰ ÁN: BIÊN NIÊN ĐỊA ĐỒ (PHÒNG THÍ NGHIỆM SỬ HỌC SỐ)
-Trạng thái: ĐÃ HOÀN TẤT CHẶNG 1.5a TRÊN NHÁNH v1.5 — SẴN SÀNG 1.5.1 & 1.5b
-Cập nhật: 14/12/2026
+Trạng thái: ĐÃ HOÀN TẤT CHẶNG 1.5a-c TRÊN NHÁNH v1.5 — SẴN SÀNG Bản 1.5.1
+Cập nhật: 15/12/2026
 ================================================================
 
 1. THÔNG TIN KHO LƯU TRỮ & ĐỊA CHỈ VẬN HÀNH
@@ -50,7 +50,14 @@ Cập nhật: 14/12/2026
   + Khắc phục triệt để lỗi khởi tạo trùng Leaflet (_leaflet_id), khôi phục #modals-root / #toast và chỉnh hoa gió tách khỏi nút zoom.
   + Đã xóa sạch 6 tệp mã nguồn cũ ngoài thư mục gốc (app.js, chronicle.js, data.js, draw.js, timeline.js, style.css).
   * Việc nhỏ cần chốt trước khi làm tiếp: bổ sung dbInstance.onversionchange & req.onblocked vào js/core/db.js (tránh khóa DB khi mở 2 tab) và bấm Commit lên nhánh v1.5 trên GitHub Desktop.
-
+- [X] Chặng 1.5b — Cây Rẽ Nhánh, Màn hình đôi & Vá Bản đồ Động (15/12/2026):
+  + js/modules/branch-tree.js: Sơ đồ cây phả hệ SVG kéo thả/thu phóng, rẽ nhánh con và chỉnh liên kết cha–con.
+  + js/map/split-map.js: Chế độ 2 bản đồ Leaflet song song, đồng bộ góc nhìn, khóa/mở khóa năm và so sánh chỉ số động.
+  + js/map/map-patches.js: Bản vá địa đồ động có thời hạn (blockade, zone, route, marker), hỗ trợ nhập gói JSON.
+- [X] Chặng 1.5c — Cổng AI Đa Mô Hình, Hợp Đồng JSON & Sổ Truy Vết (15/12/2026):
+  + js/ai/ (schema.js, validator.js, ai-gateway.js & 3 adapter gemini.js, claude.js, openai.js).
+  + Bảng Can Thiệp 3 chế độ (Cục bộ / Cầu nối JSON / API trực tiếp), khóa API lưu riêng trong localStorage.
+  + Sổ Truy Vết Chỉ Số (Audit Trail) gắn nguồn dẫn/độ tin cậy và lưu bài phân tích dài vào bảng articles của IDB v3.
 5. LỘ TRÌNH TIẾP THEO — BẢN 1.5 (NHÁNH v1.5)
 Nguyên tắc kỹ thuật: Trần ~15–20 KB (~400–500 dòng) mỗi tệp mã; tách tuyệt đối tọa độ & dữ liệu khỏi tệp JS; giao tiếp mô-đun qua Event Bus/Store thay vì biến toàn cục.
 

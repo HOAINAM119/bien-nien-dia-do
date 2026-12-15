@@ -744,3 +744,316 @@
   min-width: 0;
   max-width: 100%;
 }
+/* ============================================================================
+   CHẶNG 1.5c — CỔNG AI ĐA MÔ HÌNH, NHẬP JSON AI & SỔ TRUY VẾT CHỈ SỐ
+   ============================================================================ */
+.stat-delta {
+  cursor: pointer;
+}
+.stat-delta:hover {
+  filter: brightness(0.92);
+  text-decoration: underline;
+}
+
+.ai-mode-bar {
+  padding: 7px 12px;
+  background: rgba(243, 236, 220, 0.85);
+  border-bottom: 1px solid rgba(154, 119, 56, 0.4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ai-mode-pills {
+  display: inline-flex;
+  background: #E8DEC8;
+  padding: 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(154, 119, 56, 0.45);
+  gap: 2px;
+}
+.ai-mode-pill {
+  font-family: 'Lora', Georgia, serif;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: #4D3B26;
+  cursor: pointer;
+}
+.ai-mode-pill.active {
+  background: #2A4D69;
+  color: #FAF6EC;
+}
+.ai-mode-tools {
+  display: inline-flex;
+  gap: 4px;
+}
+.ai-mode-status {
+  width: 100%;
+  font-size: 10.5px;
+  color: #5C4B3B;
+  line-height: 1.35;
+}
+.ai-mode-status.warn {
+  color: #8F2D24;
+  font-weight: 600;
+}
+
+.ai-modal-card {
+  width: min(560px, 92vw);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ai-json-card {
+  width: min(640px, 94vw);
+}
+.audit-card {
+  width: min(720px, 94vw);
+  max-height: 84vh;
+}
+.ai-modal-head {
+  padding: 12px 16px;
+  background: var(--bg-panel, #F3ECDC);
+  border-bottom: 1px solid rgba(154, 119, 56, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ai-modal-head h3 {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 16.5px;
+  color: var(--ink-dark, #2C241B);
+}
+.audit-sub {
+  font-size: 11.5px;
+  color: #6B5B45;
+  margin-top: 2px;
+}
+.ai-modal-close {
+  background: none;
+  border: 1px solid rgba(154, 119, 56, 0.45);
+  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+  line-height: 1;
+  color: #4A3720;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ai-modal-close:hover {
+  background: rgba(143, 45, 36, 0.12);
+  color: #8F2D24;
+}
+
+.ai-modal-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.ai-security-note {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: rgba(42, 77, 105, 0.08);
+  border-left: 3px solid #2A4D69;
+  font-size: 11.5px;
+  color: #2B3A4A;
+  line-height: 1.45;
+}
+.ai-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #5B4A35;
+  line-height: 1.45;
+}
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #3E2F1D;
+}
+.ai-field input,
+.ai-field select {
+  padding: 6px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(154, 119, 56, 0.55);
+  background: #FFFDF7;
+  color: #2C241B;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 12.5px;
+}
+.ai-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+}
+.ai-json-textarea {
+  width: 100%;
+  min-height: 230px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(154, 119, 56, 0.55);
+  background: #FFFDF7;
+  color: #2C241B;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.ai-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.ai-modal-right {
+  display: flex;
+  gap: 6px;
+}
+
+/* Sổ Truy Vết Chỉ Số */
+.audit-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #F4ECD8;
+  border: 1px solid rgba(154, 119, 56, 0.5);
+  font-size: 12px;
+  color: #2C241B;
+}
+.audit-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.audit-card-item {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #FFFDF7;
+  border: 1px solid rgba(154, 119, 56, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.audit-card-item.future {
+  opacity: 0.62;
+}
+.audit-card-item.focused {
+  border: 2px solid #2A4D69;
+  background: #F7F3E6;
+}
+.audit-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.audit-year-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #8F2D24;
+  color: #FAF6EC;
+  margin-right: 6px;
+}
+.audit-item-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 13.5px;
+  color: #2C241B;
+}
+.audit-status-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.audit-status-pill.on {
+  background: rgba(78, 107, 82, 0.16);
+  color: #2D6A4F;
+}
+.audit-status-pill.off {
+  background: rgba(138, 121, 96, 0.16);
+  color: #6B5B45;
+}
+.audit-deltas-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  color: #3E2F1D;
+  padding: 4px 8px;
+  background: rgba(243, 236, 220, 0.7);
+  border-radius: 4px;
+}
+.audit-reason {
+  font-size: 12px;
+  color: #2C241B;
+  line-height: 1.45;
+}
+.audit-meta-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #6B5B45;
+}
+.audit-source-badge {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #2A4D69;
+  color: #FAF6EC;
+  font-weight: 700;
+}
+.audit-citation {
+  font-style: italic;
+}
+.audit-article-box {
+  margin-top: 2px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #F4ECD8;
+  border: 1px dashed rgba(154, 119, 56, 0.55);
+  font-size: 12px;
+}
+.audit-article-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #2A4D69;
+}
+.audit-article-content {
+  margin-top: 6px;
+  line-height: 1.55;
+  color: #2C241B;
+  white-space: pre-line;
+}
+.audit-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #6B5B45;
+}

@@ -1,6 +1,6 @@
 /* ============================================================================
    BIÊN NIÊN ĐỊA ĐỒ 1.5b — MAP: SPLIT-MAP.JS
-   Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ góc nhìn & mốc năm
+   Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ góc nhìn, mốc năm & mapPatches
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -17,6 +17,8 @@ import {
   smoothPolygonChaikin,
   smoothPolylineChaikin
 } from './geometry.js';
+import { renderMapPatchesToGroup } from './map-patches.js';
+import { computeStatsAtYear } from '../modules/timeline.js';
 
 const TERRAIN_FILLS = {
   delta: '#E5DFC5',
@@ -68,46 +70,6 @@ function resolveDash(lineStyle) {
   return '';
 }
 
-function computeStatsAtYear(br, year) {
-  const fallback = {
-    economy: br?.worldStats?.economy ?? 70,
-    stability: br?.worldStats?.stability ?? 76,
-    logistics: br?.worldStats?.logistics ?? 54
-  };
-  const kfs = Array.isArray(br?.statKeyframes)
-    ? [...br.statKeyframes].filter(k => typeof k?.year === 'number').sort((a, b) => a.year - b.year)
-    : [];
-
-  if (kfs.length === 0) return fallback;
-  if (year <= kfs[0].year) return pickStats(kfs[0], fallback);
-  if (year >= kfs[kfs.length - 1].year) return pickStats(kfs[kfs.length - 1], fallback);
-
-  for (let i = 0; i < kfs.length - 1; i++) {
-    const a = kfs[i];
-    const b = kfs[i + 1];
-    if (year >= a.year && year <= b.year) {
-      const span = Math.max(1, b.year - a.year);
-      const t = (year - a.year) / span;
-      const sa = pickStats(a, fallback);
-      const sb = pickStats(b, fallback);
-      return {
-        economy: Math.round(sa.economy + (sb.economy - sa.economy) * t),
-        stability: Math.round(sa.stability + (sb.stability - sa.stability) * t),
-        logistics: Math.round(sa.logistics + (sb.logistics - sa.logistics) * t)
-      };
-    }
-  }
-  return fallback;
-}
-
-function pickStats(obj, fallback) {
-  return {
-    economy: typeof obj.economy === 'number' ? obj.economy : fallback.economy,
-    stability: typeof obj.stability === 'number' ? obj.stability : fallback.stability,
-    logistics: typeof obj.logistics === 'number' ? obj.logistics : fallback.logistics
-  };
-}
-
 /* ---------------- KHỞI TẠO UI & ĐĂNG KÝ EVENT BUS ---------------- */
 export function initSplitMap(mainMapInstance) {
   leftMap = mainMapInstance;
@@ -145,6 +107,16 @@ export function initSplitMap(mainMapInstance) {
     if (!isSplitActive) return;
     await populateRightBranchSelect();
     await loadRightBranch(rightBranchId);
+  });
+
+  store.on('patches:changed', async () => {
+    if (!isSplitActive) return;
+    if (rightBranchId === store.get('activeBranchId')) {
+      rightBranchData = getActiveBranch();
+      await renderRightMapData();
+    } else {
+      renderSplitHUD();
+    }
   });
 
   store.on('split:open', (targetRightId) => {
@@ -462,6 +434,7 @@ function initRightLeafletInstance() {
   rightMap.createPane('landmassPane').style.zIndex = 360;
   rightMap.createPane('riverPane').style.zIndex = 410;
   rightMap.createPane('routePane').style.zIndex = 425;
+  rightMap.createPane('patchPane').style.zIndex = 435;
 
   rightGroups = {
     ocean: L.layerGroup().addTo(rightMap),
@@ -469,6 +442,7 @@ function initRightLeafletInstance() {
     territory: L.layerGroup().addTo(rightMap),
     river: L.layerGroup().addTo(rightMap),
     route: L.layerGroup().addTo(rightMap),
+    patches: L.layerGroup().addTo(rightMap),
     custom: L.layerGroup().addTo(rightMap),
     alt: L.layerGroup().addTo(rightMap),
     city: L.layerGroup().addTo(rightMap)
@@ -531,7 +505,9 @@ async function populateRightBranchSelect(preferredId = null) {
 async function loadRightBranch(branchId) {
   if (!branchId) return;
   rightBranchId = branchId;
-  rightBranchData = await dbAPI.getBranchPayload(branchId);
+  rightBranchData = branchId === store.get('activeBranchId')
+    ? getActiveBranch()
+    : await dbAPI.getBranchPayload(branchId);
   if (!rightBranchData) return;
 
   const sel = document.getElementById('split-branch-select');
@@ -564,6 +540,7 @@ async function renderRightMapData() {
   rightGroups.territory.clearLayers();
   rightGroups.river.clearLayers();
   rightGroups.route.clearLayers();
+  rightGroups.patches.clearLayers();
   rightGroups.custom.clearLayers();
   rightGroups.alt.clearLayers();
   rightGroups.city.clearLayers();
@@ -670,7 +647,10 @@ async function renderRightMapData() {
     }).addTo(rightGroups.custom).bindPopup(`<div class="popup-title">${escapeHtml(item.name)}</div><div class="popup-meta">${escapeHtml(item.notes || '')}</div>`);
   });
 
-  /* 4. Điểm nóng can thiệp phản thực (altMapEffects) */
+  /* 4. Vá bản đồ động (mapPatches) đồng bộ với bản đồ chính */
+  renderMapPatchesToGroup(rightGroups.patches, br, year, { pane: 'patchPane' });
+
+  /* 5. Điểm nóng can thiệp phản thực (altMapEffects) */
   (br.altMapEffects || []).filter(ef => ef.year <= year).forEach(ef => {
     const popupHtml = `
       <div class="popup-title">[${escapeHtml(br.name)} • ${formatYear(ef.year)}]</div>
@@ -690,7 +670,7 @@ async function renderRightMapData() {
     L.marker(ef.coords, { icon }).addTo(rightGroups.alt).bindPopup(popupHtml);
   });
 
-  /* 5. Đô thị trọng yếu gọn nhẹ (chấm + tooltip chống rối) */
+  /* 6. Đô thị trọng yếu gọn nhẹ (chấm + tooltip chống rối) */
   if (br.showBaseVietnam !== false) {
     const presets = store.get('presets') || {};
     const cities = [...(presets.keyCities || []), ...(stageMeta?.extraCities || [])];
