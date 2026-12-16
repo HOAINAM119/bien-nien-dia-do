@@ -50,17 +50,17 @@ const toast = (msg) => store.emit('ui:toast', msg);
 
 function createTileLayer(key) {
   if (key === 'physical') {
-    return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', {
-      maxNativeZoom: 8, maxZoom: 12, attribution: 'Esri World Physical'
+    return L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxNativeZoom: 19, maxZoom: 19, attribution: '© OpenStreetMap © CARTO'
     });
   }
   if (key === 'clean') {
-    return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      maxNativeZoom: 16, maxZoom: 16, attribution: 'Esri Light Gray Base'
+    return L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxNativeZoom: 19, maxZoom: 19, attribution: '© OpenStreetMap © CARTO'
     });
   }
-  return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 13, maxZoom: 13, attribution: 'Esri Shaded Relief'
+  return L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 17, maxZoom: 17, attribution: '© OpenStreetMap | © OpenTopoMap'
   });
 }
 

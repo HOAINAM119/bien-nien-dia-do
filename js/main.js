@@ -310,3 +310,11 @@ async function startApp() {
 }
 
 startApp();
+/* ---------------- ĐĂNG KÝ SERVICE WORKER (PWA 1.5d) ---------------- */
+if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('[PWA] Không thể đăng ký Service Worker:', err);
+    });
+  });
+}

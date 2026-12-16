@@ -1,0 +1,105 @@
+/* ============================================================================
+   BIÊN NIÊN ĐỊA ĐỒ 1.5 — SERVICE WORKER (PWA OFFLINE)
+   ============================================================================ */
+
+const CACHE_NAME = 'bien-nien-dia-do-v1.5.0';
+
+const APP_SHELL_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.png',
+  './css/base.css',
+  './css/map.css',
+  './css/timeline.css',
+  './css/modals.css',
+  './data/presets.json',
+  './data/rivers.geojson',
+  './data/stages/vietnam-base.geojson',
+  './js/main.js',
+  './js/core/store.js',
+  './js/core/db.js',
+  './js/core/data-loader.js',
+  './js/core/utils.js',
+  './js/map/base-map.js',
+  './js/map/geometry.js',
+  './js/map/draw-tools.js',
+  './js/map/logistics-ruler.js',
+  './js/map/split-map.js',
+  './js/map/map-patches.js',
+  './js/modules/modals-ui.js',
+  './js/modules/branches.js',
+  './js/modules/branch-tree.js',
+  './js/modules/timeline.js',
+  './js/modules/branch-diff.js',
+  './js/modules/chronicle.js',
+  './js/modules/intervention.js',
+  './js/ai/schema.js',
+  './js/ai/validator.js',
+  './js/ai/ai-gateway.js',
+  './js/ai/adapters/gemini.js',
+  './js/ai/adapters/claude.js',
+  './js/ai/adapters/openai.js'
+];
+
+const AI_API_HOSTS = [
+  'generativelanguage.googleapis.com',
+  'api.anthropic.com',
+  'api.openai.com'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        APP_SHELL_ASSETS.map((url) => cache.add(url).catch(() => null))
+      );
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (AI_API_HOSTS.some((h) => url.hostname.includes(h))) return;
+  if (url.pathname.includes('/ws')) return;
+
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
+  );
+});

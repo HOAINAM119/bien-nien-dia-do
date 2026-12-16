@@ -1,97 +1,71 @@
 ================================================================
 HỒ SƠ DỰ ÁN: BIÊN NIÊN ĐỊA ĐỒ (PHÒNG THÍ NGHIỆM SỬ HỌC SỐ)
-Trạng thái: ĐÃ HOÀN TẤT CHẶNG 1.5a-c TRÊN NHÁNH v1.5 — SẴN SÀNG Bản 1.5.1
-Cập nhật: 15/12/2026
+Trạng thái: ĐÃ HOÀN TẤT TOÀN BỘ BẢN 1.5 (1.5a -> 1.5d) TRÊN NHÁNH v1.5
+Cập nhật: 16/12/2026
 ================================================================
 
 1. THÔNG TIN KHO LƯU TRỮ & ĐỊA CHỈ VẬN HÀNH
 - Kho GitHub (Public): https://github.com/HOAINAM119/bien-nien-dia-do
-- Đường dẫn web cố định (GitHub Pages — nhánh main, bản ổn định 1.4.4):
-  https://hoainam119.github.io/bien-nien-dia-do/
+- Đường dẫn web cố định (GitHub Pages): https://hoainam119.github.io/bien-nien-dia-do/
 - Thư mục làm việc cục bộ: D:\bien-nien-dia-do (GitHub Desktop + VS Code)
-- Nhánh phát triển hiện tại: v1.5 (kiểm thử cục bộ bắt buộc qua Live Server tại http://127.0.0.1:5500/index.html do dùng ES Modules & fetch GeoJSON).
-- Lợi ích hạ tầng: Có lưới an toàn Commit giữa nhánh main (1.4.4) và nhánh v1.5; chấm dứt lệch kho dữ liệu khi mở trực tiếp file:///.
+- Nhánh phát triển: v1.5 (sẵn sàng gộp vào main để phát hành Bản 1.5 lên GitHub Pages).
+- Kiểm thử cục bộ: Chạy qua Live Server (http://127.0.0.1:5500/index.html) do dùng ES Modules, fetch GeoJSON và Service Worker PWA.
 
 2. MỤC TIÊU & PHƯƠNG PHÁP LUẬN SỬ HỌC
-- Kết hợp 4 trụ cột: Sử học không gian (Spatial History), Sử học phản thực (Counterfactual History), Sử học cấu trúc / Trường phái Niên giám (Annales - điều kiện vật chất & địa lý) và Mô hình hóa tác nhân - cấu trúc.
-- Yêu cầu cốt lõi: Đưa ra diễn biến khách quan dựa trên lực cản vật chất (địa hình, hậu cần, ngân khố, thể chế); mọi biến thiên chỉ số phải truy vết được lý do, nguồn tham khảo và độ tin cậy; hỗ trợ song song thế giới thực (lịch sử & tương lai) và thế giới giả tưởng.
-- Quy mô dài hạn: Giữ mã nguồn nhẹ và tách riêng kho dữ liệu nặng (tọa độ GeoJSON nhiều thời kỳ, thủy văn, ảnh tư liệu WebP Blob, bài phân tích dài) để mở rộng từ mốc 150 KB lên 10 MB+ và quy mô đám mây 29 GB+; tương thích liên ngành (GIS/GeoJSON, kinh tế, di sản học).
+- Kết hợp 4 trụ cột: Sử học không gian (Spatial History), Sử học phản thực (Counterfactual History), Sử học cấu trúc / Trường phái Niên giám (Annales — điều kiện vật chất & địa lý) và Mô hình hóa tác nhân – cấu trúc.
+- Yêu cầu cốt lõi: Diễn biến khách quan dựa trên lực cản vật chất (địa hình, gió mùa, hậu cần, ngân khố, thể chế); mọi biến thiên chỉ số đều có sổ truy vết (reason, sourceType, citation, confidence); hỗ trợ song song lịch sử thực và thế giới giả tưởng.
 
-3. QUY CHUẨN THẨM MỸ & KIẾN TRÚC KỸ THUẬT HIỆN TẠI (BẢN 1.5a)
-- Phong cách: Bản đồ tân cổ điển thế kỷ 19 tông sáng (giấy ngà #FAF6EC, bảng điều khiển #F3ECDC, viền vàng đồng #9A7738, điểm nhấn đỏ son #8F2D24 và xanh Phổ #2A4D69); phông Playfair Display & Lora; phủ vân giấy cổ, khung góc khắc đồng, viền đôi nổi khối; hoa gió tách thoáng khỏi nút zoom (.compass-rose { left: 62px; }).
-- Kiến trúc ES Modules (23 tệp tách bạch + 1 thư mục chờ js/ai/, dưới ~15–20 KB/tệp):
-  + index.html: Khung gọn nhẹ, nạp 4 tệp CSS, Leaflet, #modals-root, #toast và duy nhất <script type="module" src="js/main.js">.
-  + css/: base.css, map.css, timeline.css, modals.css.
-  + data/: presets.json (phân kỳ, đô thị, cấu hình chỉ số, SVG minh họa), rivers.geojson (Sông Hồng, Cửu Long, tuyến hải vận), stages/vietnam-base.geojson (đa giác lãnh thổ theo giai đoạn).
-  + js/core/: store.js (trạng thái & Event Bus), db.js (IndexedDB v3 gồm 4 bảng: branches_meta, branch_payloads, media_blobs, articles), data-loader.js (nạp lười & đệm GeoJSON/JSON), utils.js (tiện ích & nén ảnh WebP Blob).
-  + js/map/: base-map.js (Leaflet, 4 lớp nền, GeoJSON, thủy văn, chống đè nhãn), geometry.js (Catmull-Rom, Chaikin, RDP, cân đối nét), draw-tools.js (vẽ chấm điểm/kéo tay & bảng lớp), logistics-ruler.js (thước đo hậu cần Annales).
-  + js/modules/: modals-ui.js (dựng động 7 hộp thoại), branches.js (đa nhánh IDB v3, xuất/nhập JSON & GeoJSON), timeline.js (dải phân kỳ, nút Phát, Keyframe & Sparkline), branch-diff.js (so sánh 2 nhánh nạp lười từ IDB v3), chronicle.js (biên niên sử, nhân vật, kho ảnh Blob), intervention.js (can thiệp cục bộ & cầu nối Gemini).
-  + js/main.js: Điểm khởi chạy duy nhất, cầu nối window.* cho onclick HTML, phím tắt Esc.
-  + js/ai/: (Trống) Dành sẵn cho hợp đồng JSON AI & bộ chuyển đổi API ở Chặng 1.5.1 / 1.5c.
-- 4 lớp nền hiện tại (sẽ rà soát thay nguồn Esri sang nền nguồn mở ở Chặng 1.5.1):
-  1. Esri World Shaded Relief (Địa hình nổi)
-  2. Esri World Physical Map (Địa lý tự nhiên)
-  3. Esri Canvas World Light Gray Base (Giấy tối giản)
-  4. Mặt biển cổ điển (nền biển tông sáng kèm lưới kinh vĩ tuyến, tùy chọn ẩn/hiện lớp Đại Nam & thủy văn)
+3. KIẾN TRÚC KỸ THUẬT HIỆN TẠI (BẢN 1.5 HOÀN CHỈNH — 34 TỆP ES MODULES & PWA)
+- Phong cách: Bản đồ tân cổ điển thế kỷ 19 tông sáng (giấy ngà #FAF6EC, bảng #F3ECDC, viền vàng đồng #9A7738, nhấn đỏ son #8F2D24 & xanh Phổ #2A4D69); phông Playfair Display & Lora; phủ vân giấy cổ, khung góc khắc đồng, hoa gió độc lập.
+- Gốc dự án:
+  + index.html, manifest.json, sw.js (PWA Network-First), icon.png (biểu tượng quả địa cầu cổ), HO_SO_DU_AN.txt.
+- css/: base.css, map.css, timeline.css, modals.css.
+- data/: presets.json, rivers.geojson, stages/vietnam-base.geojson.
+- js/core/:
+  + store.js (Trạng thái trung tâm & Event Bus).
+  + db.js (IndexedDB v3 gồm 4 bảng: branches_meta, branch_payloads, media_blobs, articles; xử lý đa tab onblocked/onversionchange/onclose).
+  + data-loader.js (Nạp lười & đệm GeoJSON/JSON).
+  + utils.js (Tiện ích định dạng năm, clone, nén ảnh WebP Blob).
+- js/map/:
+  + base-map.js (Leaflet, 4 lớp nền nguồn mở, GeoJSON theo giai đoạn, thủy văn, chống đè nhãn thông minh).
+  + geometry.js (Catmull-Rom, Chaikin, RDP, cân đối nét).
+  + draw-tools.js (Vẽ chấm điểm / kéo tay tự do vùng đất, lãnh thổ, tuyến/sông & xuất GeoJSON).
+  + logistics-ruler.js (Thước đo hậu cần & hành quân Annales).
+  + split-map.js (Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ camera/mốc năm, khóa/mở khóa năm & so sánh chỉ số động).
+  + map-patches.js (Cơ chế Vá Bản đồ Động có thời hạn: blockade, zone, route, marker; hỗ trợ nhập JSON từ AI).
+- js/modules/:
+  + modals-ui.js (Dựng động 7 hộp thoại lõi).
+  + branches.js (Quản lý đa nhánh IDB v3, phả hệ cha-con, rẽ nhánh con, tự nối nhánh khi xóa cha, xuất/nhập JSON & GeoJSON).
+  + branch-tree.js (Sơ đồ Cây Rẽ Nhánh SVG kéo thả/thu phóng & chỉnh liên kết cha–con).
+  + timeline.js (Dải phân kỳ giai đoạn, chấm sự kiện, nút Phát ▶/⏸, Keyframe & Sparkline SVG).
+  + branch-diff.js (Đối chiếu 2 nhánh song song kèm đồ thị tổng lực).
+  + chronicle.js (Biên niên sử, hồ sơ nhân vật, kho ảnh media_blobs).
+  + intervention.js (Bảng Can Thiệp 3 chế độ Cục bộ / Cầu nối JSON / API trực tiếp, Sổ Truy Vết Chỉ Số Audit Trail & đọc bài phân tích từ bảng articles).
+- js/ai/:
+  + schema.js (Hợp đồng JSON 1.5c & prompt chuẩn Annales).
+  + validator.js (Trích xuất, kiểm định và chuẩn hóa JSON phản hồi từ AI).
+  + ai-gateway.js (Cổng điều phối đa chế độ; lưu API Key riêng trong localStorage, tách khỏi file sao lưu JSON).
+  + adapters/: gemini.js, claude.js, openai.js (hỗ trợ cả endpoint tương thích như OpenRouter/DeepSeek/Ollama).
+- js/main.js: Điểm khởi chạy duy nhất, cầu nối window.*, phím tắt Esc & đăng ký Service Worker PWA.
 
-4. HÀNH TRÌNH ĐÃ HOÀN THÀNH (GIAI ĐOẠN 0 -> BẢN 1.5a)
-- [X] Giai đoạn 0 (v0.2): Khung giao diện Desktop, bản đồ Leaflet đường cong hữu cơ, thanh thời gian, Bảng Can Thiệp Nhân Quả đồng bộ hai chiều.
-- [X] Bản 1.1 – 1.2: Kho lưu trữ bền vững IndexedDB, xuất/nhập .json; tự vẽ lãnh thổ & tuyến đường bo mượt Chaikin, xuất chuẩn GIS (.geojson).
-- [X] Bản 1.3 – 1.4: Tạo Vùng đất, vẽ Sông ngòi, Mặt biển cổ; Trình soạn thảo Sự kiện & Nhân vật (nén ảnh); Quản lý đa nhánh thời gian song song.
-- [X] Bản 1.4.1 – 1.4.2: Vẽ tự do (kéo tay + RDP), cân đối nét, sửa nét, độ mượt 0–4; lớp lãnh thổ Việt Nam tự động theo giai đoạn và khung năm linh hoạt.
-- [X] Bản 1.4.3: Tách lõi mô-đun JS; Chỉ số động theo năm + Keyframe + Sparkline SVG; viền đôi nổi khối, vân giấy cổ và chống đè nhãn theo độ phóng.
-- [X] Bản 1.4.4: Thanh Dữ Kiện Giai Đoạn tương tác + chấm sự kiện + trình sửa phân kỳ; nút Phát (▶/⏸); Thước đo Hậu cần Annales; So sánh 2 nhánh (Branch Diff); đường bờ biển mật độ cao + Sông Hồng & Cửu Long; Khung in tư liệu; vá tràn mép laptop.
-- [X] Bước đệm hạ tầng 1.5 (Hoàn tất 13/12/2026):
-  + Chuyển dự án sang D:\bien-nien-dia-do; thiết lập GitHub Desktop & kho Public HOAINAM119/bien-nien-dia-do.
-  + Kích hoạt GitHub Pages tại https://hoainam119.github.io/bien-nien-dia-do/.
-- [X] Chặng 1.5a — Tái cấu trúc ES Modules, GIS GeoJSON & Kho IndexedDB v3 (Hoàn tất kiểm thử 14/12/2026):
-  + Tách hoàn toàn 7 tệp phẳng cũ thành kiến trúc 23 tệp ES Modules giao tiếp qua Event Bus (store.js).
-  + Nâng cấp IndexedDB v3 đa bảng; tự động nâng cấp dữ liệu cũ từ 1.4.4 mà vẫn giữ nguyên Nhánh Phản Thực (Từ 1840), 5 lớp tự tạo và lịch sử can thiệp.
-  + Khắc phục triệt để lỗi khởi tạo trùng Leaflet (_leaflet_id), khôi phục #modals-root / #toast và chỉnh hoa gió tách khỏi nút zoom.
-  + Đã xóa sạch 6 tệp mã nguồn cũ ngoài thư mục gốc (app.js, chronicle.js, data.js, draw.js, timeline.js, style.css).
-  * Việc nhỏ cần chốt trước khi làm tiếp: bổ sung dbInstance.onversionchange & req.onblocked vào js/core/db.js (tránh khóa DB khi mở 2 tab) và bấm Commit lên nhánh v1.5 trên GitHub Desktop.
-- [X] Chặng 1.5b — Cây Rẽ Nhánh, Màn hình đôi & Vá Bản đồ Động (15/12/2026):
-  + js/modules/branch-tree.js: Sơ đồ cây phả hệ SVG kéo thả/thu phóng, rẽ nhánh con và chỉnh liên kết cha–con.
-  + js/map/split-map.js: Chế độ 2 bản đồ Leaflet song song, đồng bộ góc nhìn, khóa/mở khóa năm và so sánh chỉ số động.
-  + js/map/map-patches.js: Bản vá địa đồ động có thời hạn (blockade, zone, route, marker), hỗ trợ nhập gói JSON.
-- [X] Chặng 1.5c — Cổng AI Đa Mô Hình, Hợp Đồng JSON & Sổ Truy Vết (15/12/2026):
-  + js/ai/ (schema.js, validator.js, ai-gateway.js & 3 adapter gemini.js, claude.js, openai.js).
-  + Bảng Can Thiệp 3 chế độ (Cục bộ / Cầu nối JSON / API trực tiếp), khóa API lưu riêng trong localStorage.
-  + Sổ Truy Vết Chỉ Số (Audit Trail) gắn nguồn dẫn/độ tin cậy và lưu bài phân tích dài vào bảng articles của IDB v3.
-5. LỘ TRÌNH TIẾP THEO — BẢN 1.5 (NHÁNH v1.5)
-Nguyên tắc kỹ thuật: Trần ~15–20 KB (~400–500 dòng) mỗi tệp mã; tách tuyệt đối tọa độ & dữ liệu khỏi tệp JS; giao tiếp mô-đun qua Event Bus/Store thay vì biến toàn cục.
+- 4 lớp nền nguồn mở đã chuẩn hóa bản quyền:
+  1. Địa hình nổi: OpenTopoMap (© OpenStreetMap, SRTM | CC-BY-SA)
+  2. Địa lý tự nhiên sạch nhãn: CARTO Voyager No-Labels (© OpenStreetMap © CARTO)
+  3. Giấy tối giản sạch nhãn: CARTO Positron No-Labels (© OpenStreetMap © CARTO)
+  4. Mặt biển cổ điển (nội bộ kèm lưới kinh vĩ tuyến, tùy chọn ẩn/hiện nền Đại Nam & thủy văn)
 
-- [ ] Chặng 1.5.1 — Chuẩn hóa Học thuật, Bản quyền Nền mở & Hợp đồng AI:
-  + Định nghĩa Hợp đồng JSON chung (js/ai/schema.js & validator.js: sự kiện đầu vào -> biến thiên chỉ số, lý do, nguồn, độ tin cậy đầu ra) theo kiến trúc Bộ chuyển đổi (Adapter) để dùng chung Gemini, Claude, ChatGPT mà không sửa lõi.
-  + Nâng cấp nút "Sao chép sang Gemini" thành "Sao chép gói AI" kèm nút "Nhập JSON từ AI" để tự động ghi sự kiện, chấm điểm nóng và cập nhật chỉ số.
-  + Sổ truy vết chỉ số (Audit Trail): lưu kèm reason, sourceType (Sử liệu gốc / Suy luận AI / Giả định tác giả / Đường nền), citation và confidence cho từng lần cộng/trừ chỉ số; bấm vào nhãn biến thiên (-4, +18...) mở hộp thoại Giải trình chỉ số.
-  + Chuyển các lớp nền Esri sang nguồn mở có giấy phép rõ ràng trước khi công bố công khai (CARTO Positron No-Labels, OpenTopoMap, và/hoặc nền Natural Earth GeoJSON nội bộ hoàn toàn miễn phí).
-- [ ] Chặng 1.5b — Nền tảng Bản đồ Động, Cây Đa nhánh & Màn hình đôi:
-  + Cơ chế Vá Bản đồ Động (MapPatch) đổi trạng thái vùng, tự sinh tuyến/điểm nút hoặc lớp nhiệt lực cản theo khoảng năm.
-  + Cây rẽ nhánh trực quan (Branch Tree kiểu Obsidian) khai thác các trường parentBranchId, forkYear, forkReason đã có sẵn.
-  + Chế độ màn hình đôi 2 bản đồ song song (Split-screen) đồng bộ góc nhìn và mốc năm giữa 2 nhánh.
-- [ ] Chặng 1.5c — Liên kết API AI trực tiếp (ai-gateway.js):
-  + Bổ sung các bộ chuyển đổi API độc lập (js/ai/adapters/gemini.js, claude.js, openai.js) chọn linh hoạt 3 chế độ: Cục bộ / Cầu nối JSON / API trực tiếp.
-- [ ] Chặng 1.5d — Đóng gói PWA hoàn chỉnh:
-  + Bổ sung manifest.json & sw.js sau khi 1.5a–1.5c ổn định để cài đặt biểu tượng độc lập ngoài Desktop và chạy ngoại tuyến.
+4. HÀNH TRÌNH ĐÃ HOÀN THÀNH (0.2 -> BẢN 1.5 CHÍNH THỨC)
+- [X] v0.2 -> 1.4.4: Giao diện tân cổ điển, IndexedDB, công cụ vẽ Chaikin/RDP, xuất GeoJSON, đa nhánh, Sparkline, dải phân kỳ, thước đo Annales, Branch Diff, Khung in tư liệu.
+- [X] Chặng 1.5a (14/12/2026): Tái cấu trúc ES Modules, GeoJSON tách biệt, IndexedDB v3 4 bảng, vá đa tab db.js, dọn sạch tệp legacy.
+- [X] Chặng 1.5b (15/12/2026): Cây Rẽ Nhánh SVG (branch-tree.js), Màn hình đôi 2 bản đồ song song (split-map.js) & Vá Bản đồ Động theo khoảng năm (map-patches.js).
+- [X] Chặng 1.5c & 1.5.1 (15–16/12/2026): Hợp đồng JSON AI (schema.js, validator.js), Cổng AI 3 chế độ + 3 Adapter (gemini/claude/openai), Sổ Truy Vết Chỉ Số (Audit Trail), kho bài luận articles_store và chuyển toàn bộ nền Esri sang nguồn mở.
+- [X] Chặng 1.5d (16/12/2026): Đóng gói PWA hoàn chỉnh (icon.png, manifest.json, sw.js) chạy ngoại tuyến và cài được thành ứng dụng Desktop.
 
-6. LỘ TRÌNH MỞ RỘNG — BẢN 1.6 & GIAI ĐOẠN 2 (2.0 – 2.1+)
-- [ ] Chặng 1.6 — Xưởng Địa Đồ Cổ (phong cách Wonderdraft gắn dòng thời gian):
-  + Bộ con dấu địa hình SVG/Canvas (núi, rừng, thành lũy, thương cảng, thuyền buồm) gắn hiệu lực theo yearStart–yearEnd và nhánh thời gian; cho phép tải con dấu riêng vào media_blobs (dùng lớp Canvas riêng để giữ 60 FPS khi rải nhiều đối tượng).
-  + Bờ biển nhiễu tự nhiên (fractal) + hiệu ứng gợn sóng ven bờ cổ điển.
-  + Nhãn chữ uốn cong nghệ thuật (<textPath>) cho dãy núi, sông, đại dương.
-  + Cọ đắp đất / khoét vịnh (Turf.js / polygon-clipping) và xuất ảnh bản đồ phân giải cao (PNG 2K/4K).
-- [ ] Bản 2.0: Kết nối trực tiếp 1 AI chủ lực trong ai-gateway.js; kích hoạt kho articles trong IDB v3 làm khung đọc bài phân tích sâu kèm trích nguồn gốc đối chiếu.
-- [ ] Bản 2.1+: Mở rộng Đa AI phản biện chéo (Gemini, ChatGPT, Claude), nạp lười Vector Tiles/PMTiles và lưu trữ đám mây (10 MB -> 29 GB+).
+5. LỘ TRÌNH TIẾP THEO — BẢN 1.6 & 2.0+
+- [ ] Chặng 1.6 — Xưởng Địa Đồ Cổ (phong cách Wonderdraft gắn dòng thời gian): Con dấu địa hình Canvas/SVG theo năm, bờ biển fractal, nhãn chữ uốn cong <textPath>, cọ đắp đất/khoét vịnh (Turf.js), xuất ảnh PNG 2K/4K.
+- [ ] Bản 2.0+: Trình đọc/soạn thảo kho articles chuyên sâu kèm trích nguồn đối chiếu; Đa AI phản biện chéo (Gemini – Claude – ChatGPT); Vector Tiles/PMTiles và đồng bộ đám mây.
 
-7. GHI CHÚ VẬN HÀNH NHANH KHI CODE TIẾP
-- Luồng Event Bus lõi (store.js): branch:loaded | year:request -> year:changed | branch:save | chronicle:updated | map:flyTo | map:invalidate | draw:cancel | ruler:toggle | event:coordsPicked.
-- Thêm nút onclick mới trong HTML: phải export từ mô-đun và đăng ký vào Object.assign(window, ...) trong js/main.js.
-- Phím mở DevTools dự phòng (khi F12 bị khóa âm lượng laptop): Ctrl + Shift + J hoặc chuột phải -> Inspect -> 
-Console.
-[15/12/2026 — Hoàn thành Chặng 1.5b: Đa nhánh trực quan & Màn hình đôi]
-- Nhánh Git: v1.5 (IndexedDB v3 đa bảng, ES Modules).
-- Nhịp 1 (js/modules/branch-tree.js): Sơ đồ Cây Rẽ Nhánh SVG kéo thả/thu phóng, rẽ nhánh con trực tiếp và chỉnh liên kết phả hệ cha-con.
-- Nhịp 2 (js/map/split-map.js): Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ góc nhìn 2 chiều, khóa/mở khóa mốc năm đối chiếu 2 thời kỳ và bảng chỉ số mini động.
-- Nhịp 3 (js/map/map-patches.js): Cơ chế Vá Bản Đồ Động có thời hạn (blockade, zone, route, marker) tự sinh từ Bảng Can Thiệp Nhân Quả và hỗ trợ nhập gói JSON chuẩn hóa từ AI.
-- Chặng tiếp theo: 1.5c (Tích hợp cổng AI nhân quả trực tiếp & bài phân tích chuyên sâu trong articles_store).
+6. HƯỚNG DẪN NHANH CHO CỘNG TÁC VIÊN / AI (CLAUDE, CHATGPT, GEMINI)
+- Quy tắc bất biến: Giữ mỗi tệp mã gọn dưới ~20 KB; tách tọa độ sang data/; không lưu API Key vào IndexedDB/file sao lưu; giao tiếp giữa các mô-đun qua store.js (Event Bus).
+- Các sự kiện Event Bus chính: branch:loaded | branches:changed | branch:switch | branch:fork | branch:save | year:request | year:changed | patches:changed | chronicle:updated | map:flyTo | map:invalidate | split:open.
+- Mọi hàm gọi trực tiếp từ onclick HTML phải được export và đăng ký vào Object.assign(window, ...).

@@ -1,0 +1,20 @@
+{
+  "name": "Biên Niên Địa Đồ — Phòng Thí Nghiệm Sử Học Số",
+  "short_name": "Biên Niên Địa Đồ",
+  "description": "Phòng thí nghiệm mô phỏng sử học không gian, phản thực, đa nhánh và bản đồ GIS động.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#FAF6EC",
+  "theme_color": "#9A7738",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512 1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

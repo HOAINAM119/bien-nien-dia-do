@@ -28,20 +28,22 @@ let altGroup = null;
 let draftDrawGroup = null;
 
 const baseLayers = {
-  relief: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 13,
-    maxZoom: 13,
-    attribution: 'Địa hình: Esri Shaded Relief'
+  relief: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 17,
+    maxZoom: 17,
+    attribution: 'Địa hình: © OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'
   }),
-  physical: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 8,
-    maxZoom: 12,
-    attribution: 'Địa lý tự nhiên: Esri World Physical'
+  physical: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    maxNativeZoom: 19,
+    maxZoom: 19,
+    attribution: 'Địa lý tự nhiên: © OpenStreetMap © CARTO'
   }),
-  clean: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 16,
-    maxZoom: 16,
-    attribution: 'Giấy vẽ tối giản: Esri Light Gray Base'
+  clean: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
+    maxNativeZoom: 19,
+    maxZoom: 19,
+    attribution: 'Giấy tối giản: © OpenStreetMap © CARTO'
   })
 };
 
