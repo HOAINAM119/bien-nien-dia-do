@@ -6,7 +6,7 @@
   <title>Biên Niên Địa Đồ — Phòng Thí Nghiệm Sử Học Số (Bản 1.5)</title>
 <meta name="theme-color" content="#9A7738" />
 <link rel="icon" type="image/png" href="./icon.png" />
-<link rel="manifest" href="./manifest.json" />>
+<link rel="manifest" href="./manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -135,11 +135,10 @@
         </div>
 
         <div class="layer-bar">
-          <button class="layer-btn active" data-layer="relief" onclick="setBaseLayer('relief', this)">Địa hình nổi</button>
-          <button class="layer-btn" data-layer="physical" onclick="setBaseLayer('physical', this)">Địa lý tự nhiên</button>
-          <button class="layer-btn" data-layer="clean" onclick="setBaseLayer('clean', this)">Giấy tối giản</button>
-          <button class="layer-btn" data-layer="ocean" onclick="setBaseLayer('ocean', this)">Mặt biển cổ</button>
-        </div>
+  <button class="layer-btn active" data-layer="relief" onclick="setBaseLayer('relief')">Địa hình nổi</button>
+  <button class="layer-btn" data-layer="physical" onclick="setBaseLayer('physical')">Địa đồ Tự nhiên</button>
+  <button class="layer-btn" data-layer="ocean" onclick="setBaseLayer('ocean')">Mặt biển cổ</button>
+</div>
 
         <div class="draw-toolbar">
           <button class="draw-tool-btn" id="btn-draw-land" onclick="startDrawing('landmass')" title="Dựng khối đảo hoặc vùng đất mới nổi lên trên mặt biển">⛰ Vùng đất</button>

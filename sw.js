@@ -2,7 +2,7 @@
    BIÊN NIÊN ĐỊA ĐỒ 1.5 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.5.0';
+const CACHE_NAME = 'bien-nien-dia-do-v1.5.1';
 
 const APP_SHELL_ASSETS = [
   './',

@@ -33,17 +33,10 @@ const baseLayers = {
     maxZoom: 17,
     attribution: 'Địa hình: © OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'
   }),
-  physical: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxNativeZoom: 19,
-    maxZoom: 19,
-    attribution: 'Địa lý tự nhiên: © OpenStreetMap © CARTO'
-  }),
-  clean: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd',
-    maxNativeZoom: 19,
-    maxZoom: 19,
-    attribution: 'Giấy tối giản: © OpenStreetMap © CARTO'
+  physical: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 8,
+    maxZoom: 12,
+    attribution: 'Địa đồ Tự nhiên: © Esri — US National Park Service'
   })
 };
 
@@ -151,7 +144,7 @@ function renderOceanGrid() {
   }
 }
 
-export function setBaseLayer(key, btnEl = null, skipSave = false) {
+if (name === 'clean') name = 'physical';export function setBaseLayer(key, btnEl = null, skipSave = false) {
   const br = getActiveBranch();
   const mapEl = document.getElementById('map');
   if (!br || !map || !mapEl) return;
