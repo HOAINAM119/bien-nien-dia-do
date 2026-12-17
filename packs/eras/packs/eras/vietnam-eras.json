@@ -1,0 +1,149 @@
+{
+  "packId": "core-vietnam-eras",
+  "type": "era",
+  "name": "Tuyển tập Giai đoạn Lịch sử Việt Nam (Lõi)",
+  "version": "1.5.1",
+  "author": "Biên Niên Địa Đồ",
+  "description": "5 mốc khởi đầu tiêu biểu từ thế kỷ XI đến XIX, kèm lực cản địa lý Annales và sự kiện nền chống trượt lịch sử.",
+  "eras": [
+    {
+      "id": "ly-tran-1010",
+      "name": "Đại Việt: Lý – Trần (1010–1400)",
+      "shortName": "Lý – Trần",
+      "polity": "Đại Việt",
+      "startYear": 1010,
+      "endYear": 1400,
+      "defaultYear": 1285,
+      "capital": "Thăng Long",
+      "summary": "Định đô châu thổ sông Hồng, xây đê điều trị thủy, phát triển ngoại thương Vân Đồn và ba lần kháng chiến chống Nguyên – Mông.",
+      "materialConstraints": "Phụ thuộc nặng vào đê điều sông Hồng và thủy vận; chiến tranh tiêu hao buộc tận dụng địa hình sông ngòi – rừng núi Đông Bắc.",
+      "initialStats": { "treasury": 64, "stability": 72, "logistics": 68 },
+      "phases": [
+        { "id": "p1", "name": "Định đô Thăng Long & Triều Lý", "start": 1010, "end": 1225, "color": "#8C6D32", "summary": "Xây dựng nhà nước tập quyền Phật giáo, đắp đê Cơ Xá, mở cảng Vân Đồn." },
+        { "id": "p2", "name": "Triều Trần & Kháng chiến Nguyên – Mông", "start": 1226, "end": 1299, "color": "#8F2D24", "summary": "Chế độ thái thượng hoàng, điền trang thái ấp và đại thắng Bạch Đằng." },
+        { "id": "p3", "name": "Khủng hoảng Điền trang & Biến động Phương Nam", "start": 1300, "end": 1400, "color": "#2A4D69", "summary": "Mất mùa liên miên, xung đột với Chăm Pa và sự trỗi dậy của Hồ Quý Ly." }
+      ],
+      "cities": [
+        { "name": "Kinh đô Thăng Long", "lat": 21.0285, "lng": 105.8542, "isCapital": true },
+        { "name": "Hành cung Thiên Trường", "lat": 20.4388, "lng": 106.1621 },
+        { "name": "Thương cảng Vân Đồn", "lat": 21.0667, "lng": 107.4500 }
+      ],
+      "defaultCanon": [
+        "[1010] Lý Công Uẩn dời đô từ Hoa Lư ra Đại La, đổi tên thành Thăng Long.",
+        "[1149] Lập trang Vân Đồn làm thương cảng đối ngoại chủ lực vùng vịnh Bắc Bộ."
+      ]
+    },
+    {
+      "id": "le-so-1428",
+      "name": "Đại Việt: Lê Sơ Thịnh Trị (1428–1527)",
+      "shortName": "Lê Sơ",
+      "polity": "Đại Việt",
+      "startYear": 1428,
+      "endYear": 1527,
+      "defaultYear": 1471,
+      "capital": "Đông Kinh",
+      "summary": "Tái thiết sau kháng chiến chống Minh, thi hành phép quân điền, cải cách quan chế và Luật Hồng Đức thời Lê Thánh Tông.",
+      "materialConstraints": "Nguồn thu dựa vào nông nghiệp lúa nước và chế độ quân điền; tuyến tiếp vận dài dọc miền Trung khi mở rộng về phương Nam.",
+      "initialStats": { "treasury": 70, "stability": 76, "logistics": 66 },
+      "phases": [
+        { "id": "p1", "name": "Tái thiết & Phép Quân điền", "start": 1428, "end": 1459, "color": "#6E7F4F", "summary": "Khôi phục sản xuất sau chiến tranh, ổn định bộ máy công thần." },
+        { "id": "p2", "name": "Cải cách Hồng Đức", "start": 1460, "end": 1497, "color": "#9A7738", "summary": "Tập quyền hành chính 13 đạo thừa tuyên, hoàn thiện Quốc triều Hình luật và bản đồ Hồng Đức." },
+        { "id": "p3", "name": "Khủng hoảng Cung đình & Phản loạn", "start": 1498, "end": 1527, "color": "#7B3E3E", "summary": "Mất cân đối ruộng đất, xung đột phe phái dẫn tới triều Mạc ra đời." }
+      ],
+      "cities": [
+        { "name": "Đông Kinh (Thăng Long)", "lat": 21.0285, "lng": 105.8542, "isCapital": true },
+        { "name": "Tây Kinh (Lam Kinh)", "lat": 19.9089, "lng": 105.3672 },
+        { "name": "Đạo Quảng Nam", "lat": 15.8801, "lng": 108.3380 }
+      ],
+      "defaultCanon": [
+        "[1428] Lê Lợi lên ngôi tại Đông Kinh, lập triều Hậu Lê.",
+        "[1466] Lê Thánh Tông cải cách 13 đạo thừa tuyên, củng cố nhà nước Nho giáo tập quyền."
+      ]
+    },
+    {
+      "id": "trinh-nguyen-1627",
+      "name": "Đàng Ngoài – Đàng Trong Phân Tranh (1627–1771)",
+      "shortName": "Trịnh – Nguyễn",
+      "polity": "Đàng Ngoài / Đàng Trong",
+      "startYear": 1627,
+      "endYear": 1771,
+      "defaultYear": 1660,
+      "capital": "Thăng Long / Phú Xuân",
+      "summary": "Chia cắt tại sông Gianh, thương mại hàng hải sôi động qua Phố Hiến – Hội An, tiếp xúc súng hỏa mai phương Tây và tiến trình mở cõi Nam Bộ.",
+      "materialConstraints": "Lũy Thầy và địa hình hẹp Quảng Bình khóa chặt bộ binh; gió mùa chi phối nhịp giao thương tàu buồm Bồ Đào Nha, Hà Lan, Nhật Bản.",
+      "initialStats": { "treasury": 58, "stability": 52, "logistics": 63 },
+      "phases": [
+        { "id": "p1", "name": "Bảy lần Giao tranh Sông Gianh", "start": 1627, "end": 1672, "color": "#8F2D24", "summary": "Đàng Ngoài áp đảo nhân lực, Đàng Trong phòng thủ bằng Lũy Thầy và hỏa lực pháo binh." },
+        { "id": "p2", "name": "Hòa hoãn & Nam tiến Cửu Long", "start": 1673, "end": 1740, "color": "#2A4D69", "summary": "Hội An và Phố Hiến phát đạt; lập phủ Gia Định (1698), mở rộng vùng đồng bằng sông Cửu Long." },
+        { "id": "p3", "name": "Khủng hoảng Nông dân Hai miền", "start": 1741, "end": 1771, "color": "#7A5C3E", "summary": "Thuế khóa nặng nề, lạm phát tiền kẽm Đàng Trong, khởi nghĩa nông dân lan rộng Đàng Ngoài." }
+      ],
+      "cities": [
+        { "name": "Kẻ Chợ (Thăng Long)", "lat": 21.0285, "lng": 105.8542, "isCapital": true },
+        { "name": "Phố Hiến", "lat": 20.6464, "lng": 106.0511 },
+        { "name": "Phủ Phú Xuân", "lat": 16.4637, "lng": 107.5909 },
+        { "name": "Thương cảng Hội An", "lat": 15.8801, "lng": 108.3380 },
+        { "name": "Phủ Gia Định", "lat": 10.7769, "lng": 106.7009 }
+      ],
+      "defaultCanon": [
+        "[1627] Xung đột quân sự chính thức bùng nổ giữa chúa Trịnh và chúa Nguyễn.",
+        "[1631] Đào Duy Từ hoàn thiện hệ thống Lũy Thầy chắn ngang Quảng Bình."
+      ]
+    },
+    {
+      "id": "tay-son-1771",
+      "name": "Phong Trào Tây Sơn & Thống Nhất (1771–1802)",
+      "shortName": "Tây Sơn",
+      "polity": "Đại Việt (Tây Sơn)",
+      "startYear": 1771,
+      "endYear": 1802,
+      "defaultYear": 1789,
+      "capital": "Phú Xuân",
+      "summary": "Khởi nghĩa từ vùng cao nguyên Tây Sơn, xóa bỏ ranh giới sông Gianh, đại thắng Rạch Gầm – Xoài Mút và Ngọc Hồi – Đống Đa, cải cách Quang Trung.",
+      "materialConstraints": "Cơ động thủy binh tốc độ cao theo gió mùa quyết định chiến cuộc; ngân khố và hậu cần chịu sức ép lớn do chiến tranh liên miên trên nhiều mặt trận.",
+      "initialStats": { "treasury": 50, "stability": 48, "logistics": 74 },
+      "phases": [
+        { "id": "p1", "name": "Khởi nghĩa & Xóa ranh giới Sông Gianh", "start": 1771, "end": 1786, "color": "#9E3A2B", "summary": "Từ căn cứ Tây Sơn Thượng đạo tiến xuống Quy Nhơn, đánh bại quân Xiêm và chấm dứt cục diện Trịnh – Nguyễn." },
+        { "id": "p2", "name": "Quang Trung Cải cách & Chiếu Khuyến nông", "start": 1787, "end": 1792, "color": "#9A7738", "summary": "Đại thắng quân Thanh (1789), ban hành Chiếu Khuyến nông, Chiếu Lập học, dùng chữ Nôm trong hành chính." },
+        { "id": "p3", "name": "Phân liệt Nội bộ & Chiến tranh Nam – Bắc", "start": 1793, "end": 1802, "color": "#4E5D6C", "summary": "Sau khi Quang Trung qua đời, triều Cảnh Thịnh suy yếu trước chiến dịch gió mùa của Nguyễn Ánh từ Gia Định." }
+      ],
+      "cities": [
+        { "name": "Phú Xuân", "lat": 16.4637, "lng": 107.5909, "isCapital": true },
+        { "name": "Thành Hoàng Đế (Quy Nhơn)", "lat": 13.9025, "lng": 109.1156 },
+        { "name": "Bắc Thành (Thăng Long)", "lat": 21.0285, "lng": 105.8542 },
+        { "name": "Gia Định", "lat": 10.7769, "lng": 106.7009 }
+      ],
+      "defaultCanon": [
+        "[1771] Ba anh em Nguyễn Nhạc, Nguyễn Huệ, Nguyễn Lữ dựng cờ khởi nghĩa ở Tây Sơn.",
+        "[1789] Hoàng đế Quang Trung đại phá quân Thanh tại Ngọc Hồi – Đống Đa."
+      ]
+    },
+    {
+      "id": "dai-nam-1802",
+      "name": "Đại Nam: Triều Nguyễn & Đối Đầu Duyên Hải (1802–1884)",
+      "shortName": "Đại Nam",
+      "polity": "Đại Nam",
+      "startYear": 1802,
+      "endYear": 1884,
+      "defaultYear": 1840,
+      "capital": "Phú Xuân (Huế)",
+      "summary": "Thống nhất lãnh thổ rộng lớn nhất lịch sử quân chủ, cải cách hành chính 30 tỉnh thời Minh Mạng và thử thách trước làn sóng thực dân phương Tây.",
+      "materialConstraints": "Trục tiếp vận lúa gạo Nam Kỳ – Phú Xuân phụ thuộc hải vận ven biển dễ bị hải quân hơi nước phong tỏa; địa hình dài hẹp miền Trung.",
+      "initialStats": { "treasury": 62, "stability": 65, "logistics": 54 },
+      "phases": [
+        { "id": "p1", "name": "Triều Gia Long • Tái thiết", "start": 1802, "end": 1819, "color": "#8C6D32", "summary": "Tổ chức Bắc Thành – Gia Định Thành, ban hành Hoàng Việt luật lệ và đắp đường thiên lý." },
+        { "id": "p2", "name": "Minh Mạng • Cải cách 30 Tỉnh", "start": 1820, "end": 1840, "color": "#4A6B5D", "summary": "Bãi bỏ hai tổng trấn, thiết lập 30 tỉnh tập quyền, quốc hiệu Đại Nam." },
+        { "id": "p3", "name": "Thiệu Trị – Tự Đức & Khủng hoảng Duyên hải", "start": 1841, "end": 1884, "color": "#8F2D24", "summary": "Áp lực ngoại thương, thiên tai vỡ đê và xung đột quân sự với liên quân Pháp – Tây Ban Nha từ 1858." }
+      ],
+      "cities": [
+        { "name": "Kinh đô Phú Xuân (Huế)", "lat": 16.4637, "lng": 107.5909, "isCapital": true },
+        { "name": "Thăng Long / Hà Nội", "lat": 21.0285, "lng": 105.8542 },
+        { "name": "Cửa biển Đà Nẵng", "lat": 16.0544, "lng": 108.2022 },
+        { "name": "Gia Định", "lat": 10.7769, "lng": 106.7009 }
+      ],
+      "defaultCanon": [
+        "[1802] Nguyễn Ánh lên ngôi Gia Long, định đô tại Phú Xuân, thống nhất đất nước.",
+        "[1831] Minh Mạng cải cách hành chính, chia cả nước thành 30 tỉnh và phủ Thừa Thiên."
+      ]
+    }
+  ]
+}

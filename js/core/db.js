@@ -9,7 +9,7 @@
 ================================================================ */
 
 const DB_NAME = 'BienNienDiaDo_DB';
-const DB_VERSION = 3;
+const DB_VERSION = 5;
 
 export const STORES = {
   META: 'branches_meta',
@@ -43,6 +43,15 @@ export function openDB() {
       }
       if (!db.objectStoreNames.contains(STORES.LEGACY)) {
         db.createObjectStore(STORES.LEGACY);
+      }
+      if (!db.objectStoreNames.contains('packs_registry')) {
+        const packStore = db.createObjectStore('packs_registry', { keyPath: 'packId' });
+        packStore.createIndex('type', 'type', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('sources')) {
+        const srcStore = db.createObjectStore('sources', { keyPath: 'id' });
+        srcStore.createIndex('category', 'category', { unique: false });
+        srcStore.createIndex('packId', 'packId', { unique: false });
       }
     };
 
@@ -145,3 +154,69 @@ export const dbAPI = {
     return list.length > 0;
   }
 };
+/* ---------------- KHO GÓI (PACKS_REGISTRY) & NGUỒN (SOURCES) — IDB v4 ---------------- */
+
+function runTx(storeName, mode, executor) {
+  return openDB().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, mode);
+    const store = tx.objectStore(storeName);
+    const req = executor(store);
+    if (req && typeof req.onsuccess !== 'undefined') {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } else {
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    }
+  }));
+}
+
+export function getAllPacks() {
+  return runTx('packs_registry', 'readonly', (s) => s.getAll());
+}
+
+export function savePackRecord(packRecord) {
+  return runTx('packs_registry', 'readwrite', (s) => s.put(packRecord));
+}
+
+export function deletePackRecord(packId) {
+  return runTx('packs_registry', 'readwrite', (s) => s.delete(packId));
+}
+
+export function getAllSources() {
+  return runTx('sources', 'readonly', (s) => s.getAll());
+}
+
+export function saveSourceCard(card) {
+  return runTx('sources', 'readwrite', (s) => s.put(card));
+}
+
+export function saveSourcesBulk(cards = []) {
+  return openDB().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction('sources', 'readwrite');
+    const store = tx.objectStore('sources');
+    for (const card of cards) {
+      if (card && card.id) store.put(card);
+    }
+    tx.oncomplete = () => resolve(cards.length);
+    tx.onerror = () => reject(tx.error);
+  }));
+}
+
+export function deleteSourcesByPack(packId) {
+  return openDB().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction('sources', 'readwrite');
+    const store = tx.objectStore('sources');
+    const idx = store.index('packId');
+    const req = idx.openCursor(IDBKeyRange.only(packId));
+    req.onsuccess = (ev) => {
+      const cursor = ev.target.result;
+      if (cursor) {
+        cursor.delete();
+        cursor.continue();
+      }
+    };
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  }));
+}
