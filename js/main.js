@@ -6,6 +6,7 @@
 import { store } from './core/store.js';
 import { loadPresets } from './core/data-loader.js';
 import { mountModals } from './modules/modals-ui.js';
+import { initDesktopInstall, installToDesktop } from './core/pwa-desktop.js';
 
 import {
   initBaseMap,
@@ -228,6 +229,7 @@ function toggleCleanView(forceState) {
 
 /* ---------------- CẦU NỐI HÀM CHO SỰ KIỆN HTML (ONCLICK) ---------------- */
 Object.assign(window, {
+  installToDesktop,
   switchMode, locateOnMap, toggleChatPanel, toggleCleanView,
   setBaseLayer, toggleBaseVietnam, toggleBaseRivers, toggleSmartLabels,
   toggleSplitMap, openSplitMap, closeSplitMap,
@@ -310,6 +312,7 @@ async function startApp() {
 }
 
 startApp();
+initDesktopInstall();
 /* ---------------- ĐĂNG KÝ SERVICE WORKER (PWA 1.5d) ---------------- */
 if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
   window.addEventListener('load', () => {

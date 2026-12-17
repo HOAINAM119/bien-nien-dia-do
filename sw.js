@@ -1,5 +1,5 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — SERVICE WORKER (PWA OFFLINE)
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
 const CACHE_NAME = 'bien-nien-dia-do-v1.5.1';
@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   './index.html',
   './manifest.json',
   './icon.png',
+  './icon-192.png',
   './css/base.css',
   './css/map.css',
   './css/timeline.css',
@@ -21,6 +22,7 @@ const APP_SHELL_ASSETS = [
   './js/core/db.js',
   './js/core/data-loader.js',
   './js/core/utils.js',
+  './js/core/pwa-desktop.js',
   './js/map/base-map.js',
   './js/map/geometry.js',
   './js/map/draw-tools.js',
