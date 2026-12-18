@@ -10,7 +10,7 @@ import { escapeHtml, formatYear, generateId } from '../core/utils.js';
 import { getPhaseForYear } from './timeline.js';
 import { updateBranchIndicatorUI } from './branches.js';
 import {
-  AI_MODES,
+   AI_MODES,
   AI_PROVIDERS,
   getAISettings,
   saveAISettings,

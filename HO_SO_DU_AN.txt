@@ -1,223 +1,120 @@
-================================================================
-
-HỒ SƠ DỰ ÁN: BIÊN NIÊN ĐỊA ĐỒ (PHÒNG THÍ NGHIỆM SỬ HỌC SỐ)
-
-Trạng thái: ĐÃ HOÀN TẤT BẢN 1.5 (VÀ BẢN VÁ NỀN BẢN ĐỒ) — CHUYỂN SANG NHÁNH v1.5.1
-
-Cập nhật: 17/12/2026
-
-Đội ngũ phối hợp AI: Gemini + ChatGPT (tạm lược bỏ Claude ở giai đoạn đầu)
-
-================================================================
-
-
-
-1. THÔNG TIN KHO LƯU TRỮ & ĐỊA CHỈ VẬN HÀNH
-
-- Kho GitHub (Public): https://github.com/HOAINAM119/bien-nien-dia-do
-
-- Đường dẫn web cố định (GitHub Pages — nhánh main):
-
-  https://hoainam119.github.io/bien-nien-dia-do/
-
-- Thư mục làm việc cục bộ: D:\bien-nien-dia-do (GitHub Desktop + VS Code)
-
-- Quy trình nhánh: Phát triển trên nhánh tính năng (v1.5 -> v1.5.1), kiểm thử qua Live Server (http://127.0.0.1:5500/index.html), sau đó gộp vào main để xuất bản.
-
-
-
-2. MỤC TIÊU & PHƯƠNG PHÁP LUẬN SỬ HỌC
-
-- Kết hợp 4 trụ cột: Sử học không gian (Spatial History), Sử học phản thực (Counterfactual History), Sử học cấu trúc / Trường phái Niên giám (Annales — điều kiện vật chất & địa lý) và Mô hình hóa tác nhân – cấu trúc.
-
-- Nguyên tắc cốt lõi: Diễn biến khách quan dựa trên lực cản vật chất (địa hình, gió mùa, hậu cần, ngân khố, thể chế); mọi biến thiên chỉ số đều có sổ truy vết (reason, sourceType, citation, confidence); hỗ trợ song song lịch sử thực và thế giới giả tưởng.
-
-- Định hướng thẩm mỹ dài hạn: Kết hợp bản sắc bản đồ tân cổ điển thế kỷ 19 với độ sắc nét, mật độ tiểu vùng và trải nghiệm đồ họa của dòng game đại chiến lược (như HOI4 giai đoạn đầu) phục vụ riêng cho mô phỏng lịch sử.
-
-
-
-3. KIẾN TRÚC KỸ THUẬT HIỆN TẠI (BẢN 1.5 HOÀN CHỈNH — 34 TỆP ES MODULES & PWA)
-
-- Phong cách: Bản đồ tân cổ điển tông sáng (giấy ngà #FAF6EC, bảng #F3ECDC, viền vàng đồng #9A7738, nhấn đỏ son #8F2D24 & xanh Phổ #2A4D69); phông Playfair Display & Lora; phủ vân giấy cổ, khung góc khắc đồng, hoa gió độc lập.
-
-- Gốc dự án: index.html, manifest.json, sw.js (PWA Network-First, cache v1.5.1), icon.png (biểu tượng quả địa cầu cổ), HO_SO_DU_AN.txt.
-
-- css/: base.css, map.css, timeline.css, modals.css.
-
-- data/: presets.json, rivers.geojson, stages/vietnam-base.geojson.
-
-- js/core/:
-
-  + store.js (Trạng thái trung tâm & Event Bus).
-
-  + db.js (IndexedDB v3 gồm 4 bảng: branches_meta, branch_payloads, media_blobs, articles; xử lý đa tab onblocked/onversionchange/onclose).
-
-  + data-loader.js (Nạp lười & đệm GeoJSON/JSON).
-
-  + utils.js (Tiện ích định dạng năm, clone, nén ảnh WebP Blob).
-
-- js/map/:
-
-  + base-map.js (Leaflet, 3 lớp nền sạch lỗi, GeoJSON theo giai đoạn, thủy văn, chống đè nhãn thông minh).
-
-  + geometry.js (Catmull-Rom, Chaikin, RDP, cân đối nét).
-
-  + draw-tools.js (Vẽ chấm điểm / kéo tay tự do vùng đất, lãnh thổ, tuyến/sông & xuất GeoJSON).
-
-  + logistics-ruler.js (Thước đo hậu cần & hành quân Annales).
-
-  + split-map.js (Chế độ Màn hình đôi 2 bản đồ Leaflet song song, đồng bộ camera/mốc năm, khóa/mở khóa năm & so sánh chỉ số động).
-
-  + map-patches.js (Cơ chế Vá Bản đồ Động có thời hạn: blockade, zone, route, marker; hỗ trợ nhập JSON từ AI).
-
-- js/modules/:
-
-  + modals-ui.js (Dựng động 7 hộp thoại lõi).
-
-  + branches.js (Quản lý đa nhánh IDB v3, phả hệ cha-con, rẽ nhánh con, tự nối nhánh khi xóa cha, xuất/nhập JSON & GeoJSON).
-
-  + branch-tree.js (Sơ đồ Cây Rẽ Nhánh SVG kéo thả/thu phóng & chỉnh liên kết cha–con).
-
-  + timeline.js (Dải phân kỳ giai đoạn, chấm sự kiện, nút Phát ▶/⏸, Keyframe & Sparkline SVG).
-
-  + branch-diff.js (Đối chiếu 2 nhánh song song kèm đồ thị tổng lực).
-
-  + chronicle.js (Biên niên sử, hồ sơ nhân vật, kho ảnh media_blobs).
-
-  + intervention.js (Bảng Can Thiệp 3 chế độ Cục bộ / Cầu nối JSON / API trực tiếp, Sổ Truy Vết Chỉ Số Audit Trail & đọc bài phân tích từ bảng articles).
-
-- js/ai/:
-
-  + schema.js (Hợp đồng JSON 1.5c & prompt chuẩn Annales).
-
-  + validator.js (Trích xuất, kiểm định và chuẩn hóa JSON phản hồi từ AI).
-
-  + ai-gateway.js (Cổng điều phối đa chế độ; lưu API Key riêng trong localStorage, tách khỏi file sao lưu JSON).
-
-  + adapters/: gemini.js, claude.js, openai.js (hỗ trợ cả endpoint tương thích như OpenRouter/DeepSeek/Ollama).
-
-- js/main.js: Điểm khởi chạy duy nhất, cầu nối window.*, phím tắt Esc & đăng ký Service Worker PWA.
-
-- 3 lớp nền bản đồ hiện tại (sau khi gỡ 2 lớp CARTO bị khóa API trên GitHub Pages):
-
-  1. Địa hình nổi: OpenTopoMap (© OpenStreetMap, SRTM | CC-BY-SA).
-
-  2. Địa đồ Tự nhiên: Esri World Physical Map (sạch nhãn hiện đại, phi thương mại).
-
-  3. Mặt biển cổ điển (nội bộ kèm lưới kinh vĩ tuyến, tùy chọn ẩn/hiện nền Đại Nam & thủy văn).
-
-
-
-4. TÓM TẮT HÀNH TRÌNH ĐÃ HOÀN THÀNH (GIAI ĐOẠN 0 -> HIỆN TẠI 17/12/2026)
-
-- [X] Giai đoạn 0 (v0.2): Khung giao diện Desktop, bản đồ Leaflet đường cong hữu cơ, thanh thời gian, Bảng Can Thiệp Nhân Quả đồng bộ hai chiều.
-
-- [X] Bản 1.1 – 1.2: Kho lưu trữ bền vững IndexedDB, xuất/nhập .json; tự vẽ lãnh thổ & tuyến đường bo mượt Chaikin, xuất chuẩn GIS (.geojson).
-
-- [X] Bản 1.3 – 1.4: Tạo Vùng đất, vẽ Sông ngòi, Mặt biển cổ; Trình soạn thảo Sự kiện & Nhân vật (nén ảnh); Quản lý đa nhánh thời gian song song.
-
-- [X] Bản 1.4.1 – 1.4.2: Vẽ tự do (kéo tay + RDP), cân đối nét, sửa nét, độ mượt 0–4; lớp lãnh thổ Việt Nam tự động theo giai đoạn và khung năm linh hoạt.
-
-- [X] Bản 1.4.3 – 1.4.4: Chỉ số động + Keyframe + Sparkline SVG; Thanh Dữ Kiện Giai Đoạn tương tác + nút Phát (▶/⏸); Thước đo Hậu cần Annales; So sánh 2 nhánh (Branch Diff); Khung in tư liệu; chuyển dự án lên GitHub Public & GitHub Pages (13/12/2026).
-
-- [X] Chặng 1.5a (14/12/2026): Tái cấu trúc hoàn toàn sang kiến trúc ES Modules, tách tọa độ GeoJSON, nâng cấp IndexedDB v3 (4 bảng), xử lý đa tab db.js, dọn sạch tệp legacy.
-
-- [X] Chặng 1.5b (15/12/2026): Bổ sung Cây Rẽ Nhánh SVG (branch-tree.js), Màn hình đôi 2 bản đồ song song (split-map.js) và cơ chế Vá Bản đồ Động theo khoảng năm (map-patches.js).
-
-- [X] Chặng 1.5c (15–16/12/2026): Xây dựng Hợp đồng JSON AI (schema.js, validator.js), Cổng AI 3 chế độ + 3 Adapter (Gemini/Claude/OpenAI), Sổ Truy Vết Chỉ Số (Audit Trail) và kho bài luận articles.
-
-- [X] Chặng 1.5d (16/12/2026): Đóng gói PWA hoàn chỉnh (biểu tượng quả địa cầu cổ icon.png, manifest.json, sw.js), xuất bản Bản 1.5 lên GitHub Pages.
-
-- [X] Bản vá ổn định 1.5 (17/12/2026): Xử lý lỗi đóng dấu API KEY REQUIRED của CARTO trên tên miền github.io bằng cách gộp gọn còn 3 lớp nền (OpenTopoMap, Địa đồ Tự nhiên, Mặt biển cổ), xóa dấu > thừa trong index.html và nâng cache Service Worker lên v1.5.1.
-
-
-
-5. LỘ TRÌNH MỚI NHẤT — BẢN 1.5.1 (KIẾN TRÚC VI HẠT NHÂN & GÓI CẮM RÚT)
-
-Mục tiêu trần dung lượng: Lõi khởi động (Core) bắt buộc gọn nhẹ trong khoảng 5–10 MB (mục tiêu thực tế ~1,5–4 MB). Toàn bộ dữ liệu nặng, kịch bản thời kỳ, tư liệu, tài nguyên đồ họa và mở rộng tính năng đều tách thành các Gói cắm rút (Pluggable Packs).
-
-
-
-- [ ] Hạng mục 1 — Đưa ứng dụng ra Desktop & Đóng gói Lõi nhẹ (5–10 MB):
-
-  + Nén icon.png về chuẩn 512x512 (~150 KB) để tối ưu dung lượng lõi.
-
-  + Bổ sung nút "Cài ra Desktop" (PWA Standalone) đưa biểu tượng quả địa cầu cổ ra thẳng màn hình nền Windows & Taskbar; dự phòng phương án đóng gói tệp .exe siêu nhẹ bằng Tauri (~5–8 MB, tuyệt đối không dùng Electron) nếu cần đọc/ghi trực tiếp thư mục packs/ trên ổ cứng.
-
-  + Xây dựng Bộ Quản lý Gói (js/core/pack-manager.js) phân tách 5 nhóm gói:
-
-    1. Lõi Hệ thống (Core): Giao diện, động cơ bản đồ, IDB v4, bộ nạp gói (< 5–10 MB).
-
-    2. Gói Kịch bản & Tư liệu (Era & Source Packs): Từng thời kỳ Việt Nam & kho phiếu nguồn.
-
-    3. Gói Tài nguyên (Asset Packs): Ảnh tư liệu WebP, con dấu địa hình, bộ lưới bản đồ mở rộng.
-
-    4. Gói Tính năng (Feature Packs): Nạp lười (lazy-load ES import()) các mô-đun nâng cao khi người dùng mở.
-
-    5. Gói Hệ thống & API (System & API Packs): Adapter AI (Gemini, ChatGPT/OpenAI, Ollama) & bộ luật mô phỏng.
-
-
-
-- [ ] Hạng mục 2 — Thoát khỏi giai đoạn cố định (Era-Agnostic Campaign Wizard):
-
-  + Tách hoàn toàn Hình học bản đồ khỏi Dữ liệu lịch sử (không còn khóa cứng ở mốc 1802–1865).
-
-  + Bổ sung Trình Khởi tạo Kịch bản Mới cho phép người dùng tùy ý bắt đầu tại bất kỳ giai đoạn/năm nào của lịch sử Việt Nam (Ngô–Đinh–Tiền Lê, Lý–Trần, Lê Sơ, Trịnh–Nguyễn, Tây Sơn, Nhà Nguyễn, hoặc năm tùy chọn).
-
-
-
-- [ ] Hạng mục 3 — Bản đồ Lưới Tiểu Vùng Việt Nam (Province Mesh + Địa hình vật chất):
-
-  + Dựng bộ lưới tiểu vùng phủ Việt Nam trước (data/vietnam-provinces.topojson, ~60–150 KB) dùng TopoJSON khít cạnh tuyệt đối + chế độ vẽ Leaflet Canvas (preferCanvas: true).
-
-  + Phân cấp 3 tầng đường viền sắc nét (bờ biển đậm -> biên giới lãnh thổ nét đôi -> lưới ranh giới tiểu vùng/đô thị mảnh); hỗ trợ gộp động (dissolve) thành ranh giới từng triều đại.
-
-  + Gắn sẵn thuộc tính địa lý Annales lên từng tiểu vùng (đồng bằng, cao nguyên, núi đá, ven biển, hệ số cản hành quân, sản lượng lương thực) liên kết trực tiếp với Thước đo Hậu cần.
-
-
-
-- [ ] Hạng mục 4 — Kho Tổng hợp Nguồn & Bộ Trích Xuất Tự Động (IDB v4 + Lite RAG):
-
-  + Nâng cấp IndexedDB lên v4, bổ sung bảng sources (kho phiếu nguồn) và packs_registry.
-
-  + Hỗ trợ phân loại nguồn đa ngành: Tài liệu lịch sử gốc, Văn hóa–Thể chế, Nghiên cứu nước ngoài, Địa lý–Tự nhiên.
-
-  + Xây dựng js/core/source-retriever.js: Tự động lọc theo năm hiện tại + tiểu vùng tác động + từ khóa để trích xuất 3–5 phiếu nguồn sát nhất chèn vào ngữ cảnh trước khi gọi AI, buộc AI trích dẫn lại trong Audit Trail.
-
-
-
-- [ ] Hạng mục 5 — Cơ chế Nén Ký ức 3 Tầng & Chống Trượt về Lịch sử Ngoài đời (js/ai/memory-compactor.js):
-
-  + Tầng 1 (world_state): Trạng thái cứng hiện tại (năm, thể chế, chủ quyền tiểu vùng, MapPatch, chỉ số, nhân vật chủ chốt).
-
-  + Tầng 2 (canon_ledger): Sổ Phân Kỳ Cốt Lõi ghi các biến cố đã làm thay đổi vĩnh viễn dòng thời gian, đi kèm Chỉ thị Khóa Quỹ đạo (Anti-Railroading Directive) cấm AI tự kéo diễn biến quay về lịch sử ngoài đời (OTL) khi tiền đề đã bị phá vỡ.
-
-  + Tầng 3 (compressed_history): Giữ nguyên văn 3–5 sự kiện gần nhất và tự động nén các chuỗi sự kiện cũ hơn thành bản tóm tắt nhân quả cô đọng lưu cố định trong IndexedDB của từng nhánh.
-
-
-
-6. LỘ TRÌNH MỞ RỘNG — BẢN 1.6 & 2.0+ (ĐỒ HỌA CHIẾN LƯỢC CHUẨN HOI4)
-
-- [ ] Bản 1.6 — Đồ họa Chiến lược 2D Sắc nét & Xưởng Địa Đồ Cổ:
-
-  + Nâng cấp hiển thị Lưới Tiểu Vùng: hòa trộn màu lãnh thổ (multiply) để nhìn xuyên vân địa hình bên dưới, biên giới 2 lớp phát sáng, bổ sung các Chế độ Bản đồ (Map Modes: Chính trị, Địa hình, Hậu cần, Ổn định nội trị) và tùy chọn nền tối chiến lược (Dark Mode).
-
-  + Xưởng Địa Đồ Cổ (Wonderdraft gắn dòng thời gian): Con dấu địa hình Canvas/SVG theo năm, bờ biển fractal, nhãn chữ uốn cong <textPath>, xuất ảnh PNG 2K/4K.
-
-  + Mở rộng Gói Lưới Tiểu Vùng sang Đông Dương và Đông Á – Đông Nam Á.
-
-- [ ] Bản 2.0+ — Động cơ Đồ họa 2.5D/WebGL (Chuẩn HOI4 cho Mô phỏng Lịch sử):
-
-  + Thay riêng lớp hiển thị bản đồ trong js/map/ sang MapLibre GL JS (hoặc PixiJS/Three.js) trong khi giữ nguyên 100% lõi dữ liệu TopoJSON, Kho Nguồn và Bộ Nén Ký ức: hỗ trợ địa hình nổi 3D (DEM hillshade), shader sóng biển GPU, nghiêng camera và duy trì 60 FPS với hàng nghìn tiểu vùng.
-
-  + Kích hoạt trình đọc/soạn thảo chuyên sâu cho kho articles, phản biện chéo Gemini – ChatGPT và đồng bộ đám mây.
-
-
-
-7. QUY TẮC VẬN HÀNH NHANH CHO GEMINI & CHATGPT
-
-- Quy tắc bất biến: Giữ mỗi tệp mã gọn dưới ~20 KB; tách tọa độ & gói dữ liệu khỏi tệp JS; không lưu API Key vào IndexedDB/file sao lưu; giao tiếp giữa các mô-đun qua store.js (Event Bus).
-
-- Các sự kiện Event Bus chính: branch:loaded | branches:changed | branch:switch | branch:fork | branch:save | year:request | year:changed | patches:changed | chronicle:updated | map:flyTo | map:invalidate | split:open.
-
-- Mọi hàm gọi trực tiếp từ onclick HTML phải được export và đăng ký vào Object.assign(window, ...) trong js/main.js.
+================================================================================
+HO SO DU AN: BIEN NIEN DIA DO (PHONG THI NGHIEM SU HOC SO)
+Cap nhat lan cuoi : 18/12/2026
+Phien ban hien tai: v1.5.1 (dang phat trien tren nhanh Git: v1.5.1)
+Kho luu tru       : https://github.com/HOAINAM119/bien-nien-dia-do (GitHub Pages)
+Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500)
+================================================================================
+
+1. DINH HUONG COT LOI & KIEN TRUC MICRO-KERNEL
+--------------------------------------------------------------------------------
+- Muc tieu trung tam: Xay dung cong cu mo phong lich su phan thuc theo tu duy
+  truong phai Annales (ton trong luc can vat chat, dia hinh, gio mua, hau can,
+  ngan kho), thoat khoi kich ban co dinh 1802-1865 de khoi tao tu bat ky moc
+  thoi gian nao cua lich su Viet Nam (ke ca nam TCN).
+- Kien truc Micro-Kernel (Tran dung luong loi 5-10 MB):
+  * Phan loi hien tai: ~1,24 MB (~40 tep), giu nhe de khoi dong nhanh va chay
+    on dinh tren GitHub Pages / PWA ngoai tuyen.
+  * He thong Goi cam rut (Plug-and-Play Packs) luu tai IndexedDB:
+    1) Goi Giai doan (era)       : Khung nam, chinh the, kinh do, luc can Annales.
+    2) Goi Nguon su lieu (source): Phieu trich dan da nganh lap chi muc cho AI.
+    3) Goi Tai nguyen (asset)    : Con dau ban do, van giay da, phong chu (Blob).
+    4) Goi Tinh nang / He thong  : Che do mo rong, bo dieu phoi AI, bo ve do hoa.
+- Nguyen tac tach biet ma nguon & tai nguyen do hoa:
+  * Ma dong co (Goi He thong) giu gon (~0,5-2 MB), nap luoi khi bat che do.
+  * Tai nguyen do hoa nang (SVG nhe / WebP chuan / 4K 150-300 MB) tach thanh
+    cac Goi Tai nguyen doc lap, luu dang Blob (khong ep Base64/JSON lon), de
+    nguoi dung tu chon theo nhu cau va cau hinh may.
+- Bao mat API Key: Do kho GitHub la Public, toan bo API Key luu rieng trong
+  localStorage tren may ca nhan (mo hinh Bring Your Own Key), khong ghi vao ma
+  nguon hoac tep sao luu JSON.
+
+2. HA TANG DU LIEU & CAU TRUC MA NGUON CHINH (MOC 1.5.1 - SAU HANG MUC 2)
+--------------------------------------------------------------------------------
+- Co so du lieu: IndexedDB `BienNienDiaDo_DB` — Version 5 (7 bang):
+  1) branches_meta   : Thong tin gon & cay pha he cha-con cac nhanh.
+  2) branch_payloads : Du lieu chi tiet tung nhanh (chi ghi nhanh dang sua).
+  3) media_blobs     : Anh chan dung, minh hoa & tai nguyen nhi phan Blob.
+  4) articles_store  : Bai phan tich nhan qua dai.
+  5) workspaces      : Bang tuong thich du lieu cu (v2).
+  6) packs_registry  : Danh ba cac goi cam rut da cai (bat/tat/go/thong ke).
+  7) sources         : Kho phieu nguon su lieu (chi muc category, packId).
+- Cac tep loi & mo-dun moi trong v1.5.1:
+  * manifest.json, sw.js (cache: bien-nien-dia-do-v1.5.1-b3), icon.png (512x512),
+    icon-192.png, js/core/pwa-desktop.js
+  * packs/eras/vietnam-eras.json (Goi giai doan lich su Viet Nam loi)
+  * js/core/db.js (IDB v5, 7 bang)
+  * js/core/pack-manager.js (Nap goi loi, nhap JSON, lap chi muc sources)
+  * js/modules/packs-ui.js (Nut "Giai doan VN" & "Kho Goi", 2 hop thoai quan ly)
+  * js/modules/branches.js (Bo sung createBranchFromEra & truong moi: eraId,
+    polity, capital, materialConstraints, canonLedger, eraCities)
+  * js/main.js (Noi initPacksUI, phim tat Esc va ham cua so cho 2 hop thoai moi)
+
+3. TIEN DO TRIEN KHAI BAN 1.5.1
+--------------------------------------------------------------------------------
+[X] HANG MUC 1 (Hoan tat):
+    - Dong goi PWA Desktop Windows (Standalone) voi bieu tuong qua dia cau co.
+    - Don sach lop nen CARTO loi sang Esri World_Physical_Map sach nhan.
+    - Nen gon icon va toi uu dung luong loi ~1,22 MB.
+
+[X] HANG MUC 2 (Hoan tat — Chang 2A & 2B):
+    - Chang 2A: Nang cap IndexedDB len v5 (7 bang), tao vietnam-eras.json va
+      pack-manager.js.
+    - Chang 2B: Dung Trinh Khoi tao Giai doan Viet Nam tuy y (chon giai doan co
+      san hoac tu nhap nam bat ky, ho tro nam am TCN) va Hop thoai Kho Goi Cam
+      Rut (nhap .json, bat/tat, go, tai goi Nguon mau).
+
+[ ] HANG MUC 3 (TIEP THEO): Kho Nguon da nganh & Bo Nen Ky uc 3 tang
+    - Dau noi bang `sources`, `materialConstraints` va `canonLedger` vao
+      `js/modules/intervention.js` (va cong AI).
+    - Tu dong loc phieu nguon lien quan theo nam/khu vuc/tu khoa truoc moi luot
+      mo phong (ap dung cho ca Cau noi JSON lan API truc tiep).
+    - Xay dung co che nen ky uc 3 tang (So phan ky canonLedger + Tom tat trung
+      han + Nhat ky gan) chong AI truot ve lich su that sau nhieu luot.
+
+[ ] HANG MUC 4 (Ke hoach 1.5.1): Luoi Tieu vung Viet Nam (Province Mesh)
+    - Nang cap do hoa chien luoc chuan phong cach HOI4 voi duong bo tu nhien,
+      ranh gioi tieu vung sac net, phuc vu tuong tac lanh tho.
+
+4. LO TRINH MO RONG DAI HAN
+--------------------------------------------------------------------------------
+* BAN 1.6 — Che do Thiet ke & Mo phong The gioi Gia tuong (Worldbuilding Workbench)
+  - Dinh vi: Cong cu kiem thu logic (stress-test) va xuat ban World Bible phuc
+    vu dich vu worldbuilding thuong mai (Fiverr).
+  - Kien truc: Tach thanh mo-dun nap luoi `js/modes/fantasy/`, dung he toa do
+    phang (L.CRS.Simple) hoac dong co Canvas 2D/WebGL kieu Wonderdraft (rai con
+    dau nui/rung/thanh thi, bo bien, song ngoi, lop giay da).
+  - Ket noi ChatGPT qua hop dong JSON (`wb-schema.js`) tach 2 nhanh:
+    + `client_codex`: Noi dung sach song ngu VI/EN (Dia ly, Quoc gia, He thong
+      suc manh, Nhan vat, Cot truyen, Quy tac the gioi).
+    + `sim_internal`: Toa do ban do, he so luc can, co bat loi mau thuan noi bo
+      (khong xuat giao khach).
+  - Co che xuat sang Notion (`notion-exporter.js`): Xuat bo cuc Markdown (.md /
+    .zip nhieu trang / .csv database), khong kem ban do, tu dong loc sach ky
+    hieu AI/nhan he thong, ho tro giao dien & nhan tieng Anh chuan.
+
+* BAN 2.x — Su hoc Dinh luong (Xoa thang 0-100) & Da AI Phan bien cheo
+  - Bo thang diem truu tuong 0-100, chuyen sang So thuc vat chat theo don vi
+    kinh te va dan so duong thoi cua tung Goi Giai doan:
+    + Tach `registered` (suat dinh/ho ghi so) va `estimatedTotal` (dan so thuc
+      uoc tinh dang khoang min-max chong nguy chinh xac).
+    + Tien quan/bac lang/thoc hoc kem so thang du tru luong va chi bao gian tiep
+      cho on dinh noi tri.
+    + Code giu quyen tinh toan cong/tru, AI chi tra bien thien tuong doi & giai
+      trinh theo nguon.
+  - Bo sung lop dieu phoi trung gian `js/ai/orchestrator.js` (Goi He thong tuy
+    chon) theo co che O Vai Tro (Role Slot):
+    + Vai 1: De xuat Kich ban (Proposer)
+    + Vai 2: Phan bien Cau truc Annales (Critic)
+    + Tang 3: Trong tai bang Code (validator + nguoi dung duyet, ghi ro bat dong
+      tren So Truy Vet, khong khoa cung hang AI).
+
+5. QUY UOC LAM VIEC & AN TOAN DU LIEU
+--------------------------------------------------------------------------------
+- Moi moc hoan tat mot hang muc deu Commit ro rang tren nhanh `v1.5.1` truoc khi
+  sang hang muc ke tiep.
+- Khi sua cau truc IndexedDB: tang `DB_VERSION` an toan, khong bam Delete DB de
+  bao toan cac nhanh lich su dang luu.
+- Khi them tep JS/CSS/JSON loi moi: luon cap nhat mang `APP_SHELL_ASSETS` va
+  tang ten `CACHE_NAME` trong `sw.js`, sau do tai lai cung (Ctrl + Shift + R).
+================================================================================

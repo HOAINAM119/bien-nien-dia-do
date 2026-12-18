@@ -54,6 +54,12 @@ export function normalizeBranch(br) {
   if (br.parentBranchId === undefined) br.parentBranchId = null;
   if (br.forkYear === undefined) br.forkYear = null;
   if (typeof br.forkReason !== 'string') br.forkReason = '';
+  if (br.eraId === undefined) br.eraId = null;
+if (typeof br.polity !== 'string') br.polity = '';
+if (typeof br.capital !== 'string') br.capital = '';
+if (!Array.isArray(br.materialConstraints)) br.materialConstraints = [];
+if (!Array.isArray(br.canonLedger)) br.canonLedger = [];
+if (!Array.isArray(br.eraCities)) br.eraCities = [];
   return br;
 }
 
@@ -661,4 +667,99 @@ export async function resetAllToDefault() {
   store.emit('branches:changed');
   store.emit('map:flyTo', { coords: [16.15, 106.8], zoom: 6, duration: 0.9 });
   toast('Đã khôi phục toàn bộ kho về mốc Lịch sử gốc.');
+}
+/* ---------------- KHỞI TẠO NHÁNH TỪ GIAI ĐOẠN VIỆT NAM (BẢN 1.5.1) ---------------- */
+export async function createBranchFromEra(eraCfg) {
+  const newId = generateId('branch');
+  const minY = Number(eraCfg.yearStart ?? 1802);
+  const maxY = Number(eraCfg.yearEnd ?? 1865);
+  const focusY = Number(eraCfg.defaultYear ?? minY);
+  const polity = eraCfg.polity || eraCfg.name || 'Chính thể Việt Nam';
+  const eco = Number(eraCfg.initialStats?.economy ?? 65);
+  const sta = Number(eraCfg.initialStats?.stability ?? 65);
+  const log = Number(eraCfg.initialStats?.logistics ?? 55);
+
+  const base = await createDefaultBranchData({
+    id: newId,
+    name: eraCfg.branchName || eraCfg.name || 'Nhánh Giai đoạn mới',
+    isAlt: Boolean(eraCfg.isAlt),
+    desc: eraCfg.desc || eraCfg.summary || '',
+    parentBranchId: null,
+    forkYear: null,
+    forkReason: eraCfg.desc || ''
+  });
+
+  const normalizedPhases = Array.isArray(eraCfg.phases) && eraCfg.phases.length > 0
+    ? eraCfg.phases.map((p, idx) => ({
+        id: p.id || `ph_${idx + 1}`,
+        name: p.name || p.title || `Phân kỳ ${idx + 1}`,
+        start: Number(p.start ?? p.yearStart ?? minY),
+        end: Number(p.end ?? p.yearEnd ?? maxY),
+        color: p.color || '#9A7738',
+        institution: p.institution || `Thể chế ${polity}`,
+        logistics: p.logistics || (eraCfg.constraints?.[0] || 'Chịu tác động điều kiện tự nhiên và hạ tầng đương thời.'),
+        summary: p.summary || eraCfg.summary || ''
+      }))
+    : [{
+        id: 'ph_era_main',
+        name: eraCfg.name || `${polity} (${formatYear(minY)}–${formatYear(maxY)})`,
+        start: minY,
+        end: maxY,
+        color: '#9A7738',
+        institution: `Trung tâm quyền lực tại ${eraCfg.capital || 'Kinh đô'} (${polity}).`,
+        logistics: eraCfg.constraints?.[0] || 'Hậu cần đường thủy và đường bộ chịu chi phối bởi địa hình và gió mùa.',
+        summary: eraCfg.summary || ''
+      }];
+
+  base.eraId = eraCfg.id || null;
+  base.polity = polity;
+  base.capital = eraCfg.capital || '';
+  base.materialConstraints = Array.isArray(eraCfg.constraints) ? [...eraCfg.constraints] : [];
+  base.canonLedger = [];
+  base.eraCities = Array.isArray(eraCfg.cities) ? deepClone(eraCfg.cities) : [];
+  base.timelineRange = {
+    min: minY,
+    max: maxY,
+    label: `${eraCfg.name || polity} (${formatYear(minY)}–${formatYear(maxY)})`
+  };
+  base.currentYear = focusY;
+  base.statsConfig = {
+    panelTitle: `Hiện trạng ${polity}`,
+    labels: {
+      economy: 'Ngân khố & Vật lực',
+      stability: 'Ổn định Nội trị',
+      logistics: 'Hậu cần & Hàng hải'
+    },
+    showSparkline: true
+  };
+  base.worldStats = { economy: eco, stability: sta, logistics: log };
+  base.statKeyframes = [{
+    year: minY,
+    era: eraCfg.name || polity,
+    economy: eco,
+    stability: sta,
+    logistics: log,
+    note: eraCfg.summary || `Mốc mở màn của ${polity}.`
+  }];
+  base.phases = normalizedPhases;
+  base.chronicleEvents = [];
+  base.historicalCharacters = [];
+  base.chatHistory = [];
+  base.altMapEffects = [];
+  base.mapPatches = [];
+  base.customLandmasses = [];
+  base.customTerritories = [];
+  base.customRoutes = [];
+  base.createdAt = new Date().toISOString();
+
+  normalizeBranch(base);
+  await dbAPI.saveBranch(base);
+  await activateBranchById(newId, { silent: true });
+  store.emit('branches:changed');
+
+  if (Array.isArray(eraCfg.coords) && eraCfg.coords.length === 2) {
+    store.emit('map:flyTo', { coords: eraCfg.coords, zoom: eraCfg.zoom || 6, duration: 0.9 });
+  }
+  toast(`Đã khởi tạo nhánh "${base.name}" (${formatYear(minY)}–${formatYear(maxY)}).`);
+  return base;
 }

@@ -151,6 +151,21 @@ import {
   runIntervention,
   copyGeminiBridge
 } from './modules/intervention.js';
+import {
+  initPacksUI,
+  openEraWizardModal,
+  closeEraWizardModal,
+  switchEraWizardTab,
+  selectEraCard,
+  createBranchFromEraWizard,
+  openPackManagerModal,
+  closePackManagerModal,
+  triggerPackImport,
+  handlePackFileSelected,
+  handleTogglePack,
+  handleUninstallPack,
+  downloadSampleSourcePack
+} from './modules/packs-ui.js';
 
 /* ---------------- ĐIỀU KHIỂN GIAO DIỆN CHUNG & TOAST ---------------- */
 let toastTimer = null;
@@ -256,7 +271,11 @@ Object.assign(window, {
   openBranchTreeModal, closeBranchTreeModal,
   exportBackupJSON, exportGeoJSON, triggerImportJSON, importBackupJSON,
   resetCurrentBranchToDefault, resetAllToDefault,
-  fillPrompt, runIntervention, copyGeminiBridge
+  fillPrompt, runIntervention, copyGeminiBridge, openEraWizardModal, closeEraWizardModal, switchEraWizardTab,
+  selectEraCard, createBranchFromEraWizard,
+  openPackManagerModal, closePackManagerModal, triggerPackImport,
+  handlePackFileSelected, handleTogglePack, handleUninstallPack,
+  downloadSampleSourcePack
 });
 
 /* ---------------- PHÍM TẮT & LẮNG NGHE EVENT BUS CHUNG ---------------- */
@@ -282,6 +301,8 @@ document.addEventListener('keydown', (e) => {
     closeBranchModal();
     closeEventModal();
     closeCharModal();
+    closeEraWizardModal();
+    closePackManagerModal();
   }
 });
 
@@ -303,6 +324,7 @@ async function startApp() {
     initBranches();
     initBranchTree();
     initIntervention();
+    initPacksUI();
 
     await bootstrapWorkspace();
   } catch (err) {
