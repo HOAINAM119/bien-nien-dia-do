@@ -1,0 +1,80 @@
+{
+  "packId": "core-causal-4layers",
+  "type": "system",
+  "name": "Hệ Phân Tầng Nhân Quả 4 Tầng (Lõi Phương Pháp Luận)",
+  "version": "1.0.0",
+  "author": "Biên Niên Địa Đồ",
+  "description": "Khung phân tích 4 tầng đan xen có phản hồi chéo: Tự nhiên/Môi trường -> Chủ thể/Tâm thức -> Kinh tế/Thể chế/Cliodynamics -> Mạng lưới Nhân quả.",
+  "layers": [
+    {
+      "id": 1,
+      "key": "natural_objective",
+      "name": "Tầng 1: Nền Tự nhiên – Khách quan",
+      "schools": ["Annales (Địa – Lịch sử)", "Sử học Môi trường"],
+      "role": "Xác lập điều kiện vật chất và giới hạn tải trọng: địa hình, khí hậu, gió mùa, thủy văn, dịch bệnh, tài nguyên.",
+      "keyQuestions": [
+        "Địa hình, mùa gió, thủy văn hoặc giới hạn sinh thái nào đang tạo lực cản hay lợi thế vật chất?",
+        "Hành động can thiệp có tác động ngược làm biến đổi tự nhiên (đê điều, kênh đào, phá rừng, bồi lắng) không?"
+      ],
+      "sourceTags": [
+        "địa lý", "tự nhiên", "khí hậu", "gió mùa", "thủy văn", "đê điều",
+        "sông", "lũ lụt", "hạn hán", "môi trường", "địa hình", "đèo",
+        "kênh đào", "dịch bệnh", "nông nghiệp", "sinh thái", "annales"
+      ]
+    },
+    {
+      "id": 2,
+      "key": "social_mentalities",
+      "name": "Tầng 2: Chủ thể Xã hội – Tâm thức",
+      "schools": ["Sử học từ bên dưới", "Lịch sử Tâm thức (Mentalités)"],
+      "role": "Phân tích phản ứng thực tế của các tầng lớp (nông dân, dân phu, thương nhân, sĩ phu, lưu dân) qua tập quán, tín ngưỡng, nỗi sợ và mức độ đồng thuận.",
+      "keyQuestions": [
+        "Các nhóm xã hội ở tầng dưới (làng xã, dân phu, lưu dân) chịu áp lực gì từ tự nhiên và chính sách?",
+        "Tâm thức tập thể, tính tự trị làng xã hay niềm tin chính danh phản ứng thuận hay nghịch?"
+      ],
+      "sourceTags": [
+        "làng xã", "nông dân", "dân phu", "sưu dịch", "lưu dân", "tâm thức",
+        "tín ngưỡng", "thiên mệnh", "khởi nghĩa", "dân sinh", "văn hóa",
+        "tập quán", "trốn đinh", "phản kháng", "bên dưới", "mentalites"
+      ]
+    },
+    {
+      "id": 3,
+      "key": "institutional_cliodynamics",
+      "name": "Tầng 3: Kinh tế – Thể chế – Chu kỳ",
+      "schools": ["Sử học Kinh tế Thể chế", "Động lực học Lịch sử (Cliodynamics)"],
+      "role": "Đánh giá cấu trúc sở hữu, thuế khóa, tiền tệ, thương nghiệp và chu kỳ nhân khẩu – dư thừa tinh hoa – áp lực tài khóa.",
+      "keyQuestions": [
+        "Thể chế thuế khóa, công điền, tiền tệ hay quyền tài sản có đủ năng lực hấp thụ biến cố không?",
+        "Biến cố đang làm giảm hay đẩy nhanh chu kỳ áp lực tài khóa và xung đột tầng lớp tinh hoa?"
+      ],
+      "sourceTags": [
+        "thể chế", "kinh tế", "thuế", "ngân khố", "sổ đinh", "dân số",
+        "công điền", "ruộng đất", "tiền tệ", "bạc", "lạm phát", "tài khóa",
+        "tinh hoa", "sĩ phu", "quan lại", "chu kỳ", "cliodynamics", "cải cách"
+      ]
+    },
+    {
+      "id": 4,
+      "key": "network_causality",
+      "name": "Tầng 4: Tiến trình Nhân quả & Mạng lưới",
+      "schools": ["Sử học Mạng lưới (Historical Network Analysis)"],
+      "role": "Theo dõi sự lan truyền biến cố qua các nút và đường nối (kinh đô, thương cảng, tuyến hải vận, trạm dịch, dòng họ, phe phái) và tác động ngược về 3 tầng trên.",
+      "keyQuestions": [
+        "Biến cố lan truyền qua nút giao thông, thương cảng, đường truyền tin hay mạng lưới phe phái nào?",
+        "Sự đứt gãy hay mở rộng mạng lưới tác động ngược thế nào tới tự nhiên, tâm thức và thể chế?"
+      ],
+      "sourceTags": [
+        "mạng lưới", "thương cảng", "hải vận", "tiếp vận", "hậu cần", "trạm dịch",
+        "truyền tin", "dòng họ", "phe phái", "ngoại giao", "thương mại",
+        "phong tỏa", "biển đông", "hành lang", "đô thị", "nút giao"
+      ]
+    }
+  ],
+  "feedbackLoops": [
+    "Tầng 1 -> Tầng 2 & 3: Biến động tự nhiên/khí hậu trực tiếp định hình tâm thức dân sinh và biên độ thu thuế.",
+    "Tầng 2 -> Tầng 3: Đồng thuận xã hội, tín ngưỡng và tự trị làng xã quyết định chi phí thực thi thể chế.",
+    "Tầng 3 -> Tầng 1 & 2: Chính sách thể chế (đào kênh, đắp đê, cải cách thuế/ruộng đất) biến đổi ngược lại địa lý tự nhiên và phân tầng xã hội.",
+    "Tầng 4 <-> Tầng 1, 2, 3: Mạng lưới vận tải, thông tin và phe phái khuếch đại hoặc làm nghẽn tiến trình nhân quả, tạo ra thay đổi cấu trúc dài hạn ghi vào canonLedger."
+  ]
+}

@@ -8,16 +8,25 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
 
 1. DINH HUONG COT LOI & KIEN TRUC MICRO-KERNEL
 --------------------------------------------------------------------------------
-- Muc tieu trung tam: Xay dung cong cu mo phong lich su phan thuc theo tu duy
-  truong phai Annales (ton trong luc can vat chat, dia hinh, gio mua, hau can,
-  ngan kho), thoat khoi kich ban co dinh 1802-1865 de khoi tao tu bat ky moc
-  thoi gian nao cua lich su Viet Nam (ke ca nam TCN).
+- Muc tieu trung tam: Xay dung cong cu mo phong lich su phan thuc co so du lieu
+  khong gian - thoi gian, thoat khoi kich ban co dinh 1802-1865 de khoi tao tu
+  bat ky moc thoi gian nao cua lich su Viet Nam (ke ca nam TCN).
+- Khung Phuong phap luan 4 Tang Nhan qua dan xen (co vong phan hoi cheo):
+  * Tang 1 - Nen Tu nhien / Khach quan (Annales + Su hoc Moi truong):
+    Dia hinh, khi hau, gio mua, thuy van, de dieu, dich benh, tai trong sinh thai.
+  * Tang 2 - Chu the Xa hoi / Tam thuc (Su hoc tu ben duoi + Mentalites):
+    Phan ung cua nong dan, dan phu, luu dan, tu tri lang xa, tam thuc thien menh.
+  * Tang 3 - Kinh te / The che / Chu ky (Kinh te The che + Cliodynamics):
+    Thue khoa, cong dien, tien te, ap luc tai khoa va du thua tang lop tinh hoa.
+  * Tang 4 - Tien trinh Nhan qua & Mang luoi (Su hoc Mang luoi):
+    Lan truyen qua kinh do, thuong cang, tuyen tao van, tram dich, phe phai va
+    tac dong phan hoi nguoc ve 3 tang tren.
 - Kien truc Micro-Kernel (Tran dung luong loi 5-10 MB):
-  * Phan loi hien tai: ~1,24 MB (~40 tep), giu nhe de khoi dong nhanh va chay
+  * Phan loi hien tai: ~1,28 MB (~44 tep), giu nhe de khoi dong nhanh va chay
     on dinh tren GitHub Pages / PWA ngoai tuyen.
   * He thong Goi cam rut (Plug-and-Play Packs) luu tai IndexedDB:
-    1) Goi Giai doan (era)       : Khung nam, chinh the, kinh do, luc can Annales.
-    2) Goi Nguon su lieu (source): Phieu trich dan da nganh lap chi muc cho AI.
+    1) Goi Giai doan (era)       : Khung nam, chinh the, kinh do, luc can vat chat.
+    2) Goi Nguon su lieu (source): Phieu doi chieu 4 tang lap chi muc cho AI.
     3) Goi Tai nguyen (asset)    : Con dau ban do, van giay da, phong chu (Blob).
     4) Goi Tinh nang / He thong  : Che do mo rong, bo dieu phoi AI, bo ve do hoa.
 - Nguyen tac tach biet ma nguon & tai nguyen do hoa:
@@ -29,7 +38,7 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
   localStorage tren may ca nhan (mo hinh Bring Your Own Key), khong ghi vao ma
   nguon hoac tep sao luu JSON.
 
-2. HA TANG DU LIEU & CAU TRUC MA NGUON CHINH (MOC 1.5.1 - SAU HANG MUC 2)
+2. HA TANG DU LIEU & CAU TRUC MA NGUON CHINH (MOC 1.5.1 - SAU HANG MUC 3)
 --------------------------------------------------------------------------------
 - Co so du lieu: IndexedDB `BienNienDiaDo_DB` — Version 5 (7 bang):
   1) branches_meta   : Thong tin gon & cay pha he cha-con cac nhanh.
@@ -39,16 +48,28 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
   5) workspaces      : Bang tuong thich du lieu cu (v2).
   6) packs_registry  : Danh ba cac goi cam rut da cai (bat/tat/go/thong ke).
   7) sources         : Kho phieu nguon su lieu (chi muc category, packId).
-- Cac tep loi & mo-dun moi trong v1.5.1:
-  * manifest.json, sw.js (cache: bien-nien-dia-do-v1.5.1-b3), icon.png (512x512),
-    icon-192.png, js/core/pwa-desktop.js
-  * packs/eras/vietnam-eras.json (Goi giai doan lich su Viet Nam loi)
-  * js/core/db.js (IDB v5, 7 bang)
-  * js/core/pack-manager.js (Nap goi loi, nhap JSON, lap chi muc sources)
-  * js/modules/packs-ui.js (Nut "Giai doan VN" & "Kho Goi", 2 hop thoai quan ly)
-  * js/modules/branches.js (Bo sung createBranchFromEra & truong moi: eraId,
-    polity, capital, materialConstraints, canonLedger, eraCities)
-  * js/main.js (Noi initPacksUI, phim tat Esc va ham cua so cho 2 hop thoai moi)
+- Cac tep loi & mo-dun moi/nang cap trong v1.5.1:
+  * PWA & Nen ban do: manifest.json, sw.js (cache: bien-nien-dia-do-v1.5.1-b5),
+    icon.png (512x512), icon-192.png, js/core/pwa-desktop.js.
+  * Goi loi (packs/):
+    - packs/eras/vietnam-eras.json (Goi giai doan lich su Viet Nam loi)
+    - packs/methodologies/causal-4layers.json (Loi phuong phap luan 4 tang)
+    - packs/sources/vn-core-references.json (16 phieu doi chieu loi 4 tang)
+  * Loi du lieu & truy xuat (js/core/):
+    - js/core/db.js (IDB v5, 7 bang)
+    - js/core/pack-manager.js (Nap 3 goi loi, nhap JSON, luu layer/sourceType/crossCheck)
+    - js/core/source-retriever.js (Loc & cham diem nguon 4 tang, khoa tran 4-6 phieu)
+    - js/core/memory-compressor.js (Nen ky uc 3 tang, canonLedger & buildAntiDriftPromptPack)
+  * Cong AI & Giao dien (js/ai/ & js/modules/):
+    - js/ai/schema.js & js/ai/validator.js (Hop dong JSON 1.5.1 ho tro layerFeedback,
+      canonUpdates, citedSources, tuong thich nguoc 1.5c)
+    - js/ai/ai-gateway.js (Dau noi buildAntiDriftPromptPack cho Cau noi JSON & API)
+    - js/modules/packs-ui.js (Nut "Giai doan VN" & "Kho Goi", 2 hop thoai quan ly)
+    - js/modules/branches.js (createBranchFromEra + eraId, polity, capital,
+      materialConstraints, canonLedger, eraCities)
+    - js/modules/intervention.js (Ghi canonLedger tu dong, the phan hoi 4 tang,
+      hop thoai giam sat "4 Tang" & So Truy Vet)
+    - js/main.js (Noi initPacksUI, phim tat Esc va ham cua so)
 
 3. TIEN DO TRIEN KHAI BAN 1.5.1
 --------------------------------------------------------------------------------
@@ -64,15 +85,17 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
       san hoac tu nhap nam bat ky, ho tro nam am TCN) va Hop thoai Kho Goi Cam
       Rut (nhap .json, bat/tat, go, tai goi Nguon mau).
 
-[ ] HANG MUC 3 (TIEP THEO): Kho Nguon da nganh & Bo Nen Ky uc 3 tang
-    - Dau noi bang `sources`, `materialConstraints` va `canonLedger` vao
-      `js/modules/intervention.js` (va cong AI).
-    - Tu dong loc phieu nguon lien quan theo nam/khu vuc/tu khoa truoc moi luot
-      mo phong (ap dung cho ca Cau noi JSON lan API truc tiep).
-    - Xay dung co che nen ky uc 3 tang (So phan ky canonLedger + Tom tat trung
-      han + Nhat ky gan) chong AI truot ve lich su that sau nhieu luot.
+[X] HANG MUC 3 (Hoan tat — Chang 3A & 3B):
+    - Chang 3A: Xay dung Khung Nhan qua 4 Tang (`causal-4layers.json`), Kho
+      16 Phieu Doi chieu Loi VN (`vn-core-references.json`), bo loc nguon khoa
+      tran cung 4-6 phieu (`source-retriever.js`) va Bo Nen Ky uc 3 tang chong
+      truot lich su (`memory-compressor.js`).
+    - Chang 3B: Nang cap hop dong JSON 1.5.1 (`schema.js`, `validator.js`), dau
+      noi vao `ai-gateway.js` va `intervention.js` cho ca 3 che do (Cuc bo /
+      Cau noi JSON / API truc tiep), tu dong ghi `canonLedger`, hien thi the
+      phan hoi 4 tang va them hop thoai giam sat "4 Tang".
 
-[ ] HANG MUC 4 (Ke hoach 1.5.1): Luoi Tieu vung Viet Nam (Province Mesh)
+[ ] HANG MUC 4 (TIEP THEO): Luoi Tieu vung Viet Nam (Province Mesh)
     - Nang cap do hoa chien luoc chuan phong cach HOI4 voi duong bo tu nhien,
       ranh gioi tieu vung sac net, phuc vu tuong tac lanh tho.
 
@@ -105,7 +128,7 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
   - Bo sung lop dieu phoi trung gian `js/ai/orchestrator.js` (Goi He thong tuy
     chon) theo co che O Vai Tro (Role Slot):
     + Vai 1: De xuat Kich ban (Proposer)
-    + Vai 2: Phan bien Cau truc Annales (Critic)
+    + Vai 2: Phan bien Cau truc 4 Tang (Critic)
     + Tang 3: Trong tai bang Code (validator + nguoi dung duyet, ghi ro bat dong
       tren So Truy Vet, khong khoa cung hang AI).
 

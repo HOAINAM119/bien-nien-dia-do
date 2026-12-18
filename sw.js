@@ -2,7 +2,7 @@
    BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b3';
+const CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b5';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -12,6 +12,10 @@ const APP_SHELL_ASSETS = [
   './icon-192.png',
   './css/base.css',
   './css/map.css',
+  './packs/methodologies/causal-4layers.json',
+'./packs/sources/vn-core-references.json',
+'./js/core/source-retriever.js',
+'./js/core/memory-compressor.js',
   './css/timeline.css',
   './css/modals.css',
   './data/presets.json',

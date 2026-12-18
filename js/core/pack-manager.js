@@ -15,6 +15,11 @@ import {
 
 const VALID_PACK_TYPES = ['era', 'source', 'asset', 'feature', 'system'];
 const BUILTIN_ERA_URL = './packs/eras/vietnam-eras.json';
+const BUILTIN_SOURCE_URL = './packs/sources/vn-core-references.json';
+const BUILTIN_METHODOLOGY_URL = './packs/methodologies/causal-4layers.json';
+
+let builtInSourcePackCache = null;
+let builtInMethodologyPackCache = null;
 
 let builtInEraPackCache = null;
 
@@ -29,7 +34,21 @@ export async function loadBuiltInEraPack() {
   builtInEraPackCache = await res.json();
   return builtInEraPackCache;
 }
+export async function loadBuiltInSourcePack() {
+  if (builtInSourcePackCache) return builtInSourcePackCache;
+  const res = await fetch(BUILTIN_SOURCE_URL);
+  if (!res.ok) throw new Error(`Không thể nạp kho nguồn lõi (${res.status})`);
+  builtInSourcePackCache = await res.json();
+  return builtInSourcePackCache;
+}
 
+export async function loadBuiltInMethodologyPack() {
+  if (builtInMethodologyPackCache) return builtInMethodologyPackCache;
+  const res = await fetch(BUILTIN_METHODOLOGY_URL);
+  if (!res.ok) throw new Error(`Không thể nạp lõi phương pháp 4 tầng (${res.status})`);
+  builtInMethodologyPackCache = await res.json();
+  return builtInMethodologyPackCache;
+}
 export async function getInstalledPacks() {
   const rows = await getAllPacks();
   return Array.isArray(rows) ? rows : [];
@@ -111,6 +130,10 @@ export async function installPackFromJson(rawData) {
         yearEnd: Number.isFinite(s.yearEnd) ? s.yearEnd : 9999,
         regions: Array.isArray(s.regions) ? s.regions : [],
         tags: Array.isArray(s.tags) ? s.tags : [],
+        layer: [1, 2, 3, 4].includes(Number(s.layer)) ? Number(s.layer) : null,
+     sourceType: String(s.sourceType || 'scholarship'),
+     eraIds: Array.isArray(s.eraIds) ? s.eraIds : [],
+     crossCheck: String(s.crossCheck || '').slice(0, 400),
         excerpt: String(s.excerpt || '').slice(0, 1200)
       }));
     indexedSources = await saveSourcesBulk(normalized);

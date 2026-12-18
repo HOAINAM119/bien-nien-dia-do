@@ -5,6 +5,7 @@
 
 import { buildSimulationPromptPayload } from './schema.js';
 import { validateAndNormalizeAIResult } from './validator.js';
+import { buildAntiDriftPromptPack } from '../core/memory-compressor.js';
 import { callGeminiAdapter, GEMINI_DEFAULTS } from './adapters/gemini.js';
 import { callClaudeAdapter, CLAUDE_DEFAULTS } from './adapters/claude.js';
 import { callOpenAIAdapter, OPENAI_DEFAULTS } from './adapters/openai.js';
@@ -130,8 +131,14 @@ export function hasActiveProviderKey(settings = null) {
 }
 
 /* ---------------- CẦU NỐI JSON (BRIDGE MODE) ---------------- */
-export function buildBridgePackage(context) {
-  return buildSimulationPromptPayload(context);
+export async function buildBridgePackage(context = {}) {
+  const antiDriftPack = context.antiDriftPack || await buildAntiDriftPromptPack({
+    branch: context.branch,
+    year: context.year,
+    promptText: context.promptText || ''
+  });
+  const payload = buildSimulationPromptPayload({ ...context, antiDriftPack });
+  return { ...payload, antiDriftPack };
 }
 
 export function parseBridgeResponse(rawJsonText, context = {}) {
@@ -142,7 +149,7 @@ export function parseBridgeResponse(rawJsonText, context = {}) {
 }
 
 /* ---------------- GỌI API TRỰC TIẾP (DIRECT API MODE) ---------------- */
-export async function runDirectAISimulation(context, { signal = null } = {}) {
+export async function runDirectAISimulation(context = {}, { signal = null, minYear, maxYear } = {}) {
   const settings = getAISettings();
   const providerId = settings.provider;
   const providerMeta = AI_PROVIDERS[providerId];
@@ -152,7 +159,13 @@ export async function runDirectAISimulation(context, { signal = null } = {}) {
     throw new Error(`Không tìm thấy bộ chuyển đổi AI "${providerId}".`);
   }
 
-  const promptPkg = buildSimulationPromptPayload(context);
+  const antiDriftPack = context.antiDriftPack || await buildAntiDriftPromptPack({
+    branch: context.branch,
+    year: context.year,
+    promptText: context.promptText || ''
+  });
+
+  const promptPkg = buildSimulationPromptPayload({ ...context, antiDriftPack });
   const adapterRes = await providerMeta.call({
     apiKey: providerCfg.apiKey,
     model: providerCfg.model,
@@ -164,11 +177,14 @@ export async function runDirectAISimulation(context, { signal = null } = {}) {
 
   const normalized = validateAndNormalizeAIResult(adapterRes.rawText, {
     ...context,
+    minYear: minYear ?? context.minYear,
+    maxYear: maxYear ?? context.maxYear,
     providerLabel: `${providerMeta.label} (${adapterRes.model})`
   });
 
   return {
     result: normalized,
+    antiDriftMeta: promptPkg.antiDriftMeta,
     providerId,
     providerLabel: providerMeta.label,
     model: adapterRes.model,

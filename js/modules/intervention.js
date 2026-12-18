@@ -1,16 +1,20 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5c — MODULES: INTERVENTION.JS
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MODULES: INTERVENTION.JS (CHẶNG 3B)
    Bảng Can Thiệp Nhân Quả 3 chế độ (Cục bộ / Cầu nối JSON / API trực tiếp),
-   Sổ Truy Vết Chỉ Số (Audit Trail) & Lưu bài phân tích dài vào articles_store
+   Khung 4 Tầng phản hồi chéo, Kho Nguồn đối chiếu, Nén Ký ức 3 tầng & Sổ Truy Vết
    ============================================================================ */
 
 import { store } from '../core/store.js';
 import { dbAPI } from '../core/db.js';
 import { escapeHtml, formatYear, generateId } from '../core/utils.js';
+import {
+  buildAntiDriftPromptPack,
+  recordCanonFromAIResult
+} from '../core/memory-compressor.js';
 import { getPhaseForYear } from './timeline.js';
 import { updateBranchIndicatorUI } from './branches.js';
 import {
-   AI_MODES,
+  AI_MODES,
   AI_PROVIDERS,
   getAISettings,
   saveAISettings,
@@ -30,6 +34,13 @@ const FALLBACK_STATS_CFG = {
   }
 };
 
+const LAYER_SHORT_NAMES = {
+  1: 'Tầng 1 • Tự nhiên/Môi trường',
+  2: 'Tầng 2 • Xã hội/Tâm thức',
+  3: 'Tầng 3 • Thể chế/Cliodynamics',
+  4: 'Tầng 4 • Mạng lưới Nhân quả'
+};
+
 let isRunningRequest = false;
 let focusedAuditEffectId = null;
 
@@ -38,6 +49,7 @@ const toast = (msg) => store.emit('ui:toast', msg);
 const fmtSigned = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 export function initIntervention() {
+  injectIntervention4LayerStyles();
   injectAIModeToolbar();
   injectAuditTriggers();
   mountAIModals();
@@ -54,6 +66,60 @@ export function initIntervention() {
       if (e.ctrlKey && e.key === 'Enter') runIntervention();
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeMemoryContextModal();
+    closeAISettingsModal();
+    closeAIJsonImportModal();
+    closeAuditTrailModal();
+  });
+}
+
+function injectIntervention4LayerStyles() {
+  if (document.getElementById('intervention-4layer-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'intervention-4layer-styles';
+  style.textContent = `
+    .layer-fb-box {
+      margin-top: 8px; padding: 7px 9px; border-radius: 6px;
+      background: rgba(154, 119, 56, 0.08); border: 1px solid rgba(154, 119, 56, 0.3);
+      font-size: 11.5px; line-height: 1.45;
+    }
+    .layer-fb-item { margin-bottom: 4px; }
+    .layer-fb-item:last-child { margin-bottom: 0; }
+    .layer-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+      border-radius: 4px; margin-right: 4px; background: var(--bg-panel, #F3ECDC);
+      border: 1px solid var(--gold-border, #C5AF82); color: var(--ink-dark, #2B2118);
+    }
+    .layer-pill.l1 { border-color: #4E6B52; color: #36523A; }
+    .layer-pill.l2 { border-color: #6B3A5C; color: #5B2E4E; }
+    .layer-pill.l3 { border-color: #9A7738; color: #755823; }
+    .layer-pill.l4 { border-color: #2A4D69; color: #203D54; }
+    .cited-src-row { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10.5px; }
+    .cited-src-chip {
+      background: var(--bg-card, #FFFDF7); border: 1px solid var(--gold-border, #C5AF82);
+      border-radius: 4px; padding: 1px 5px; font-family: monospace; color: var(--prussian, #2A4D69);
+    }
+    .mem-section {
+      background: var(--bg-panel, #F3ECDC); border: 1px solid var(--gold-border, #C5AF82);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .mem-section-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 12.5px; color: var(--ink-dark, #2B2118); margin-bottom: 7px;
+    }
+    .mem-row {
+      background: var(--bg-card, #FFFDF7); border: 1px solid var(--gold-border, #C5AF82);
+      border-radius: 6px; padding: 7px 9px; margin-bottom: 6px; font-size: 12px;
+      display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
+    }
+    .mem-row:last-child { margin-bottom: 0; }
+    .mem-src-check { font-size: 11px; color: var(--crimson, #8F2D24); margin-top: 3px; }
+    .mem-add-grid { display: grid; grid-template-columns: 90px 135px 1fr; gap: 6px; margin-top: 8px; }
+  `;
+  document.head.appendChild(style);
 }
 
 /* ---------------- DỰNG THANH 3 CHẾ ĐỘ AI & NÚT TRUY VẾT ---------------- */
@@ -67,14 +133,15 @@ function injectAIModeToolbar() {
   bar.innerHTML = `
     <div class="ai-mode-pills" role="group" aria-label="Chế độ động cơ phân tích">
       <button type="button" class="ai-mode-pill" data-ai-mode="local" onclick="setQuickAIMode('local')" title="Phân tích nhanh không cần mạng">Cục bộ</button>
-      <button type="button" class="ai-mode-pill" data-ai-mode="bridge" onclick="setQuickAIMode('bridge')" title="Sao chép gói dữ kiện & dán JSON từ Gemini/Claude">Cầu nối JSON</button>
+      <button type="button" class="ai-mode-pill" data-ai-mode="bridge" onclick="setQuickAIMode('bridge')" title="Sao chép gói 4 tầng & dán JSON từ Gemini/Claude">Cầu nối JSON</button>
       <button type="button" class="ai-mode-pill" data-ai-mode="api" onclick="setQuickAIMode('api')" title="Gọi trực tiếp API AI">API trực tiếp</button>
     </div>
     <div class="ai-mode-tools">
+      <button type="button" class="mini-btn" onclick="openMemoryContextModal()" title="Xem Ký ức 3 tầng, Sổ Phân kỳ Cứng & Phiếu nguồn 4 tầng sẽ nạp">🧠 4 Tầng</button>
       <button type="button" class="mini-btn" onclick="openAIJsonImportModal()" title="Dán kết quả JSON từ AI vào nhánh hiện tại">📥 Nhập JSON</button>
       <button type="button" class="mini-btn" id="btn-ai-settings" onclick="openAISettingsModal()" title="Cấu hình nhà cung cấp & API Key cục bộ">⚙ API</button>
     </div>
-    <div class="ai-mode-status" id="ai-mode-status">Động cơ: Cục bộ (Offline)</div>
+    <div class="ai-mode-status" id="ai-mode-status">Động cơ: Cục bộ (4 Tầng + Kho Nguồn)</div>
   `;
   chatHeader.insertAdjacentElement('afterend', bar);
 }
@@ -103,6 +170,9 @@ function injectAuditTriggers() {
 
 function refreshAIModeUI() {
   const settings = getAISettings();
+  const br = getActiveBranch();
+  const canonCount = br?.canonLedger?.length || 0;
+
   document.querySelectorAll('.ai-mode-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.aiMode === settings.mode);
   });
@@ -112,17 +182,18 @@ function refreshAIModeUI() {
   const providerMeta = AI_PROVIDERS[settings.provider];
 
   if (statusEl) {
+    const canonSuffix = canonCount > 0 ? ` • ${canonCount} mốc phân kỳ` : '';
     if (settings.mode === 'local') {
-      statusEl.textContent = 'Chế độ: Cục bộ (Quy tắc lực cản Annales, không cần mạng)';
+      statusEl.textContent = `Cục bộ: Khung 4 tầng + Kho nguồn đối chiếu${canonSuffix}`;
       statusEl.classList.remove('warn');
     } else if (settings.mode === 'bridge') {
-      statusEl.textContent = 'Chế độ: Cầu nối JSON (Bấm "Sao chép sang Gemini" rồi "📥 Nhập JSON")';
+      statusEl.textContent = `Cầu nối JSON 1.5.1 (4 tầng + chống trượt${canonSuffix})`;
       statusEl.classList.remove('warn');
     } else {
       const ready = hasActiveProviderKey(settings);
       const modelName = settings.providers[settings.provider]?.model || '';
       statusEl.textContent = ready
-        ? `API trực tiếp: ${providerMeta?.label || settings.provider} (${modelName})`
+        ? `API trực tiếp: ${providerMeta?.label || settings.provider} (${modelName})${canonSuffix}`
         : `API trực tiếp: Chưa có khóa ${providerMeta?.label || ''} — bấm "⚙ API" để nhập`;
       statusEl.classList.toggle('warn', !ready);
     }
@@ -172,7 +243,7 @@ export function fillPrompt(text) {
   input.focus();
 }
 
-/* ---------------- BỘ QUY TẮC CỤC BỘ (OFFLINE) + AUDIT ---------------- */
+/* ---------------- BỘ QUY TẮC CỤC BỘ (OFFLINE) + 4 TẦNG ---------------- */
 function makeLocalDiamondPolygon([lat, lng], dLat = 0.55, dLng = 0.65) {
   return [
     [+(lat + dLat).toFixed(4), +(lng - dLng * 0.35).toFixed(4)],
@@ -208,7 +279,7 @@ function buildLocalPatches(scenarioType, coords, regionName, targetYear, analysi
       {
         id: generateId('patch'),
         kind: 'route',
-        name: `Tuyến tuần duyên hơi nước (${formatYear(targetYear)})`,
+        name: `Tuyến tuần duyên cơ động (${formatYear(targetYear)})`,
         iconLabel: '〰',
         yearStart: targetYear,
         yearEnd: targetYear + 25,
@@ -343,7 +414,7 @@ function buildLocalPatches(scenarioType, coords, regionName, targetYear, analysi
   ];
 }
 
-function evaluateLocalIntervention(rawText, targetYear) {
+function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
   const lower = rawText.toLowerCase();
   let coords = [16.4637, 107.5909];
   let regionName = 'Kinh Kỳ - Trung Bộ';
@@ -351,114 +422,153 @@ function evaluateLocalIntervention(rawText, targetYear) {
   if (lower.includes('thuận an') || lower.includes('phú xuân') || lower.includes('huế')) {
     coords = [16.56, 107.63];
     regionName = 'Cửa biển Thuận An - Kinh đô Phú Xuân';
-  } else if (lower.includes('bắc') || lower.includes('hà nội') || lower.includes('thăng long') || lower.includes('sông hồng')) {
+  } else if (lower.includes('bắc') || lower.includes('hà nội') || lower.includes('thăng long') || lower.includes('sông hồng') || lower.includes('cổ loa')) {
     coords = [20.75, 106.05];
-    regionName = 'Đồng bằng Bắc Kỳ';
-  } else if (lower.includes('đà nẵng') || lower.includes('hội an')) {
+    regionName = 'Đồng bằng Bắc Bộ';
+  } else if (lower.includes('đà nẵng') || lower.includes('hội an') || lower.includes('quy nhơn')) {
     coords = [16.0544, 108.2022];
-    regionName = 'Cửa biển Đà Nẵng - Quảng Nam';
+    regionName = 'Duyên hải Trung Bộ';
   } else if (lower.includes('nam') || lower.includes('gia định') || lower.includes('sài gòn') || lower.includes('cửu long')) {
     coords = [10.65, 106.55];
-    regionName = 'Gia Định & Nam Kỳ';
+    regionName = 'Gia Định & Nam Bộ';
   }
+
+  const matchedCards = antiDriftPack?.sources?.cards || [];
+  const citedSources = matchedCards.slice(0, 4).map(c => c.id);
+  const citationSummary = matchedCards.length > 0
+    ? `Đối chiếu cục bộ: ${matchedCards.slice(0, 3).map(c => `[${c.id}] ${c.title}`).join('; ')}`
+    : 'Mô hình lực cản 4 tầng cục bộ Biên Niên Địa Đồ 1.5.1';
 
   let scenarioType = 'general';
   let analysis;
+  let layerFeedback = [];
+
   if (lower.includes('tặng') || lower.includes('viện trợ') || lower.includes('súng') || lower.includes('vũ khí') || lower.includes('hơi nước') || lower.includes('công nghệ')) {
     scenarioType = 'tech';
     analysis = {
       title: `Tiếp nhận Khí tài & Hiện đại hóa Quân sự (${formatYear(targetYear)})`,
-      reality: 'Sở hữu đột biến khí tài hiện đại nhưng vấp phải nút thắt vật chất lớn: thiếu nguồn than đá ổn định, xưởng sửa chữa nồi hơi, đạn dược chuẩn hóa và đội ngũ sĩ quan, thợ máy vận hành.',
+      reality: 'Sở hữu đột biến khí tài nhưng vấp phải nút thắt vật chất: thiếu nguồn nhiên liệu/than đá, xưởng sửa chữa, đạn dược chuẩn hóa và đội ngũ thợ máy vận hành.',
       shortTerm: 'Năng lực phòng thủ duyên hải tăng vọt; ngân khố phát sinh chi phí bảo dưỡng định kỳ và đào tạo nhân lực kỹ thuật.',
-      longTerm: 'Nếu triều đình lập ngay xưởng cơ khí nội địa để tự chủ phụ tùng, Đại Nam sẽ tạo bước ngoặt tự cường; ngược lại, sau 5–10 năm khí tài sẽ xuống cấp nhanh do đứt nguồn linh kiện.',
+      longTerm: 'Nếu lập xưởng cơ khí nội địa tự chủ phụ tùng sẽ tạo bước ngoặt tự cường; ngược lại sau 5–10 năm khí tài xuống cấp nhanh do đứt chuỗi linh kiện.',
       deltas: { economy: -4, stability: +4, logistics: +18 },
-      impactText: 'Hậu cần & Hàng hải +18 • Ổn định nội trị +4 • Ngân khố -4 (chi phí vận hành & bảo trì)',
+      impactText: 'Hậu cần & Hàng hải +18 • Ổn định nội trị +4 • Ngân khố -4',
       illustration: 'harbor',
-      caption: 'Biên chế tàu hơi nước và khí tài mới tại cửa biển',
+      caption: 'Biên chế tàu và khí tài mới tại cửa biển',
       audit: {
-        reason: 'Tiếp nhận khí tài cơ giới làm tăng mạnh năng lực cơ động biển (+18) và uy tín triều đình (+4), nhưng chi phí nhập than đá, phụ tùng và đào tạo kỹ thuật bào mòn ngân khố (-4).',
+        reason: 'Khí tài cơ giới nâng năng lực cơ động biển (+18) và uy tín phòng thủ (+4), nhưng chi phí bảo trì và nhập nhiên liệu bào mòn ngân khố (-4).',
         sourceType: 'Giả định tác giả',
-        citation: 'Mô hình lực cản vật chất & hậu cần quân sự Đại Nam (bộ quy tắc cục bộ)',
-        confidence: 0.68
+        citation: citationSummary,
+        confidence: 0.70
       }
     };
+    layerFeedback = [
+      { layer: 1, change: 'Phụ thuộc mỏ than, gỗ đóng tàu và luồng lạch cửa biển.', feedback: 'Giới hạn bán kính hoạt động của đội tàu.' },
+      { layer: 2, change: 'Hình thành nhóm thợ rèn – thợ máy mới cạnh tâm thức dè dặt với kỹ thuật ngoại lai.', feedback: 'Đòi hỏi chính sách đãi ngộ thợ thủ công.' },
+      { layer: 3, change: 'Tăng chi ngân khố bằng bạc nén để mua linh kiện/vũ khí.', feedback: 'Gây áp lực lên cân đối tài khóa ngắn hạn.' },
+      { layer: 4, change: 'Rút ngắn thời gian cơ động giữa các nút cửa biển trọng yếu.', feedback: 'Giảm nguy cơ bị phong tỏa tuyến tào vận.' }
+    ];
   } else if (lower.includes('tấn công') || lower.includes('chiến tranh') || lower.includes('phong tỏa') || lower.includes('xâm lược') || lower.includes('nổ súng') || lower.includes('pháp')) {
     scenarioType = 'war';
     analysis = {
       title: `Khủng hoảng Quân sự & Phong tỏa Duyên hải (${formatYear(targetYear)})`,
-      reality: 'Hỏa lực hải quân hiện đại tạo áp lực trực diện lên các pháo đài cửa biển, trong khi tuyến tiếp vận lương thực Bắc - Nam qua đường biển đứng trước nguy cơ bị cắt đứt.',
-      shortTerm: 'Triều đình buộc phải điều động quân tinh nhuệ về phòng thủ kinh kỳ, ngân khố chi tiêu quân sự tăng đột biến.',
-      longTerm: 'Nếu không sớm cải tổ kỹ thuật quân sự hoặc mở lối thoát ngoại giao linh hoạt, sự bế tắc kéo dài sẽ làm suy kiệt hậu cần và kích hoạt bất ổn nội trị.',
+      reality: 'Áp lực hỏa lực trực diện lên cửa biển kết hợp nguy cơ cắt đứt hành lang tiếp vận lúa gạo Bắc – Nam.',
+      shortTerm: 'Triều đình buộc phải điều động quân tinh nhuệ về phòng thủ trọng điểm, ngân khố quân phí tăng đột biến.',
+      longTerm: 'Nếu chiến sự kéo dài mà không khai thông tiếp vận hoặc cải tổ khí tài, áp lực sưu dịch sẽ làm rạn nứt nội trị.',
       deltas: { economy: -10, stability: -12, logistics: -16 },
       impactText: 'Hậu cần & Hàng hải -16 • Ổn định nội trị -12 • Ngân khố -10',
       illustration: 'crisis',
       caption: 'Sơ đồ phòng thủ cửa biển và tuyến tiếp vận khẩn cấp',
       audit: {
-        reason: 'Phong tỏa cửa biển làm đứt gãy tuyến vận tải lúa gạo Bắc – Nam (-16), buộc triều đình dốc ngân khố quân phí (-10) và gây tâm lý hoang mang ở các tỉnh duyên hải (-12).',
-        sourceType: 'Sử liệu gốc',
-        citation: 'Đối chiếu cấu trúc phòng thủ duyên hải & tiếp vận đường biển Đại Nam thế kỷ XIX',
+        reason: 'Phong tỏa cửa biển làm nghẽn tào vận (-16), dốc ngân khố quân phí (-10) và gây hoang mang dân sinh (-12).',
+        sourceType: 'Địa lý / Thực chứng',
+        citation: citationSummary,
         confidence: 0.78
       }
     };
+    layerFeedback = [
+      { layer: 1, change: 'Địa hình hẹp miền Trung và mùa gió cản trở tiếp viện đường bộ.', feedback: 'Tăng lệ thuộc vào kho lương dự trữ tại chỗ.' },
+      { layer: 2, change: 'Binh dịch và tải lương gấp rút làm kiệt sức làng xã nông thôn.', feedback: 'Tăng nguy cơ đào ngũ và lưu dân.' },
+      { layer: 3, change: 'Thâm hụt ngân khố chiến tranh mạnh theo chu kỳ áp lực tài khóa.', feedback: 'Thu hẹp nguồn lực bảo dưỡng đê điều & hạ tầng.' },
+      { layer: 4, change: 'Đứt gãy nút thương cảng và độ trễ trạm dịch làm chậm điều binh.', feedback: 'Buộc chỉ huy địa phương tự quyết cục bộ.' }
+    ];
   } else if (lower.includes('cảng') || lower.includes('thương') || lower.includes('tàu') || lower.includes('mở cửa')) {
     scenarioType = 'port';
     analysis = {
-      title: `Thử nghiệm Mở Cảng & Đóng Tàu (${formatYear(targetYear)})`,
-      reality: 'Ngân khố ban đầu chịu áp lực lớn do phải nhập vật liệu cơ khí và thuê kỹ sư ngoại quốc; giới quan lại bảo thủ phản đối vì lo ngại mất kiểm soát ngoại thương.',
-      shortTerm: 'Lưu lượng thương thuyền tăng rõ rệt tại cửa biển mục tiêu; hình thành nhóm thợ thủ công tiếp cận kỹ thuật hơi nước.',
-      longTerm: 'Sau 8–12 năm, năng lực vận tải ven biển Bắc - Nam cải thiện mạnh, giảm nguy cơ bị phong tỏa hàng hải nhưng làm tăng sự chênh lệch giàu nghèo vùng cảng thị.',
+      title: `Thử nghiệm Mở Cảng & Ngoại Thương (${formatYear(targetYear)})`,
+      reality: 'Hiệu quả thương cảng phụ thuộc vào khả năng nối với vùng sản xuất nội địa và lực cản từ phe bảo thủ lo ngại ngoại thương.',
+      shortTerm: 'Lưu lượng thương thuyền tăng tại cửa biển mục tiêu; nguồn thu thương chính bằng bạc cải thiện dần.',
+      longTerm: 'Mở rộng kênh tiếp nhận kỹ thuật và hàng hải, nhưng làm phân hóa lợi ích giữa tầng lớp thương nhân đô thị với quan lại truyền thống.',
       deltas: { economy: +8, stability: -6, logistics: +15 },
-      impactText: 'Hậu cần & Hàng hải +15 • Ngân khố +8 • Ổn định nội trị -6 (ma sát thể chế)',
+      impactText: 'Hậu cần & Hàng hải +15 • Ngân khố +8 • Ổn định nội trị -6',
       illustration: 'harbor',
-      caption: 'Ký họa thương cảng và xưởng đóng tàu thí điểm',
+      caption: 'Ký họa thương cảng và hải trình ngoại thương thí điểm',
       audit: {
-        reason: 'Thuế thương cảng và hoạt động đóng tàu thúc đẩy lưu thông hàng hải (+15) và nguồn thu (+8), nhưng làm gia tăng xung đột với phe bảo thủ và bài ngoại trong triều (-6).',
+        reason: 'Thuế thương cảng tăng thu (+8) và mở rộng mạng lưới hàng hải (+15), nhưng tạo xung đột lợi ích phe phái trong triều (-6).',
         sourceType: 'Giả định tác giả',
-        citation: 'Mô hình kinh tế cảng thị & lực cản thể chế triều Nguyễn (bộ quy tắc cục bộ)',
-        confidence: 0.70
+        citation: citationSummary,
+        confidence: 0.72
       }
     };
+    layerFeedback = [
+      { layer: 1, change: 'Luồng lạch cửa biển và chế độ gió mùa chi phối nhịp cập bến.', feedback: 'Thương mại bùng phát theo mùa gió rõ rệt.' },
+      { layer: 2, change: 'Tầng lớp thương nhân, thợ cảng năng động lên nhưng gây tâm lý lo ngại ở nông thôn truyền thống.', feedback: 'Tăng ma sát văn hóa giữa cảng thị và nội địa.' },
+      { layer: 3, change: 'Bổ sung nguồn bạc ngoại thương giảm áp lực đúc tiền kém chất lượng.', feedback: 'Cải thiện năng lực mua sắm thiết bị kỹ thuật.' },
+      { layer: 4, change: 'Nối trực tiếp thương cảng vào mạng lưới Biển Đông.', feedback: 'Tăng tốc truyền tin và giao thương xuyên vùng.' }
+    ];
   } else if (lower.includes('hạn hán') || lower.includes('vỡ đê') || lower.includes('thiên tai') || lower.includes('lũ') || lower.includes('mất mùa')) {
     scenarioType = 'disaster';
     analysis = {
       title: `Khủng hoảng Thiên tai & Lương thực (${formatYear(targetYear)})`,
-      reality: 'Hệ thống vận chuyển Bắc - Nam phụ thuộc gió mùa khiến việc điều chuyển lúa gạo cứu tế từ Nam Kỳ ra Bắc gặp độ trễ lớn.',
-      shortTerm: 'Sản lượng nông nghiệp sụt giảm mạnh; triều đình buộc phải mở kho dự trữ và miễn giảm thuế tại các huyện chịu thiệt hại.',
-      longTerm: 'Nếu không kết hợp khai hoang và đắp đê kiên cố ngay sau đó, nguy cơ dân lưu tán và biến động xã hội vùng nông thôn sẽ kéo dài 3–5 năm.',
+      reality: 'Vận chuyển cứu tế Bắc – Nam phụ thuộc mùa gió gây độ trễ lớn; mất mùa làm hụt ngay nguồn thuế điền thổ.',
+      shortTerm: 'Triều đình buộc phải mở kho phát chẩn và miễn giảm thuế tại vùng thiệt hại.',
+      longTerm: 'Nếu không sớm tu bổ đê điều và hồi phục sản xuất, dòng lưu dân sẽ lan rộng trong 2–4 năm tiếp theo.',
       deltas: { economy: -12, stability: -11, logistics: -5 },
-      impactText: 'Ngân khố -12 • Ổn định xã hội -11 • Áp lực đê điều tăng cao',
+      impactText: 'Ngân khố -12 • Ổn định xã hội -11 • Hậu cần -5',
       illustration: 'crisis',
-      caption: 'Sơ đồ vùng chịu ảnh hưởng thiên tai & cứu tế',
+      caption: 'Sơ đồ vùng thiên tai & tuyến điều chuyển lúa gạo cứu tế',
       audit: {
-        reason: 'Mất mùa diện rộng và chi phí phát chẩn làm cạn kho lương (-12), kích hoạt biến động dân cư nông thôn (-11) và làm quá tải tuyến vận chuyển cứu tế (-5).',
-        sourceType: 'Sử liệu gốc',
-        citation: 'Cơ chế thủy lợi đê điều & vận tải lúa gạo Bắc – Nam triều Nguyễn',
+        reason: 'Mất mùa diện rộng và chi phí cứu tế làm cạn kho (-12), bất ổn nông thôn (-11) và quá tải tuyến vận lương (-5).',
+        sourceType: 'Địa lý / Thực chứng',
+        citation: citationSummary,
         confidence: 0.80
       }
     };
+    layerFeedback = [
+      { layer: 1, change: 'Ngập lụt/hạn hán phá vỡ cân bằng canh tác châu thổ.', feedback: 'Sụt sản lượng lương thực ít nhất 1–2 vụ.' },
+      { layer: 2, change: 'Nông dân bỏ làng thành lưu dân; tâm thức bất an trước thiên tai.', feedback: 'Giảm lòng tin vào quan lại địa phương.' },
+      { layer: 3, change: 'Hụt thu thuế điền thổ đồng thời tăng chi phát chẩn và hộ đê.', feedback: 'Đẩy ngân khố vào vùng thâm hụt.' },
+      { layer: 4, change: 'Tuyến vận tải lúa gạo cứu tế bị dồn ứ tại các cửa biển.', feedback: 'Lan truyền biến động giá gạo sang các trấn lân cận.' }
+    ];
   } else {
     analysis = {
       title: `Biến cố Can thiệp tại ${regionName} (${formatYear(targetYear)})`,
-      reality: 'Mọi thay đổi chính sách đều vấp phải giới hạn về nhân lực hành chính, chi phí hậu cần và sức ì của cơ cấu địa phương trong 2–3 năm đầu.',
-      shortTerm: `Khu vực ${regionName} ghi nhận sự dịch chuyển rõ rệt về nguồn lực và chú ý của triều đình trung ương.`,
-      longTerm: 'Tạo ra tiền lệ cải cách cục bộ, làm phân hóa tốc độ phát triển giữa vùng thí điểm với các địa phương lân cận.',
+      reality: 'Mọi cải cách chính sách đều gặp sức ì tự trị làng xã, giới hạn nhân lực hành chính và chi phí hậu cần trong 2–3 năm đầu.',
+      shortTerm: `Khu vực ${regionName} ghi nhận dịch chuyển nguồn lực rõ rệt từ trung ương.`,
+      longTerm: 'Tạo tiền lệ cải cách cục bộ, làm thay đổi tương quan phát triển giữa vùng thí điểm với phần còn lại.',
       deltas: { economy: +4, stability: -3, logistics: +6 },
       impactText: 'Kinh tế +4 • Hậu cần +6 • Ma sát chuyển đổi -3',
       illustration: 'mapScroll',
       caption: `Bản đồ ghi nhận biến chuyển mới tại ${regionName}`,
       audit: {
-        reason: 'Tập trung nguồn lực thí điểm cải thiện hiệu suất vùng trọng điểm (+4 kinh tế, +6 hậu cần) nhưng tạo ma sát điều phối hành chính ban đầu (-3 nội trị).',
+        reason: 'Nguồn lực tập trung cải thiện vùng thí điểm (+4 kinh tế, +6 hậu cần) nhưng tạo ma sát hành chính ban đầu (-3 nội trị).',
         sourceType: 'Giả định tác giả',
-        citation: 'Mô hình nhân quả cục bộ Biên Niên Địa Đồ 1.5c',
-        confidence: 0.62
+        citation: citationSummary,
+        confidence: 0.64
       }
     };
+    layerFeedback = [
+      { layer: 1, change: 'Chịu giới hạn điều kiện tự nhiên và khoảng cách địa lý tại địa bàn.', feedback: 'Quyết định tốc độ triển khai thực tế.' },
+      { layer: 2, change: 'Tính tự trị làng xã tạo độ trễ tiếp nhận chính sách mới.', feedback: 'Cần thời gian thuyết phục hoặc điều chỉnh cục bộ.' },
+      { layer: 3, change: 'Tái phân bổ nguồn lực ngân khố sang khu vực thí điểm.', feedback: 'Tạo tiền lệ cải cách thể chế cho các năm sau.' },
+      { layer: 4, change: 'Kết nối chặt hơn giữa địa bàn thí điểm với trung tâm quyền lực.', feedback: 'Lan tỏa hiệu ứng sang các nút giao thông lân cận.' }
+    ];
   }
 
   const eventId = generateId('alt');
   const mapPatches = buildLocalPatches(scenarioType, coords, regionName, targetYear, analysis, eventId);
 
   return {
+    schemaVersion: '1.5.1',
     event: {
       year: targetYear,
       title: analysis.title,
@@ -475,6 +585,14 @@ function evaluateLocalIntervention(rawText, targetYear) {
       shortTerm: analysis.shortTerm,
       longTerm: analysis.longTerm
     },
+    layerFeedback,
+    canonUpdates: [{
+      year: targetYear,
+      layer: scenarioType === 'disaster' ? 1 : (scenarioType === 'port' ? 4 : 3),
+      fact: analysis.title,
+      effect: analysis.impactText
+    }],
+    citedSources,
     deltas: analysis.deltas,
     audit: analysis.audit,
     mapPatches,
@@ -482,9 +600,39 @@ function evaluateLocalIntervention(rawText, targetYear) {
   };
 }
 
-/* ---------------- GHI KẾT QUẢ CHUẨN HÓA VÀO NHÁNH & IDB V3 ---------------- */
+function renderLayerFeedbackHtml(layerFeedback = [], citedSources = []) {
+  const fbList = Array.isArray(layerFeedback) ? layerFeedback : [];
+  const srcList = Array.isArray(citedSources) ? citedSources : [];
+  if (fbList.length === 0 && srcList.length === 0) return '';
+
+  const fbItems = fbList.map(fb => {
+    const lNum = [1, 2, 3, 4].includes(Number(fb.layer)) ? Number(fb.layer) : 4;
+    const lbl = LAYER_SHORT_NAMES[lNum] || `Tầng ${lNum}`;
+    const arrow = fb.feedback ? ` <span style="color:var(--ink-muted);">→ ${escapeHtml(fb.feedback)}</span>` : '';
+    return `<div class="layer-fb-item"><span class="layer-pill l${lNum}">${escapeHtml(lbl)}</span> ${escapeHtml(fb.change)}${arrow}</div>`;
+  }).join('');
+
+  const srcHtml = srcList.length > 0
+    ? `<div class="cited-src-row"><strong>Nguồn đối chiếu:</strong> ${srcList.map(id => `<span class="cited-src-chip">${escapeHtml(id)}</span>`).join('')}</div>`
+    : '';
+
+  return `<div class="layer-fb-box">${fbItems}${srcHtml}</div>`;
+}
+
+/* ---------------- GHI KẾT QUẢ CHUẨN HÓA VÀO NHÁNH & CANON LEDGER ---------------- */
 async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge = 'Cục bộ') {
-  const { event, analysis, deltas, audit, mapPatches, article } = normalized;
+  const {
+    event,
+    analysis,
+    deltas,
+    audit,
+    mapPatches,
+    article,
+    layerFeedback = [],
+    canonUpdates = [],
+    citedSources = []
+  } = normalized;
+
   const eventId = generateId('alt');
   const effectId = generateId('ef');
   let articleId = null;
@@ -504,23 +652,42 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
     });
   }
 
+  /* Tự động ghi vòng phản hồi cấu trúc vào Sổ Phân kỳ Cứng (Chống trượt lịch sử) */
+  const addedCanon = recordCanonFromAIResult(
+    br,
+    {
+      year: event.year,
+      title: event.title,
+      impact: event.impact,
+      summary: event.summary,
+      layerFeedback,
+      canonUpdates
+    },
+    event.year
+  );
+
   br.isCounterfactual = true;
   br.isAlt = true;
   updateBranchIndicatorUI();
+  refreshAIModeUI();
 
   if (event.year > br.currentYear) {
     br.currentYear = event.year;
   }
 
   const patchCount = Array.isArray(mapPatches) ? mapPatches.length : 0;
+  const layerHtml = renderLayerFeedbackHtml(layerFeedback, citedSources);
+  const canonNote = addedCanon.length > 0 ? ` • ghi <strong>+${addedCanon.length} mốc Sổ Phân kỳ</strong>` : '';
+
   const htmlReply = `
     <ul>
       <li><strong>Kiểm định thực tế (Lực cản):</strong> ${escapeHtml(analysis.reality)}</li>
       <li><strong>Ngắn hạn:</strong> ${escapeHtml(analysis.shortTerm)}</li>
       <li><strong>Trung & Dài hạn:</strong> ${escapeHtml(analysis.longTerm)}</li>
     </ul>
+    ${layerHtml}
     <div style="font-size:11.5px; color: var(--prussian); margin-top:6px; line-height:1.45;">
-      ✓ [${escapeHtml(sourceBadge)}] Đã lưu vào nhánh "<strong>${escapeHtml(br.name)}</strong>", chấm mốc <strong>★ ${escapeHtml(formatYear(event.year))}</strong>${patchCount > 0 ? `, tạo <strong>${patchCount} bản vá động</strong>` : ''}${articleId ? ' & lưu <strong>bài phân tích sâu</strong>' : ''}.
+      ✓ [${escapeHtml(sourceBadge)}] Đã lưu vào nhánh "<strong>${escapeHtml(br.name)}</strong>", chấm mốc <strong>★ ${escapeHtml(formatYear(event.year))}</strong>${patchCount > 0 ? `, tạo <strong>${patchCount} bản vá động</strong>` : ''}${articleId ? ', lưu <strong>bài phân tích sâu</strong>' : ''}${canonNote}.
       <br>
       <button type="button" class="mini-btn" style="margin-top:5px;" onclick="openAuditTrailModal('${escapeHtml(effectId)}')">
         🔍 Xem truy vết chỉ số (${escapeHtml(audit.sourceType)} • ${Math.round((audit.confidence || 0.7) * 100)}%)
@@ -545,7 +712,9 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
     coords: event.coords,
     radius: 62000,
     deltas,
-    audit
+    audit,
+    layerFeedback,
+    citedSources
   });
 
   if (patchCount > 0) {
@@ -596,30 +765,34 @@ export async function runIntervention() {
   if (!rawText || !br) return;
 
   const settings = getAISettings();
-  const yearMatch = rawText.match(/\b(-?\d{3,4})\b/);
+  const yearMatch = rawText.match(/\b(-?\d{2,4})\b/);
   const parsedYear = yearMatch ? parseInt(yearMatch[1], 10) : (br.currentYear + 2);
   const targetYear = Math.min(br.timelineRange.max, Math.max(br.timelineRange.min, parsedYear));
 
-  /* Chế độ Cầu nối JSON: sao chép gói ngữ cảnh và mở hộp thoại nhận JSON */
+  /* Chế độ Cầu nối JSON: đóng gói Ký ức 3 tầng + 4 Tầng + Kho Nguồn rồi sao chép */
   if (settings.mode === 'bridge') {
-    const pkg = buildBridgePackage({
+    const pkg = await buildBridgePackage({
       branch: br,
       year: targetYear,
       phase: getPhaseForYear(br, targetYear),
       promptText: rawText,
       statsConfig: br.statsConfig || store.get('presets')?.statsConfig || FALLBACK_STATS_CFG
     });
+    const meta = pkg.antiDriftMeta;
+    const metaNote = meta
+      ? ` (${meta.sourceCount}/${meta.poolTotal} phiếu nguồn, ${meta.canonCount} mốc Sổ Phân kỳ)`
+      : '';
     try {
       await navigator.clipboard.writeText(pkg.combinedPrompt);
-      toast('Đã sao chép gói cầu nối AI! Hãy dán sang Gemini/Claude rồi dán JSON phản hồi vào khung này.');
+      toast(`Đã sao chép gói 4 tầng${metaNote}! Dán sang Gemini/Claude rồi nhập JSON trả về vào khung này.`);
     } catch (_) {
-      toast('Không tự sao chép được — hãy dùng nút "Sao chép sang Gemini" bên cạnh.');
+      toast('Không tự sao chép được — hãy bấm nút "Sao chép sang Gemini" bên cạnh.');
     }
     openAIJsonImportModal();
     return;
   }
 
-  /* Chế độ Cục bộ (Offline) */
+  /* Chế độ Cục bộ (Offline) có truy xuất Kho Nguồn 4 tầng */
   if (settings.mode === 'local') {
     br.chatHistory.push({
       role: 'user',
@@ -628,8 +801,18 @@ export async function runIntervention() {
       isHtml: false
     });
     inputEl.value = '';
-    const localNormalized = evaluateLocalIntervention(rawText, targetYear);
-    await commitSimulationResult(br, rawText, localNormalized, 'Cục bộ');
+    const antiDriftPack = await buildAntiDriftPromptPack({
+      branch: br,
+      year: targetYear,
+      promptText: rawText
+    });
+    const localNormalized = evaluateLocalIntervention(rawText, targetYear, antiDriftPack);
+    await commitSimulationResult(
+      br,
+      rawText,
+      localNormalized,
+      `Cục bộ • ${antiDriftPack.sources.stats.selectedCount} nguồn`
+    );
     return;
   }
 
@@ -668,13 +851,10 @@ export async function runIntervention() {
       { minYear: br.timelineRange.min, maxYear: br.timelineRange.max }
     );
 
-    await commitSimulationResult(
-      br,
-      rawText,
-      response.result,
-      `${response.providerLabel} • ${response.model}`
-    );
-    toast(`Đã hoàn tất phân tích nhân quả từ ${response.providerLabel}!`);
+    const srcCount = response.antiDriftMeta?.sourceCount;
+    const badge = `${response.providerLabel} • ${response.model}${srcCount ? ` • ${srcCount} nguồn` : ''}`;
+    await commitSimulationResult(br, rawText, response.result, badge);
+    toast(`Đã hoàn tất phân tích 4 tầng từ ${response.providerLabel}!`);
   } catch (err) {
     console.error('[Intervention] Lỗi gọi API AI:', err);
     br.chatHistory.push({
@@ -693,16 +873,16 @@ export async function runIntervention() {
   }
 }
 
-export function copyGeminiBridge() {
+export async function copyGeminiBridge() {
   const br = getActiveBranch();
   if (!br) return;
   const draft = document.getElementById('intervention-input')?.value.trim() || '';
-  const yearMatch = draft.match(/\b(-?\d{3,4})\b/);
+  const yearMatch = draft.match(/\b(-?\d{2,4})\b/);
   const targetYear = yearMatch
     ? Math.min(br.timelineRange.max, Math.max(br.timelineRange.min, parseInt(yearMatch[1], 10)))
     : br.currentYear;
 
-  const pkg = buildBridgePackage({
+  const pkg = await buildBridgePackage({
     branch: br,
     year: targetYear,
     phase: getPhaseForYear(br, targetYear),
@@ -710,14 +890,19 @@ export function copyGeminiBridge() {
     statsConfig: br.statsConfig || store.get('presets')?.statsConfig || FALLBACK_STATS_CFG
   });
 
+  const meta = pkg.antiDriftMeta;
+  const metaNote = meta
+    ? ` (${meta.sourceCount}/${meta.poolTotal} nguồn đối chiếu, ${meta.canonCount} mốc phân kỳ)`
+    : '';
+
   navigator.clipboard.writeText(pkg.combinedPrompt).then(() => {
-    toast('Đã sao chép gói hợp đồng JSON 1.5c — dán vào Gemini/Claude/ChatGPT rồi bấm "📥 Nhập JSON" khi có kết quả.');
+    toast(`Đã sao chép gói hợp đồng 4 tầng 1.5.1${metaNote} — dán sang Gemini/Claude/ChatGPT rồi bấm "📥 Nhập JSON".`);
   }).catch(() => {
     toast('Trình duyệt chặn tự sao chép. Hãy kiểm tra quyền Clipboard.');
   });
 }
 
-/* ---------------- 3 HỘP THOẠI MỚI CỦA CHẶNG 1.5c ---------------- */
+/* ---------------- 4 HỘP THOẠI AI, AUDIT & KÝ ỨC 4 TẦNG ---------------- */
 function mountAIModals() {
   const root = document.getElementById('modals-root') || document.body;
 
@@ -740,8 +925,8 @@ function mountAIModals() {
           <label class="ai-field">
             <span>Chế độ vận hành Bảng Can Thiệp</span>
             <select id="ai-set-mode">
-              <option value="local">Cục bộ (Offline — bộ quy tắc lực cản cài sẵn)</option>
-              <option value="bridge">Cầu nối JSON (Sao chép sang Gemini/Claude & dán JSON về)</option>
+              <option value="local">Cục bộ (Offline — Khung 4 tầng + Kho nguồn đối chiếu)</option>
+              <option value="bridge">Cầu nối JSON (Sao chép gói 4 tầng sang Gemini/Claude & dán JSON về)</option>
               <option value="api">API trực tiếp (Gọi thẳng mô hình AI bằng API Key)</option>
             </select>
           </label>
@@ -793,17 +978,17 @@ function mountAIModals() {
     m2.innerHTML = `
       <div class="modal-card ai-modal-card ai-json-card" role="dialog" aria-modal="true" aria-labelledby="ai-json-title">
         <div class="ai-modal-head">
-          <h3 id="ai-json-title">Nhập Phản Hồi JSON Từ AI (Cầu Nối 1.5c)</h3>
+          <h3 id="ai-json-title">Nhập Phản Hồi JSON Từ AI (Hợp Đồng 4 Tầng 1.5.1)</h3>
           <button type="button" class="ai-modal-close" onclick="closeAIJsonImportModal()" aria-label="Đóng">×</button>
         </div>
         <div class="ai-modal-body">
           <p class="ai-hint">
-            Dán toàn bộ đoạn JSON mà Gemini, Claude hoặc ChatGPT trả về (hỗ trợ tự tách khối <code>\`\`\`json ... \`\`\`</code>).
-            Hệ thống sẽ tự động ghi sự kiện, cập nhật chỉ số, tạo bản vá bản đồ động và lưu bài phân tích dài.
+            Dán toàn bộ đoạn JSON mà Gemini, Claude hoặc ChatGPT trả về (hỗ trợ tự tách khối <code>\`\`\`json ... \`\`\`</code> và tương thích ngược cả bản 1.5c).
+            Hệ thống sẽ tự động ghi sự kiện, cập nhật 3 chỉ số, lưu phản hồi 4 tầng vào Sổ Phân kỳ Cứng và vẽ bản vá bản đồ.
           </p>
-          <textarea id="ai-json-textarea" class="ai-json-textarea" placeholder='{"schemaVersion":"1.5c","event":{...},"analysis":{...},"deltas":{...},"audit":{...},"mapPatches":[...]}'></textarea>
+          <textarea id="ai-json-textarea" class="ai-json-textarea" placeholder='{"schemaVersion":"1.5.1","event":{...},"analysis":{...},"layerFeedback":[...],"canonUpdates":[...],"citedSources":[...],"deltas":{...},"audit":{...}}'></textarea>
           <div class="ai-modal-actions">
-            <button type="button" class="mini-btn" onclick="fillSampleAIJson()">Điền mẫu JSON chuẩn 1.5c</button>
+            <button type="button" class="mini-btn" onclick="fillSampleAIJson()">Điền mẫu JSON 4 tầng</button>
             <div class="ai-modal-right">
               <button type="button" class="mini-btn" onclick="closeAIJsonImportModal()">Hủy</button>
               <button type="button" class="btn-primary" onclick="applyAIJsonFromModal()">Kiểm định & Ghi vào nhánh</button>
@@ -825,7 +1010,7 @@ function mountAIModals() {
       <div class="modal-card ai-modal-card audit-card" role="dialog" aria-modal="true" aria-labelledby="audit-title">
         <div class="ai-modal-head">
           <div>
-            <h3 id="audit-title">Sổ Truy Vết Chỉ Số & Luận Chứng Nhân Quả</h3>
+            <h3 id="audit-title">Sổ Truy Vết Chỉ Số & Luận Chứng 4 Tầng</h3>
             <div class="audit-sub" id="audit-subtitle">Truy vết nguồn gốc từng biến thiên chỉ số trên nhánh hiện tại</div>
           </div>
           <button type="button" class="ai-modal-close" onclick="closeAuditTrailModal()" aria-label="Đóng">×</button>
@@ -836,6 +1021,157 @@ function mountAIModals() {
     m3.addEventListener('click', (e) => { if (e.target === m3) closeAuditTrailModal(); });
     root.appendChild(m3);
   }
+
+  /* 4. Hộp thoại Giám Sát Ký Ức 3 Tầng & Kho Nguồn Đối Chiếu 4 Tầng */
+  if (!document.getElementById('memory-context-modal-backdrop')) {
+    const m4 = document.createElement('div');
+    m4.id = 'memory-context-modal-backdrop';
+    m4.className = 'modal-backdrop';
+    m4.innerHTML = `
+      <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="mem-ctx-title">
+        <div class="modal-head">
+          <h3 id="mem-ctx-title">Ký Ức Chống Trượt 3 Tầng & Kho Nguồn 4 Tầng</h3>
+          <button type="button" class="panel-close" onclick="closeMemoryContextModal()">✕</button>
+        </div>
+        <div class="modal-body modal-scroll" id="memory-context-body"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn-outline" onclick="copyGeminiBridge()">📋 Sao chép gói 4 tầng</button>
+          <button type="button" class="btn-primary" onclick="closeMemoryContextModal()">Đóng</button>
+        </div>
+      </div>
+    `;
+    m4.addEventListener('click', (e) => { if (e.target === m4) closeMemoryContextModal(); });
+    root.appendChild(m4);
+  }
+}
+
+/* --- Điều khiển Hộp thoại Giám Sát Ký Ức & Kho Nguồn 4 Tầng --- */
+export async function openMemoryContextModal() {
+  document.getElementById('memory-context-modal-backdrop')?.classList.add('open');
+  await renderMemoryContextModal();
+}
+
+export function closeMemoryContextModal() {
+  document.getElementById('memory-context-modal-backdrop')?.classList.remove('open');
+}
+
+async function renderMemoryContextModal() {
+  const br = getActiveBranch();
+  const body = document.getElementById('memory-context-body');
+  if (!br || !body) return;
+
+  const draft = document.getElementById('intervention-input')?.value.trim() || '';
+  const pack = await buildAntiDriftPromptPack({
+    branch: br,
+    year: br.currentYear,
+    promptText: draft
+  });
+
+  const canonList = Array.isArray(br.canonLedger) ? br.canonLedger : [];
+  const canonRows = canonList.length > 0
+    ? canonList.map(item => `
+        <div class="mem-row">
+          <div>
+            <strong>${escapeHtml(formatYear(item.year))}</strong>
+            ${item.layer ? `<span class="layer-pill l${item.layer}">Tầng ${item.layer}</span>` : ''}
+            <span>${escapeHtml(item.fact)}</span>
+            ${item.effect ? `<div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">↳ ${escapeHtml(item.effect)}</div>` : ''}
+          </div>
+          <button type="button" class="mini-btn danger" onclick="deleteCanonEntry('${escapeHtml(item.id)}')">Xóa</button>
+        </div>
+      `).join('')
+    : '<div style="font-size:12px; color:var(--ink-muted);">Chưa có mốc bất biến nào trong Sổ Phân kỳ. Mỗi lượt mô phỏng sẽ tự động ghi vào đây hoặc bạn có thể tự thêm quy tắc bên dưới.</div>';
+
+  const sourceRows = pack.sources.cards.map(c => `
+    <div class="mem-row">
+      <div>
+        <div>
+          <span class="layer-pill l${c.layer}">${escapeHtml(LAYER_SHORT_NAMES[c.layer] || `Tầng ${c.layer}`)}</span>
+          <strong>${escapeHtml(c.title)}</strong>
+          <span class="cited-src-chip">${escapeHtml(c.id)}</span>
+        </div>
+        <div style="font-size:11.5px; margin-top:3px;">${escapeHtml(c.excerpt)}</div>
+        ${c.crossCheck ? `<div class="mem-src-check">⚑ Neo phản biện: ${escapeHtml(c.crossCheck)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  body.innerHTML = `
+    <div class="mem-section">
+      <div class="mem-section-head">
+        <span>1. Sổ Phân kỳ Cứng (Canon Ledger — ${canonList.length} mốc bất biến)</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Tầng 1 chống AI trượt về lịch sử thật</span>
+      </div>
+      ${canonRows}
+      <div class="mem-add-grid">
+        <input type="number" id="canon-add-year" value="${br.currentYear}" placeholder="Năm" />
+        <select id="canon-add-layer">
+          <option value="1">Tầng 1 • Tự nhiên</option>
+          <option value="2">Tầng 2 • Tâm thức</option>
+          <option value="3" selected>Tầng 3 • Thể chế</option>
+          <option value="4">Tầng 4 • Mạng lưới</option>
+        </select>
+        <input type="text" id="canon-add-fact" placeholder="Ghi sự thật bất biến mới (VD: Đã đào xong kênh mới nối cảng...)" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+        <button type="button" class="mini-btn" onclick="addManualCanonEntry()">+ Ghi vào Sổ Phân kỳ</button>
+      </div>
+    </div>
+
+    <div class="mem-section">
+      <div class="mem-section-head">
+        <span>2. Phiếu Nguồn Đối Chiếu Tự Động Lọc (${pack.sources.stats.selectedCount}/${pack.sources.stats.poolTotal} phiếu • ~${pack.sources.stats.approxWords} từ)</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Mốc năm ${escapeHtml(formatYear(br.currentYear))}${draft ? ' + khớp ô nhập hiện tại' : ''}</span>
+      </div>
+      ${sourceRows || '<div style="font-size:12px; color:var(--ink-muted);">Không có phiếu nguồn khớp niên đại.</div>'}
+    </div>
+
+    <div class="mem-section">
+      <div class="mem-section-head">
+        <span>3. Tóm tắt Nén Ký ức 3 Tầng đang sẵn sàng gửi AI</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Nén trung hạn: ${pack.memory.stats.compressedCount} • Gần: ${pack.memory.stats.recentCount}</span>
+      </div>
+      <details>
+        <summary style="cursor:pointer; font-size:12px; color:var(--prussian); font-weight:600;">Xem nguyên văn khối ngữ cảnh 4 tầng sẽ đính kèm</summary>
+        <pre style="white-space:pre-wrap; font-size:11px; max-height:220px; overflow:auto; background:#FFFDF7; padding:8px; border-radius:6px; border:1px solid var(--gold-border,#C5AF82); margin-top:6px;">${escapeHtml(pack.fullContextBlock)}</pre>
+      </details>
+    </div>
+  `;
+}
+
+export async function addManualCanonEntry() {
+  const br = getActiveBranch();
+  if (!br) return;
+  const year = parseInt(document.getElementById('canon-add-year')?.value, 10);
+  const layer = parseInt(document.getElementById('canon-add-layer')?.value, 10);
+  const fact = document.getElementById('canon-add-fact')?.value.trim();
+  if (!fact) {
+    toast('Hãy nhập nội dung sự thật phân kỳ trước khi ghi.');
+    return;
+  }
+  if (!Array.isArray(br.canonLedger)) br.canonLedger = [];
+  br.canonLedger.push({
+    id: generateId('canon'),
+    year: Number.isNaN(year) ? br.currentYear : year,
+    layer: [1, 2, 3, 4].includes(layer) ? layer : 3,
+    fact,
+    effect: 'Quy tắc cố định do người nghiên cứu khóa tay.',
+    createdAt: new Date().toISOString()
+  });
+  store.emit('branch:save');
+  refreshAIModeUI();
+  await renderMemoryContextModal();
+  toast('Đã ghi mốc mới vào Sổ Phân kỳ Cứng.');
+}
+
+export async function deleteCanonEntry(canonId) {
+  const br = getActiveBranch();
+  if (!br || !Array.isArray(br.canonLedger)) return;
+  br.canonLedger = br.canonLedger.filter(c => c.id !== canonId);
+  store.emit('branch:save');
+  refreshAIModeUI();
+  await renderMemoryContextModal();
+  toast('Đã gỡ mốc khỏi Sổ Phân kỳ Cứng.');
 }
 
 /* --- Điều khiển Hộp thoại Cài đặt AI --- */
@@ -915,28 +1251,43 @@ export function fillSampleAIJson() {
   const br = getActiveBranch();
   const y = br?.currentYear ?? 1842;
   const sample = {
-    schemaVersion: '1.5c',
+    schemaVersion: '1.5.1',
     event: {
       year: y,
-      title: `Cải tổ Thủy sư & Xưởng cơ khí Hoàng Sa – Đà Nẵng (${formatYear(y)})`,
+      title: `Cải tổ Thủy sư & Xưởng cơ khí Đà Nẵng (${formatYear(y)})`,
       region: 'Đà Nẵng – Quảng Nam',
       category: 'Phản thực',
       coords: [16.0544, 108.2022],
       illustration: 'harbor',
-      caption: 'Xưởng sửa chữa tàu đồng và trạm tiếp than thí điểm tại Đà Nẵng',
+      caption: 'Xưởng sửa chữa tàu bọc đồng và trạm tiếp than thí điểm tại Đà Nẵng',
       summary: 'Triều đình tập trung thợ rèn các tỉnh lập xưởng cơ khí đóng vỏ tàu và luyện gang, từng bước giảm lệ thuộc linh kiện ngoại nhập.',
       impact: 'Hậu cần +14 • Ngân khố -6 • Nội trị +3'
     },
     analysis: {
-      reality: 'Nguồn than đá khai thác thủ công ở Quảng Nam chưa đủ nhiệt lượng ổn định, tiến độ đóng mới bị chậm trong 2 năm đầu.',
-      shortTerm: 'Chi phí đầu tư thiết bị làm ngân khố giảm nhẹ, nhưng đội tàu tuần duyên hoạt động liên tục suốt mùa gió chướng.',
-      longTerm: 'Hình thành tầng lớp thợ cơ khí bản địa đầu tiên, tạo nền tảng tự chủ sửa chữa vũ khí và tàu hơi nước sau 10 năm.'
+      reality: 'Nguồn than đá khai thác thủ công ở Quảng Nam chưa ổn định nhiệt lượng, vận chuyển theo sông Thu Bồn ra cửa biển chịu ảnh hưởng mùa lũ.',
+      shortTerm: 'Chi phí đầu tư thiết bị làm ngân khố giảm nhẹ bằng bạc nén, nhưng đội tàu tuần duyên cải thiện khả năng cơ động ven biển.',
+      longTerm: 'Hình thành tầng lớp thợ cơ khí bản địa đầu tiên, nâng năng lực bảo vệ hành lang tào vận Bắc – Nam sau 10 năm.'
     },
+    layerFeedback: [
+      { layer: 1, change: 'Khai thác mỏ than Nông Sơn và tuyến vận tải sông Thu Bồn được mở rộng.', feedback: 'Đảm bảo nhiên liệu cục bộ nhưng tăng tải lên đường thủy địa phương.' },
+      { layer: 2, change: 'Thợ thủ công các làng rèn được tuyển dụng với đãi ngộ tách khỏi sưu dịch thường.', feedback: 'Tạo tâm lý đồng thuận trong nhóm thợ nhưng gây bàn tán ở tầng lớp sĩ phu bảo thủ.' },
+      { layer: 3, change: 'Ngân khố trích bạc thương chính để nhập thiết bị đúc gang.', feedback: 'Tăng sức ép mở rộng nguồn thu thuế thương cảng.' },
+      { layer: 4, change: 'Đà Nẵng trở thành nút bảo trì hải quân nối trực tiếp kinh đô Phú Xuân.', feedback: 'Giảm rủi ro phong tỏa cửa biển miền Trung.' }
+    ],
+    canonUpdates: [
+      {
+        year: y,
+        layer: 3,
+        fact: 'Xưởng cơ khí – trạm tiếp than Đà Nẵng chính thức vận hành bằng nguồn than Quảng Nam.',
+        effect: 'Duy trì khả năng tự sửa chữa tàu bọc đồng và giảm phụ thuộc phụ tùng ngoại nhập.'
+      }
+    ],
+    citedSources: ['src_vn_monsoon_01', 'src_vn_currency_silver_11', 'src_vn_ports_network_13'],
     deltas: { economy: -6, stability: 3, logistics: 14 },
     audit: {
-      reason: 'Đầu tư xưởng cơ khí tiêu tốn ngân khố (-6) nhưng nâng cao rõ rệt khả năng vận tải – tuần duyên (+14) và củng cố phòng thủ (+3).',
+      reason: 'Đầu tư xưởng cơ khí tiêu tốn ngân khố (-6) nhưng nâng năng lực vận tải – tuần duyên (+14) và củng cố phòng thủ (+3).',
       sourceType: 'Suy luận AI',
-      citation: 'Đối chiếu ghi chép về xưởng đóng tàu bọc đồng thời Minh Mạng – Thiệu Trị',
+      citation: 'Đối chiếu phiếu [src_vn_currency_silver_11] và [src_vn_ports_network_13]',
       confidence: 0.82
     },
     mapPatches: [
@@ -948,12 +1299,12 @@ export function fillSampleAIJson() {
         yearEnd: y + 25,
         coords: [16.0544, 108.2022],
         color: '#2A4D69',
-        reason: 'Trung tâm bảo trì đội tàu hơi nước và kho than dự trữ miền Trung.'
+        reason: 'Trung tâm bảo trì đội tàu và kho than dự trữ miền Trung.'
       }
     ],
     article: {
-      title: `Luận chứng điều kiện vật chất cho công nghiệp đóng tàu Đại Nam năm ${formatYear(y)}`,
-      content: 'Việc tiếp nhận kỹ thuật hơi nước tại Đại Nam thế kỷ XIX không chỉ là bài toán mua sắm tàu chiến, mà phụ thuộc trực tiếp vào chuỗi cung ứng nhiên liệu (than đá, gỗ lim), trình độ luyện kim đúc nòng súng và khả năng đào tạo thợ máy. Khi đặt xưởng thí điểm tại Đà Nẵng, lợi thế cảng nước sâu kín gió giúp kết nối nhanh với Kinh đô Phú Xuân, nhưng bài toán vận chuyển than từ mỏ Nông Sơn ra cửa biển vẫn đòi hỏi đầu tư tuyến đường thủy nội địa đi kèm.'
+      title: `Luận chứng 4 tầng cho công nghiệp đóng tàu năm ${formatYear(y)}`,
+      content: 'Việc tiếp nhận kỹ thuật đóng tàu và cơ khí không chỉ là bài toán mua sắm khí tài mà phụ thuộc trực tiếp vào chuỗi cung ứng nhiên liệu (than đá, gỗ lim), cân đối bạc nén trong ngân khố và tổ chức tầng lớp thợ chuyên nghiệp tách khỏi sưu dịch nông vụ.'
     }
   };
   const ta = document.getElementById('ai-json-textarea');
@@ -980,7 +1331,7 @@ export async function applyAIJsonFromModal() {
       providerLabel: 'Cầu nối JSON AI'
     });
   } catch (err) {
-    toast(err.message || 'JSON không đúng cấu trúc hợp đồng 1.5c.');
+    toast(err.message || 'JSON không đúng cấu trúc hợp đồng 1.5.1.');
     return;
   }
 
@@ -999,7 +1350,7 @@ export async function applyAIJsonFromModal() {
   await commitSimulationResult(br, promptDraft, normalized, 'Cầu nối JSON AI');
   ta.value = '';
   closeAIJsonImportModal();
-  toast(`Đã kiểm định và ghi kịch bản "${normalized.event.title}" vào nhánh!`);
+  toast(`Đã kiểm định và ghi kịch bản 4 tầng "${normalized.event.title}" vào nhánh!`);
 }
 
 /* --- Điều khiển Sổ Truy Vết Chỉ Số (Audit Trail) & Bài Phân Tích --- */
@@ -1024,7 +1375,7 @@ async function renderAuditTrailContent() {
   const effects = [...(br.altMapEffects || [])].sort((a, b) => a.year - b.year);
 
   if (sub) {
-    sub.textContent = `Nhánh "${br.name}" • Mốc đang xem: ${formatYear(br.currentYear)} (${effects.length} bản ghi biến thiên)`;
+    sub.textContent = `Nhánh "${br.name}" • Mốc đang xem: ${formatYear(br.currentYear)} (${effects.length} bản ghi biến thiên • ${br.canonLedger?.length || 0} mốc Sổ Phân kỳ)`;
   }
 
   if (effects.length === 0) {
@@ -1056,13 +1407,14 @@ async function renderAuditTrailContent() {
     const isFocused = focusedAuditEffectId && ef.id === focusedAuditEffectId;
     const d = ef.deltas || { economy: 0, stability: 0, logistics: 0 };
     const audit = ef.audit || {
-      reason: ef.shortTerm || 'Biến thiên ghi nhận từ kịch bản can thiệp trước bản 1.5c.',
+      reason: ef.shortTerm || 'Biến thiên ghi nhận từ kịch bản can thiệp.',
       sourceType: 'Giả định tác giả',
       citation: 'Hồ sơ can thiệp nhánh',
       confidence: 0.65
     };
     const confPct = Math.round((Number(audit.confidence) || 0.65) * 100);
     const art = articles[idx];
+    const layerHtml = renderLayerFeedbackHtml(ef.layerFeedback, ef.citedSources);
 
     return `
       <div class="audit-card-item ${isActiveAtYear ? 'active' : 'future'} ${isFocused ? 'focused' : ''}">
@@ -1083,6 +1435,7 @@ async function renderAuditTrailContent() {
         </div>
 
         <div class="audit-reason"><strong>Lý do biến thiên:</strong> ${escapeHtml(audit.reason)}</div>
+        ${layerHtml}
 
         <div class="audit-meta-footer">
           <span class="audit-source-badge">${escapeHtml(audit.sourceType || 'Suy luận AI')}</span>
@@ -1092,7 +1445,7 @@ async function renderAuditTrailContent() {
 
         ${art ? `
           <details class="audit-article-box" ${isFocused ? 'open' : ''}>
-            <summary>📄 Đọc bài phân tích chuyên sâu lưu trong kho IDB v3: "${escapeHtml(art.title)}"</summary>
+            <summary>📄 Đọc bài phân tích chuyên sâu lưu trong kho IDB: "${escapeHtml(art.title)}"</summary>
             <div class="audit-article-content">${escapeHtml(art.content)}</div>
           </details>
         ` : ''}
@@ -1112,10 +1465,12 @@ async function renderAuditTrailContent() {
     <div class="audit-list">${cardsHtml}</div>
   `;
 }
+
 Object.assign(window, {
   fillPrompt, runIntervention, copyGeminiBridge,
   setQuickAIMode, openAISettingsModal, closeAISettingsModal,
   onAIProviderSelectChange, saveAISettingsFromModal, clearAISettingsKeys,
   openAIJsonImportModal, closeAIJsonImportModal, fillSampleAIJson, applyAIJsonFromModal,
-  openAuditTrailModal, closeAuditTrailModal
+  openAuditTrailModal, closeAuditTrailModal,
+  openMemoryContextModal, closeMemoryContextModal, addManualCanonEntry, deleteCanonEntry
 });

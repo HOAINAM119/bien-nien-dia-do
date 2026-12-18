@@ -177,7 +177,45 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     });
   });
 
-  /* Bài phân tích dài tùy chọn để lưu vào IndexedDB v3 (articles_store) */
+  /* Chuẩn hóa phản hồi chéo 4 tầng (layerFeedback) — Bản 1.5.1 */
+  const rawLayerFb = Array.isArray(parsed.layerFeedback) ? parsed.layerFeedback : [];
+  const layerFeedback = rawLayerFb
+    .filter(item => item && typeof item === 'object' && String(item.change || '').trim())
+    .slice(0, 6)
+    .map(item => ({
+      layer: [1, 2, 3, 4].includes(Number(item.layer)) ? Number(item.layer) : 4,
+      change: String(item.change).trim().slice(0, 260),
+      feedback: String(item.feedback || '').trim().slice(0, 240)
+    }));
+
+  /* Chuẩn hóa cập nhật Sổ Phân kỳ Cứng (canonUpdates) — Bản 1.5.1 */
+  const rawCanon = Array.isArray(parsed.canonUpdates) ? parsed.canonUpdates : [];
+  const canonUpdates = rawCanon
+    .filter(item => item && (typeof item === 'string' ? item.trim() : String(item.fact || '').trim()))
+    .slice(0, 6)
+    .map(item => {
+      if (typeof item === 'string') {
+        return { year: targetYear, layer: null, fact: item.trim().slice(0, 220), effect: '' };
+      }
+      const cYear = parseInt(item.year ?? targetYear, 10);
+      return {
+        year: Number.isNaN(cYear) ? targetYear : cYear,
+        layer: [1, 2, 3, 4].includes(Number(item.layer)) ? Number(item.layer) : null,
+        fact: String(item.fact).trim().slice(0, 220),
+        effect: String(item.effect || '').trim().slice(0, 180)
+      };
+    });
+
+  /* Chuẩn hóa mã phiếu nguồn đã trích dẫn (citedSources) — Bản 1.5.1 */
+  const citedSources = Array.isArray(parsed.citedSources)
+    ? Array.from(new Set(
+        parsed.citedSources
+          .map(s => String(s || '').trim())
+          .filter(Boolean)
+      )).slice(0, 10)
+    : [];
+
+  /* Bài phân tích dài tùy chọn để lưu vào IndexedDB (articles_store) */
   const rawArticle = parsed.article && typeof parsed.article === 'object' ? parsed.article : null;
   const article = rawArticle && String(rawArticle.content || '').trim().length >= 40
     ? {
@@ -190,9 +228,12 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     : null;
 
   return {
-    schemaVersion: AI_SCHEMA_VERSION,
+    schemaVersion: String(parsed.schemaVersion || AI_SCHEMA_VERSION),
     event,
     analysis: { reality, shortTerm, longTerm },
+    layerFeedback,
+    canonUpdates,
+    citedSources,
     deltas,
     audit,
     mapPatches,
