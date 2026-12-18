@@ -1,6 +1,7 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MAP: BASE-MAP.JS
-   Bản đồ Leaflet, nạp lười GeoJSON giai đoạn & thủy văn, chống đè nhãn thông minh
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MAP: BASE-MAP.JS (CHẶNG 4A)
+   Nền địa hình & biển sạch 100% nhãn hiện đại, gỡ mặc định thời Nguyễn cho
+   các giai đoạn khác, dựng sẵn territoryPane hòa trộn địa hình kiểu HOI4
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -20,6 +21,7 @@ let renderSeq = 0;
 let oceanGridGroup = null;
 let landmassGroup = null;
 let territoryGroup = null;
+let meshGroup = null;
 let riverGroup = null;
 let routeGroup = null;
 let customDrawGroup = null;
@@ -27,23 +29,82 @@ let markerGroup = null;
 let altGroup = null;
 let draftDrawGroup = null;
 
+/* Hai lớp nền địa lý chuẩn quốc tế sạch 100% tên thành phố, đường sá & biên giới hiện đại */
 const baseLayers = {
-  relief: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-    maxNativeZoom: 17,
-    maxZoom: 17,
-    attribution: 'Địa hình: © OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'
-  }),
-  physical: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 8,
-    maxZoom: 12,
-    attribution: 'Địa đồ Tự nhiên: © Esri — US National Park Service'
-  })
+  relief: L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
+    {
+      maxNativeZoom: 13,
+      maxZoom: 13,
+      className: 'clean-relief-tiles',
+      attribution: 'Địa hình nổi sạch nhãn: © Esri World Shaded Relief'
+    }
+  ),
+  physical: L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}',
+    {
+      maxNativeZoom: 8,
+      maxZoom: 12,
+      className: 'clean-physical-tiles',
+      attribution: 'Địa đồ Tự nhiên sạch nhãn: © Esri — US National Park Service'
+    }
+  )
 };
 
 const getActiveBranch = () => store.get('activeBranch');
 const toast = (msg) => store.emit('ui:toast', msg);
 
+/* Kiểm tra nhánh hiện tại có thuộc khung thời Nguyễn (1802–1945) hay không */
+export function isLegacyNguyenBranch(br, year = null) {
+  if (!br) return false;
+  const y = Number.isFinite(Number(year)) ? Number(year) : Number(br.currentYear ?? 1832);
+  if (br.eraId && br.eraId !== 'nguyen-dai-nam') return false;
+  return y >= 1802 && y <= 1945;
+}
+
+function injectBaseMap4AStyles() {
+  if (document.getElementById('basemap-4a-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'basemap-4a-styles';
+  style.textContent = `
+    #map {
+      background: #D8CEBA !important;
+    }
+    /* Chuyển filter lên cả pane để không tạo khe hở 1px giữa các ô gạch */
+    .leaflet-tile-pane {
+      filter: contrast(1.05) saturate(0.88) sepia(0.08);
+    }
+    .leaflet-tile-container img.leaflet-tile {
+      outline: 1px solid transparent;
+    }
+    /* Lớp lãnh thổ hòa trộn xuống nền địa hình nổi kiểu HOI4 */
+    .leaflet-territoryPane-pane {
+      mix-blend-mode: multiply;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+/* Chèn tùy chọn bật/tắt nhãn địa danh lịch sử (mặc định TẮT để bản đồ chỉ còn lãnh thổ, địa hình, biển) */
+function injectEraCitiesToggleUI() {
+  if (document.getElementById('toggle-era-cities')) return;
+  const smartEl = document.getElementById('toggle-smart-labels');
+  const hostRow = smartEl?.closest('label') || smartEl?.parentElement;
+  if (!hostRow || !hostRow.parentElement) return;
+
+  const label = document.createElement('label');
+  label.className = hostRow.className || '';
+  label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer;';
+  label.innerHTML = `
+    <input type="checkbox" id="toggle-era-cities" onchange="toggleEraCities(this.checked)" />
+    <span>Hiện nhãn kinh đô / địa danh cổ</span>
+  `;
+  hostRow.insertAdjacentElement('afterend', label);
+}
+
 export function initBaseMap() {
+  injectBaseMap4AStyles();
+
   const mapEl = document.getElementById('map');
   if (mapEl) {
     if (mapEl._leaflet_id) {
@@ -56,18 +117,25 @@ export function initBaseMap() {
     center: [16.15, 106.8],
     zoom: 6,
     minZoom: 3,
-    maxZoom: 11,
+    maxZoom: 12,
     zoomControl: false
   });
 
   L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
+  /* Phân tầng Pane chuẩn bị sẵn cho Lưới Tiểu vùng hữu cơ (Chặng 4B) */
   map.createPane('oceanGridPane');
   map.getPane('oceanGridPane').style.zIndex = 250;
   map.getPane('oceanGridPane').style.pointerEvents = 'none';
 
   map.createPane('landmassPane');
   map.getPane('landmassPane').style.zIndex = 360;
+
+  map.createPane('territoryPane');
+  map.getPane('territoryPane').style.zIndex = 385;
+
+  map.createPane('borderPane');
+  map.getPane('borderPane').style.zIndex = 398;
 
   map.createPane('riverPane');
   map.getPane('riverPane').style.zIndex = 410;
@@ -81,6 +149,7 @@ export function initBaseMap() {
   oceanGridGroup = L.layerGroup().addTo(map);
   landmassGroup = L.layerGroup().addTo(map);
   territoryGroup = L.layerGroup().addTo(map);
+  meshGroup = L.layerGroup().addTo(map);
   riverGroup = L.layerGroup().addTo(map);
   routeGroup = L.layerGroup().addTo(map);
   customDrawGroup = L.layerGroup().addTo(map);
@@ -88,17 +157,22 @@ export function initBaseMap() {
   altGroup = L.layerGroup().addTo(map);
   draftDrawGroup = L.layerGroup().addTo(map);
 
+  injectEraCitiesToggleUI();
+
   map.on('zoomend', () => renderSmartMarkersAndEffects());
 
   store.on('branch:loaded', () => {
     const br = getActiveBranch();
     if (!br) return;
+
     const vnChk = document.getElementById('toggle-base-vn');
     if (vnChk) vnChk.checked = br.showBaseVietnam !== false;
     const rivChk = document.getElementById('toggle-base-rivers');
     if (rivChk) rivChk.checked = br.showBaseRivers !== false;
     const smartChk = document.getElementById('toggle-smart-labels');
     if (smartChk) smartChk.checked = br.smartLabels !== false;
+    const cityChk = document.getElementById('toggle-era-cities');
+    if (cityChk) cityChk.checked = br.showEraCities === true;
 
     setBaseLayer(br.activeBaseLayer || 'relief', null, true);
   });
@@ -126,6 +200,17 @@ export function getMapInstance() {
   return map;
 }
 
+/* Đầu nối sẵn cho Chặng 4B (province-mesh.js) cắm thẳng vào đúng Pane hòa trộn */
+export function getTerritoryContext() {
+  return {
+    map,
+    territoryGroup,
+    meshGroup,
+    territoryPane: 'territoryPane',
+    borderPane: 'borderPane'
+  };
+}
+
 function renderOceanGrid() {
   oceanGridGroup.clearLayers();
   const style = {
@@ -144,10 +229,12 @@ function renderOceanGrid() {
   }
 }
 
-if (name === 'clean') name = 'physical';export function setBaseLayer(key, btnEl = null, skipSave = false) {
+export function setBaseLayer(key, btnEl = null, skipSave = false) {
   const br = getActiveBranch();
   const mapEl = document.getElementById('map');
   if (!br || !map || !mapEl) return;
+
+  const normalizedKey = key === 'clean' ? 'physical' : key;
 
   if (currentBaseLayer) {
     map.removeLayer(currentBaseLayer);
@@ -156,15 +243,15 @@ if (name === 'clean') name = 'physical';export function setBaseLayer(key, btnEl 
   oceanGridGroup.clearLayers();
   mapEl.classList.remove('ocean-mode');
 
-  if (key === 'ocean') {
+  if (normalizedKey === 'ocean') {
     mapEl.classList.add('ocean-mode');
     renderOceanGrid();
     br.activeBaseLayer = 'ocean';
     if (!skipSave) {
-      toast('Đã bật Mặt biển cổ điển — mở "Lớp" nếu muốn ẩn bản đồ Đại Nam gốc.');
+      toast('Đã bật Mặt biển cổ điển (sạch nhãn hiện đại).');
     }
   } else {
-    const resolvedKey = baseLayers[key] ? key : 'relief';
+    const resolvedKey = baseLayers[normalizedKey] ? normalizedKey : 'relief';
     currentBaseLayer = baseLayers[resolvedKey].addTo(map);
     br.activeBaseLayer = resolvedKey;
   }
@@ -199,7 +286,16 @@ export function toggleSmartLabels(checked) {
   br.smartLabels = checked;
   renderSmartMarkersAndEffects();
   store.emit('branch:save');
-  toast(checked ? 'Đã bật chống đè nhãn & phân cấp theo độ phóng.' : 'Đã tắt chống đè nhãn (hiển thị toàn bộ nhãn).');
+  toast(checked ? 'Đã bật chống đè nhãn & phân cấp theo độ phóng.' : 'Đã tắt chống đè nhãn.');
+}
+
+export function toggleEraCities(checked) {
+  const br = getActiveBranch();
+  if (!br) return;
+  br.showEraCities = Boolean(checked);
+  renderSmartMarkersAndEffects();
+  store.emit('branch:save');
+  toast(checked ? 'Đã bật nhãn địa danh cổ của giai đoạn.' : 'Đã ẩn toàn bộ nhãn thành phố/địa danh trên bản đồ.');
 }
 
 export async function renderBaseMapData() {
@@ -208,20 +304,22 @@ export async function renderBaseMapData() {
 
   const seq = ++renderSeq;
   const year = br.currentYear;
+  const isNguyen = isLegacyNguyenBranch(br, year);
 
   let stageData = null;
   let riversGeo = null;
   try {
-    [stageData, riversGeo] = await Promise.all([
-      loadStageGeoJSON(year),
+    const [sRes, rRes] = await Promise.all([
+      isNguyen ? loadStageGeoJSON(year) : Promise.resolve(null),
       loadRiversGeoJSON()
     ]);
+    stageData = sRes;
+    riversGeo = rRes;
   } catch (err) {
     console.error('[BaseMap] Lỗi nạp GeoJSON:', err);
     return;
   }
 
-  /* Bỏ qua nếu người dùng đã kéo sang năm khác trong lúc chờ nạp */
   if (seq !== renderSeq) return;
 
   territoryGroup.clearLayers();
@@ -233,12 +331,22 @@ export async function renderBaseMapData() {
 
   const stageBadge = document.getElementById('stage-layer-badge');
   if (stageBadge) {
-    stageBadge.textContent = br.showBaseVietnam !== false
-      ? (stageMeta?.label || 'Lớp lãnh thổ Đại Nam')
-      : 'Lớp nền Việt Nam: Đang ẩn';
+    if (br.showBaseVietnam === false) {
+      stageBadge.textContent = 'Lớp lãnh thổ nền: Đang ẩn';
+    } else if (isNguyen && stageMeta?.label) {
+      stageBadge.textContent = stageMeta.label;
+    } else {
+      const polityTitle = br.polity || br.name || 'Giai đoạn tùy chỉnh';
+      stageBadge.textContent = `Lớp: ${polityTitle} • ${formatYear(year)} (Nền sạch chờ Lưới Tiểu vùng 4B)`;
+    }
   }
 
-  if (br.showBaseVietnam !== false && stageMeta && stageGeo) {
+  /* Phát tín hiệu để Lưới Tiểu vùng (Chặng 4B) tự vẽ đè theo đúng năm & sự kiện */
+  const meshHandled = { handled: false };
+  store.emit('map:renderProvinceMesh', { branch: br, year, meshGroup, state: meshHandled });
+
+  /* Chỉ vẽ lớp 3 miền thời Nguyễn cũ khi nhánh thực sự ở giai đoạn 1802–1945 và chưa có Province Mesh */
+  if (!meshHandled.handled && br.showBaseVietnam !== false && isNguyen && stageMeta && stageGeo) {
     (stageGeo.features || []).forEach(feat => {
       const key = feat.properties?.regionKey;
       const regStyle = stageMeta.regionStyles?.[key] || {
@@ -251,7 +359,6 @@ export async function renderBaseMapData() {
       const ring = feat.geometry?.coordinates?.[0];
       if (!Array.isArray(ring) || ring.length < 3) return;
 
-      /* Bỏ đỉnh khép trùng cuối của GeoJSON trước khi làm mượt đa giác kín */
       const openRing = ring.length > 3 &&
         ring[0][0] === ring[ring.length - 1][0] &&
         ring[0][1] === ring[ring.length - 1][1]
@@ -262,9 +369,10 @@ export async function renderBaseMapData() {
       const smoothRegCoords = smoothPolygonChaikin(latLngs, 2);
 
       L.polygon(smoothRegCoords, {
+        pane: 'borderPane',
         color: regStyle.color,
-        weight: (stageMeta.strokeWeight || 1.8) + 4.2,
-        opacity: 0.17,
+        weight: (stageMeta.strokeWeight || 1.8) + 3.5,
+        opacity: 0.22,
         fill: false,
         lineJoin: 'round',
         lineCap: 'round',
@@ -273,12 +381,13 @@ export async function renderBaseMapData() {
       }).addTo(territoryGroup);
 
       const poly = L.polygon(smoothRegCoords, {
+        pane: 'territoryPane',
         color: regStyle.color,
         weight: stageMeta.strokeWeight || 1.8,
-        opacity: 0.94,
+        opacity: 0.92,
         dashArray: stageMeta.dashArray || '',
         fillColor: regStyle.fillColor,
-        fillOpacity: stageMeta.fillOpacity ?? 0.21,
+        fillOpacity: 0.42,
         lineJoin: 'round',
         lineCap: 'round',
         smoothFactor: 0.25
@@ -292,6 +401,7 @@ export async function renderBaseMapData() {
 
     if (year >= 1858 && year <= 1883) {
       L.circle([16.0544, 108.2022], {
+        pane: 'borderPane',
         radius: 48000,
         color: '#8F2D24',
         weight: 1.5,
@@ -302,7 +412,7 @@ export async function renderBaseMapData() {
     }
   }
 
-  /* Vẽ thủy văn (Sông Hồng & Cửu Long) + Tuyến hải vận từ data/rivers.geojson */
+  /* Vẽ thủy văn tự nhiên (Tầng 1); chỉ vẽ tuyến hải vận Đại Nam từ thế kỷ 17 trở đi */
   if (riversGeo && Array.isArray(riversGeo.features)) {
     riversGeo.features.forEach(feat => {
       const props = feat.properties || {};
@@ -313,7 +423,7 @@ export async function renderBaseMapData() {
       const smoothLine = smoothPolylineChaikin(latLngs, 2);
 
       if (props.kind === 'maritime') {
-        if (br.showBaseVietnam === false) return;
+        if (br.showBaseVietnam === false || !isNguyen) return;
         L.polyline(smoothLine, {
           pane: 'routePane',
           color: '#2A4D69',
@@ -328,29 +438,30 @@ export async function renderBaseMapData() {
           <div class="popup-meta">${escapeHtml(props.info || '')}</div>
         `);
       } else if (br.showBaseRivers !== false) {
-        const w = props.weight || 2.2;
+        const w = Math.min(2.1, Math.max(1.0, (props.weight || 1.7) * 0.72));
+
         L.polyline(smoothLine, {
           pane: 'riverPane',
-          color: '#B5D2E0',
-          weight: w + 3.2,
-          opacity: 0.42,
+          color: '#A9C8DA',
+          weight: w + 1.8,
+          opacity: 0.28,
           lineCap: 'round',
           lineJoin: 'round',
-          smoothFactor: 0.25,
+          smoothFactor: 0.4,
           interactive: false
         }).addTo(riverGroup);
 
         L.polyline(smoothLine, {
           pane: 'riverPane',
-          color: '#4F819C',
+          color: '#2B6487',
           weight: w,
-          opacity: 0.88,
+          opacity: 0.86,
           lineCap: 'round',
           lineJoin: 'round',
-          smoothFactor: 0.25
+          smoothFactor: 0.4
         }).addTo(riverGroup).bindPopup(`
           <div class="popup-title">${escapeHtml(props.name)}</div>
-          <div class="popup-meta"><strong>Thủy văn huyết mạch:</strong> ${escapeHtml(props.info || '')}</div>
+          <div class="popup-meta"><strong>Thủy văn tự nhiên:</strong> ${escapeHtml(props.info || '')}</div>
         `);
       }
     });
@@ -368,7 +479,7 @@ function boxesOverlap(a, b, pad = 4) {
   );
 }
 
-/* Phân cấp biểu tượng & tự giãn vị trí nhãn chống đè theo độ phóng */
+/* Hiển thị điểm biến cố và (tùy chọn) địa danh cổ theo đúng giai đoạn — mặc định tắt sạch nhãn thành phố */
 export function renderSmartMarkersAndEffects() {
   const br = getActiveBranch();
   if (!br || !map || !markerGroup || !altGroup) return;
@@ -377,11 +488,12 @@ export function renderSmartMarkersAndEffects() {
   altGroup.clearLayers();
 
   const presets = store.get('presets') || {};
-  const keyCities = presets.keyCities || [];
-  const stageMeta = getStageMetaForYear(br.currentYear, presets);
+  const isNguyen = isLegacyNguyenBranch(br, br.currentYear);
+  const stageMeta = isNguyen ? getStageMetaForYear(br.currentYear, presets) : null;
 
   const zoom = map.getZoom();
   const useSmart = br.smartLabels !== false;
+  const showCities = br.showEraCities === true;
   const candidates = [];
 
   const visibleEffects = (br.altMapEffects || [])
@@ -414,9 +526,17 @@ export function renderSmartMarkersAndEffects() {
     });
   });
 
-  if (br.showBaseVietnam !== false) {
-    const citiesToShow = [...keyCities, ...(stageMeta?.extraCities || [])];
+  /* Chỉ hiện địa danh cổ khi người dùng chủ động bật "Hiện nhãn kinh đô / địa danh cổ" */
+  if (showCities && br.showBaseVietnam !== false) {
+    let citiesToShow = [];
+    if (Array.isArray(br.eraCities) && br.eraCities.length > 0) {
+      citiesToShow = br.eraCities;
+    } else if (isNguyen) {
+      citiesToShow = [...(presets.keyCities || []), ...(stageMeta?.extraCities || [])];
+    }
+
     citiesToShow.forEach(city => {
+      if (!Array.isArray(city.coords) || city.coords.length < 2) return;
       candidates.push({
         group: markerGroup,
         coords: city.coords,
@@ -424,7 +544,7 @@ export function renderSmartMarkersAndEffects() {
         kind: city.kind || 'capital',
         priority: city.priority || 2,
         minZoom: city.minZoom || 4,
-        popupHtml: `<div class="popup-title">${escapeHtml(city.name)}</div><div class="popup-meta">${escapeHtml(city.desc)}</div>`
+        popupHtml: `<div class="popup-title">${escapeHtml(city.name)}</div><div class="popup-meta">${escapeHtml(city.desc || '')}</div>`
       });
     });
   }
@@ -503,3 +623,5 @@ export function renderSmartMarkersAndEffects() {
     }
   });
 }
+
+Object.assign(window, { toggleEraCities });

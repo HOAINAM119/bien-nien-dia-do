@@ -4,9 +4,12 @@
    ============================================================================ */
 
 import { store } from './core/store.js';
+import { initSixAgentsUI } from './modules/six-agents-ui.js';
 import { loadPresets } from './core/data-loader.js';
 import { mountModals } from './modules/modals-ui.js';
 import { initDesktopInstall, installToDesktop } from './core/pwa-desktop.js';
+import { showBootloader, updateBootloader, finishBootloader } from './core/bootloader.js';
+import { initProvinceMesh, preloadSubregionMesh } from './map/province-mesh.js';
 
 import {
   initBaseMap,
@@ -309,15 +312,23 @@ document.addEventListener('keydown', (e) => {
 /* ---------------- KHỞI CHẠY ỨNG DỤNG ---------------- */
 async function startApp() {
   try {
+    showBootloader('1/4 • Khởi tạo cơ sở dữ liệu IndexedDB & Gói cắm rút...');
     mountModals('modals-root');
 
     const presets = await loadPresets();
     store.setState({ presets }, null);
 
+    updateBootloader(35, '2/4 • Đang nạp Lưới Tiểu vùng & hệ thống sông ngòi...');
+    await preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err));
+
     const mapHandles = initBaseMap();
+    initProvinceMesh();
+    initSixAgentsUI();
+    updateBootloader(70, '3/4 • Dựng đồ thị lân cận & đồng bộ đường biên theo năm...');
+
     initSplitMap(mapHandles.map);
     initMapPatches(mapHandles.map);
-    initDrawTools(mapHandles);
+   initDrawTools(mapHandles);
     initLogisticsRuler(mapHandles.map);
     initChronicle();
     initTimeline();
@@ -327,19 +338,16 @@ async function startApp() {
     initPacksUI();
 
     await bootstrapWorkspace();
+
+    updateBootloader(95, '4/4 • Kích hoạt Khung 4 Tầng & Bản đồ Chiến lược...');
+    store.emit('year:changed');
   } catch (err) {
     console.error('[Main] Lỗi khởi chạy Biên Niên Địa Đồ 1.5:', err);
-    showToast('Không khởi chạy được ứng dụng — hãy kiểm tra bạn đang mở bằng Live Server (không mở file://).');
+    showToast('Không khởi chạy được ứng dụng – hãy kiểm tra bạn đang mở bằng Live Server.');
+  } finally {
+    finishBootloader();
   }
 }
 
 startApp();
 initDesktopInstall();
-/* ---------------- ĐĂNG KÝ SERVICE WORKER (PWA 1.5d) ---------------- */
-if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
-      console.warn('[PWA] Không thể đăng ký Service Worker:', err);
-    });
-  });
-}

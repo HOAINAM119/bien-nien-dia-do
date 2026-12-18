@@ -1,0 +1,236 @@
+{
+  "type": "FeatureCollection",
+  "name": "bien_nien_vn_subregions_mesh_v1",
+  "metadata": {
+    "budgetProfile": "25mb-lazy-pack",
+    "model": "agent-dynamic-state-graph",
+    "eras": {
+      "van-lang": { "label": "Văn Lang – Âu Lạc & Lân bang", "color": "#4E6B52" },
+      "bac-thuoc": { "label": "Giao Châu – Lâm Ấp – Phù Nam", "color": "#8A682C" },
+      "dai-viet": { "label": "Đại Việt – Champa – Chân Lạp", "color": "#2A4D69" },
+      "nguyen-dai-nam": { "label": "Đại Nam (1802–1865)", "color": "#8F2D24" }
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_red_delta",
+        "name": "Châu thổ sông Hồng",
+        "terrain": "delta",
+        "basin": "hong",
+        "neighbors": ["sub_viet_bac", "sub_dong_bac", "sub_thanh_nghe"],
+        "polityByEra": {
+          "ancient": { "ownerId": "van-lang", "ownerName": "Văn Lang", "color": "#4E6B52" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Bắc Kỳ)", "color": "#8A682C" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [105.35, 21.62], [106.05, 21.55], [106.85, 21.18], [106.65, 20.18],
+          [105.85, 19.95], [105.25, 20.45], [105.35, 21.62]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_dong_bac",
+        "name": "Đông Bắc & Duyên hải vịnh Hạ Long",
+        "terrain": "rocky",
+        "basin": "ky_cung",
+        "neighbors": ["sub_red_delta", "sub_viet_bac", "sub_au_viet_north"],
+        "polityByEra": {
+          "ancient": { "ownerId": "au-viet", "ownerName": "Âu Việt", "color": "#6B8E6B" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Bắc Kỳ)", "color": "#8A682C" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [106.05, 21.55], [107.15, 22.35], [108.15, 21.55], [107.25, 20.92],
+          [106.85, 21.18], [106.05, 21.55]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_viet_bac",
+        "name": "Việt Bắc & Thượng du sông Lô",
+        "terrain": "highland",
+        "basin": "lo_gam",
+        "neighbors": ["sub_red_delta", "sub_dong_bac", "sub_tay_bac"],
+        "polityByEra": {
+          "ancient": { "ownerId": "van-lang", "ownerName": "Văn Lang", "color": "#4E6B52" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Bắc Kỳ)", "color": "#8A682C" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [104.35, 21.55], [105.45, 23.25], [107.15, 22.35], [106.05, 21.55],
+          [105.35, 21.62], [104.35, 21.55]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_tay_bac",
+        "name": "Tây Bắc & Lưu vực sông Đà",
+        "terrain": "highland",
+        "basin": "da",
+        "neighbors": ["sub_viet_bac", "sub_red_delta", "sub_thanh_nghe"],
+        "polityByEra": {
+          "ancient": { "ownerId": "van-lang", "ownerName": "Văn Lang", "color": "#4E6B52" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Bắc Kỳ)", "color": "#8A682C" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [102.25, 22.45], [104.35, 21.55], [105.35, 21.62], [105.25, 20.45],
+          [103.65, 20.75], [102.25, 22.45]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_thanh_nghe",
+        "name": "Thanh – Nghệ (Sông Mã & Sông Cả)",
+        "terrain": "delta",
+        "basin": "ma_ca",
+        "neighbors": ["sub_red_delta", "sub_tay_bac", "sub_binh_tri_thien"],
+        "polityByEra": {
+          "ancient": { "ownerId": "van-lang", "ownerName": "Văn Lang", "color": "#4E6B52" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Trung Kỳ)", "color": "#8F2D24" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [103.65, 20.75], [105.25, 20.45], [105.85, 19.95], [106.15, 18.45],
+          [104.65, 18.55], [103.65, 20.75]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_binh_tri_thien",
+        "name": "Bình – Trị – Thiên & Phú Xuân",
+        "terrain": "rocky",
+        "basin": "huong_gianh",
+        "neighbors": ["sub_thanh_nghe", "sub_nam_trung_bo", "sub_tay_nguyen"],
+        "polityByEra": {
+          "ancient": { "ownerId": "sa-huynh", "ownerName": "Ven biên Cổ đại", "color": "#9A7738" },
+          "medieval": { "ownerId": "dai-viet", "ownerName": "Đại Việt", "color": "#2A4D69" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Kinh Kỳ)", "color": "#8F2D24" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [104.65, 18.55], [106.15, 18.45], [107.45, 17.25], [108.45, 16.05],
+          [107.35, 15.85], [106.05, 16.95], [104.65, 18.55]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_nam_trung_bo",
+        "name": "Nam Trung Bộ & Duyên hải Champa",
+        "terrain": "arid",
+        "basin": "thu_bon_ba",
+        "neighbors": ["sub_binh_tri_thien", "sub_tay_nguyen", "sub_dong_nam_bo"],
+        "polityByEra": {
+          "ancient": { "ownerId": "sa-huynh", "ownerName": "Văn hóa Sa Huỳnh", "color": "#B5651D" },
+          "medieval": { "ownerId": "champa", "ownerName": "Champa", "color": "#B5651D" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Trung Kỳ)", "color": "#8F2D24" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [107.35, 15.85], [108.45, 16.05], [109.35, 14.35], [109.38, 12.25],
+          [108.55, 11.15], [107.65, 11.75], [107.55, 14.25], [107.35, 15.85]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_tay_nguyen",
+        "name": "Cao nguyên Trường Sơn – Tây Nguyên",
+        "terrain": "highland",
+        "basin": "srepok_se_san",
+        "neighbors": ["sub_binh_tri_thien", "sub_nam_trung_bo", "sub_dong_nam_bo"],
+        "polityByEra": {
+          "ancient": { "ownerId": "highland-autonomy", "ownerName": "Cộng đồng Cao nguyên", "color": "#7C6A52" },
+          "medieval": { "ownerId": "champa", "ownerName": "Vùng đệm Champa – Chân Lạp", "color": "#9E7B4F" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Biên trấn)", "color": "#8F2D24" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [106.05, 16.95], [107.35, 15.85], [107.55, 14.25], [107.65, 11.75],
+          [106.65, 12.25], [106.35, 15.15], [106.05, 16.95]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_dong_nam_bo",
+        "name": "Đông Nam Bộ & Cảng thị Gia Định",
+        "terrain": "delta",
+        "basin": "dong_nai",
+        "neighbors": ["sub_nam_trung_bo", "sub_tay_nguyen", "sub_tay_nam_bo"],
+        "polityByEra": {
+          "ancient": { "ownerId": "funan-pre", "ownerName": "Ven Cửu Long Cổ đại", "color": "#5D8062" },
+          "medieval": { "ownerId": "chenla-pre", "ownerName": "Hành lang Chân Lạp – Việt", "color": "#6B7F59" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Gia Định)", "color": "#4E6B52" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [106.65, 12.25], [107.65, 11.75], [108.55, 11.15], [107.35, 10.35],
+          [106.15, 10.65], [106.65, 12.25]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sub_tay_nam_bo",
+        "name": "Châu thổ Cửu Long & Hà Tiên",
+        "terrain": "delta",
+        "basin": "mekong",
+        "neighbors": ["sub_dong_nam_bo"],
+        "polityByEra": {
+          "ancient": { "ownerId": "funan-pre", "ownerName": "Châu thổ Cửu Long Cổ đại", "color": "#5D8062" },
+          "medieval": { "ownerId": "chenla-pre", "ownerName": "Vùng hạ lưu Cửu Long", "color": "#6B7F59" },
+          "nguyen": { "ownerId": "dai-nam", "ownerName": "Đại Nam (Lục Tỉnh)", "color": "#4E6B52" }
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [106.15, 10.65], [107.35, 10.35], [106.55, 9.45], [104.75, 8.62],
+          [104.55, 10.25], [105.35, 11.15], [106.15, 10.65]
+        ]]
+      }
+    }
+  ]
+}

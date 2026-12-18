@@ -2,18 +2,27 @@
    BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b5';
+const CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b11';;
+const HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v3';
 
+const HEAVY_ASSETS = [
+  './packs/maps/vn-provinces.geojson',
+  './packs/maps/world-nations.geojson'
+];
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
   './icon-192.png',
+  './js/core/six-agents.js',
+  './js/modules/six-agents-ui.js',
   './css/base.css',
   './css/map.css',
   './packs/methodologies/causal-4layers.json',
 './packs/sources/vn-core-references.json',
+'./js/core/bootloader.js',
+  './js/map/province-mesh.js',
 './js/core/source-retriever.js',
 './js/core/memory-compressor.js',
   './css/timeline.css',
@@ -59,20 +68,18 @@ const AI_API_HOSTS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(
-        APP_SHELL_ASSETS.map((url) => cache.add(url).catch(() => null))
-      );
-    }).then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS)),
+      caches.open(HEAVY_ASSETS_CACHE).then((cache) => cache.addAll(HEAVY_ASSETS))
+    ]).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([CACHE_NAME, HEAVY_ASSETS_CACHE]);
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      ))
+      .then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

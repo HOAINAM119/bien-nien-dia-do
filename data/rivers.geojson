@@ -1,126 +1,111 @@
 {
   "type": "FeatureCollection",
-  "name": "vietnam_hydrology_and_maritime",
+  "name": "vietnam_hydrology_detailed",
   "features": [
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-hong",
-        "kind": "river",
-        "name": "Sông Hồng (Nhị Hà)",
-        "weight": 2.6,
-        "info": "Trục thủy văn trung tâm Bắc Kỳ, quyết định hệ thống đê điều, giao thông đường thủy và nông nghiệp châu thổ."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [103.92, 22.52], [104.22, 22.05], [104.82, 21.72], [105.38, 21.32],
-          [105.68, 21.14], [105.86, 21.03], [105.98, 20.75], [106.22, 20.42],
-          [106.54, 20.24]
-        ]
-      }
+      "properties": { "id": "riv-hong", "kind": "river", "name": "Sông Hồng (Nhị Hà)", "weight": 2.4, "info": "Trục thủy văn huyết mạch Bắc Bộ, định hình châu thổ, đê điều và kinh đô Thăng Long." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [103.95, 22.52], [104.14, 22.25], [104.48, 21.96], [104.88, 21.71],
+        [105.18, 21.48], [105.38, 21.31], [105.64, 21.15], [105.86, 21.03],
+        [105.95, 20.82], [106.06, 20.62], [106.25, 20.43], [106.46, 20.32], [106.58, 20.24]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-da",
-        "kind": "river",
-        "name": "Sông Đà (Nhánh Tây Bắc)",
-        "weight": 1.9,
-        "info": "Phụ lưu lớn phía Tây cung cấp lưu lượng nước mùa lũ đổ vào hạ lưu sông Hồng."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [102.82, 22.38], [103.18, 21.95], [103.85, 21.48], [104.65, 21.02],
-          [105.32, 20.82], [105.38, 21.24]
-        ]
-      }
+      "properties": { "id": "riv-da", "kind": "river", "name": "Sông Đà", "weight": 1.9, "info": "Phụ lưu Tây Bắc giàu phù sa và hiểm trở, hội lưu vào Sông Hồng tại ngã ba Bạch Hạc." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [102.62, 22.46], [102.98, 22.14], [103.22, 21.84], [103.65, 21.56],
+        [104.12, 21.28], [104.62, 21.02], [105.05, 20.84], [105.34, 20.85],
+        [105.35, 21.12], [105.38, 21.31]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-lo",
-        "kind": "river",
-        "name": "Sông Lô",
-        "weight": 1.7,
-        "info": "Tuyến thủy vận nối miền núi phía Bắc xuống ngã ba Bạch Hạc."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [104.98, 22.82], [105.08, 22.25], [105.22, 21.82], [105.38, 21.32]
-        ]
-      }
+      "properties": { "id": "riv-lo", "kind": "river", "name": "Sông Lô – Gâm", "weight": 1.7, "info": "Tuyến thủy vận miền núi Việt Bắc nối Tuyên Quang – Đoan Hùng xuống đồng bằng." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [104.98, 22.82], [104.96, 22.52], [105.08, 22.24], [105.22, 21.92],
+        [105.21, 21.64], [105.32, 21.45], [105.38, 21.31]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-tien",
-        "kind": "river",
-        "name": "Sông Tiền (Hệ thống Cửu Long)",
-        "weight": 2.7,
-        "info": "Nhánh Bắc sông Mê Kông chảy qua Đồng Tháp Mười, Mỹ Tho, Bến Tre ra Biển Đông — mạch lúa gạo chủ lực Nam Kỳ."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [105.12, 11.02], [105.26, 10.78], [105.54, 10.48], [105.95, 10.28],
-          [106.34, 10.34], [106.68, 10.22]
-        ]
-      }
+      "properties": { "id": "riv-thaibinh", "kind": "river", "name": "Hệ thống Sông Cầu – Thái Bình", "weight": 1.6, "info": "Mạng lưới sông Đông Bắc tạo tuyến phòng ngự Như Nguyệt và cửa biển Bạch Đằng." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [105.84, 21.85], [105.88, 21.56], [106.08, 21.28], [106.31, 21.11],
+        [106.42, 20.94], [106.58, 20.78], [106.78, 20.68]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-hau",
-        "kind": "river",
-        "name": "Sông Hậu (Hệ thống Cửu Long)",
-        "weight": 2.6,
-        "info": "Nhánh Nam sông Mê Kông đi qua Châu Đốc, Long Xuyên, Cần Thơ ra cửa Định An, nối liền tuyến kênh Vĩnh Tế."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [105.06, 10.96], [105.12, 10.71], [105.44, 10.38], [105.78, 10.04],
-          [106.08, 9.72], [106.32, 9.52]
-        ]
-      }
+      "properties": { "id": "riv-ma", "kind": "river", "name": "Sông Mã", "weight": 1.8, "info": "Mạch sông trung tâm xứ Thanh, bồi đắp đồng bằng Thanh Hóa và lưu vực văn hóa Đông Sơn." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [103.65, 21.12], [104.12, 20.84], [104.58, 20.52], [104.96, 20.36],
+        [105.26, 20.22], [105.54, 20.05], [105.78, 19.86], [105.92, 19.78]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "riv-saigon",
-        "kind": "river",
-        "name": "Sông Đồng Nai – Sài Gòn",
-        "weight": 2.0,
-        "info": "Cửa ngõ đường thủy đưa thương thuyền biển tiến sâu vào cảng thị Gia Định."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [107.12, 11.42], [106.96, 11.08], [106.76, 10.82], [106.82, 10.58],
-          [106.92, 10.38]
-        ]
-      }
+      "properties": { "id": "riv-ca", "kind": "river", "name": "Sông Cả (Lam Giang)", "weight": 1.8, "info": "Lưu vực lớn nhất Bắc Trung Bộ, tạo cửa ngõ giao thương và phòng thủ vùng Nghệ – Tĩnh." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [104.05, 19.52], [104.42, 19.26], [104.86, 19.04], [105.18, 18.88],
+        [105.48, 18.74], [105.68, 18.66], [105.78, 18.76]
+      ] }
     },
     {
       "type": "Feature",
-      "properties": {
-        "id": "route-maritime-main",
-        "kind": "maritime",
-        "name": "Tuyến hải vận Bắc – Nam Đại Nam",
-        "weight": 2.2,
-        "info": "Trục vận tải đường biển dọc duyên hải nối Gia Định – Phú Xuân – Bắc Kỳ, phụ thuộc chế độ gió mùa."
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [107.55, 21.45], [106.95, 20.85], [106.22, 19.75], [106.42, 18.45],
-          [107.22, 17.25], [107.88, 16.52], [108.48, 16.08], [109.32, 14.85],
-          [109.52, 13.25], [109.18, 11.55], [107.55, 10.35], [106.85, 10.68]
-        ]
-      }
+      "properties": { "id": "riv-huong", "kind": "river", "name": "Sông Hương", "weight": 1.4, "info": "Dòng sông trung tâm vùng Thuận Hóa – Phú Xuân đổ ra phá Tam Giang và cửa Thuận An." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [107.36, 16.24], [107.48, 16.36], [107.56, 16.44], [107.61, 16.48], [107.65, 16.56]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "riv-thubon", "kind": "river", "name": "Sông Thu Bồn", "weight": 1.6, "info": "Trục kết nối từ nguồn rừng Trường Sơn xuống thánh địa Mỹ Sơn và thương cảng Hội An – Đại Chiêm." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [107.66, 15.32], [107.88, 15.54], [108.05, 15.72], [108.22, 15.84], [108.38, 15.88]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "riv-ba", "kind": "river", "name": "Sông Ba (Đà Rằng)", "weight": 1.6, "info": "Con sông lớn nhất miền Trung nối cao nguyên Tây Nguyên ra đồng bằng duyên hải Phú Yên." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [108.35, 14.32], [108.58, 13.86], [108.66, 13.42], [108.84, 13.14],
+        [109.12, 13.06], [109.32, 13.08]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "riv-dongnai", "kind": "river", "name": "Sông Đồng Nai – Sài Gòn", "weight": 1.9, "info": "Hành lang thủy vận nối cao nguyên xuống Đông Nam Bộ và thương cảng Gia Định." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [107.72, 11.78], [107.36, 11.44], [107.12, 11.24], [106.92, 10.96],
+        [106.76, 10.78], [106.82, 10.56], [106.94, 10.38]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "riv-tien", "kind": "river", "name": "Sông Tiền (Cửu Long)", "weight": 2.4, "info": "Nhánh Bắc hạ lưu Mê Kông tưới tiêu cho Đồng Tháp Mười, Mỹ Tho, Bến Tre." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [105.12, 11.02], [105.24, 10.82], [105.42, 10.62], [105.62, 10.44],
+        [105.92, 10.28], [106.22, 10.34], [106.48, 10.28], [106.68, 10.21]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "riv-hau", "kind": "river", "name": "Sông Hậu (Cửu Long)", "weight": 2.3, "info": "Nhánh Nam hạ lưu Mê Kông chảy qua Châu Đốc, Long Xuyên, Cần Thơ ra cửa Định An." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [105.05, 10.96], [105.13, 10.72], [105.28, 10.48], [105.54, 10.26],
+        [105.78, 10.04], [105.98, 9.82], [106.18, 9.62], [106.32, 9.51]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "route-maritime-main", "kind": "maritime", "name": "Tuyến hải vận Bắc – Nam Đại Nam", "weight": 1.8, "info": "Trục vận tải đường biển nối Gia Định – Phú Xuân – Bắc Kỳ phụ thuộc gió mùa." },
+      "geometry": { "type": "LineString", "coordinates": [
+        [107.55, 21.45], [106.95, 20.85], [106.22, 19.75], [106.42, 18.45],
+        [107.22, 17.25], [107.88, 16.52], [108.48, 16.08], [109.32, 14.85],
+        [109.52, 13.25], [109.18, 11.55], [107.55, 10.35], [106.85, 10.68]
+      ] }
     }
   ]
 }
