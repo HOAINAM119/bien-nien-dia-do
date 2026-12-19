@@ -1,13 +1,11 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — CORE: MEMORY-COMPRESSOR.JS (CHẶNG 3A)
-   Cơ chế Nén Ký ức 3 Tầng chống AI trượt về lịch sử thật:
-     - Tầng 1: Sổ Phân kỳ Cứng (canonLedger + materialConstraints bất biến)
-     - Tầng 2: Tóm tắt Trung hạn (nén biên niên sử cũ hơn cửa sổ gần)
-     - Tầng 3: Nhật ký Gần độ phân giải cao (3–4 mốc gần nhất + trạng thái hiện tại)
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — CORE: MEMORY-COMPRESSOR.JS (CHẶNG 4C.2)
+   Nén Ký ức 3 Tầng + Đồng bộ Địa danh/Biên giới tùy chỉnh + Hội đồng 6 Tác nhân
    ============================================================================ */
 
 import { formatYear, generateId } from './utils.js';
 import { retrieveSourcesForContext } from './source-retriever.js';
+import { evaluateSixAgents, buildSixAgentsPromptBlock } from './six-agents.js';
 
 const DEFAULT_RECENT_LIMIT = 4;
 const DEFAULT_MAX_CANON = 18;
@@ -23,6 +21,32 @@ function getActivePhaseLabel(branch, year) {
   const phases = Array.isArray(branch?.phases) ? branch.phases : [];
   const found = phases.find((p) => year >= p.start && year <= p.end);
   return found ? `${found.name} (${formatYear(found.start)}–${formatYear(found.end)})` : 'Chưa phân kỳ';
+}
+
+/* Lọc các địa danh tự đặt & vùng đổi biên đang có hiệu lực tại mốc năm */
+function collectActiveGeoOverrides(branch, year) {
+  const rawNames = Array.isArray(branch?.unitNameOverrides) ? branch.unitNameOverrides : [];
+  const latestNames = new Map();
+  rawNames
+    .filter((item) => item && item.unitId && item.name && (item.year === null || item.year === undefined || Number(item.year) <= year))
+    .sort((a, b) => {
+      const ya = (a.year === null || a.year === undefined) ? -999999 : Number(a.year);
+      const yb = (b.year === null || b.year === undefined) ? -999999 : Number(b.year);
+      return ya - yb;
+    })
+    .forEach((item) => latestNames.set(item.unitId, item));
+
+  const rawBorders = Array.isArray(branch?.territoryOverrides) ? branch.territoryOverrides : [];
+  const latestBorders = new Map();
+  rawBorders
+    .filter((ov) => ov && ov.regionId && Number(ov.year) <= year)
+    .sort((a, b) => Number(a.year) - Number(b.year))
+    .forEach((ov) => latestBorders.set(ov.regionId, ov));
+
+  return {
+    customNames: Array.from(latestNames.values()).slice(-12),
+    borderTransfers: Array.from(latestBorders.values()).slice(-12)
+  };
 }
 
 /* ---------------- TẠO GÓI KÝ ỨC 3 TẦNG TỪ NHÁNH HIỆN TẠI ---------------- */
@@ -54,6 +78,8 @@ export function buildThreeTierMemory(branch, {
     })
     .slice(-6);
 
+  const geoOverrides = collectActiveGeoOverrides(branch, year);
+
   /* === TẦNG 2 & 3: PHÂN TÁCH BIÊN NIÊN SỬ CŨ (NÉN) VÀ GẦN (CHI TIẾT) === */
   const eventsUpToNow = (Array.isArray(branch?.chronicleEvents) ? branch.chronicleEvents : [])
     .filter((ev) => ev && Number(ev.year) <= year)
@@ -62,7 +88,6 @@ export function buildThreeTierMemory(branch, {
   const recentEvents = eventsUpToNow.slice(-recentLimit);
   const olderEvents = eventsUpToNow.slice(0, Math.max(0, eventsUpToNow.length - recentLimit));
 
-  /* Ưu tiên giữ các sự kiện phản thực (isAlt) khi nén trung hạn */
   const prioritizedOlder = [
     ...olderEvents.filter((e) => e.isAlt),
     ...olderEvents.filter((e) => !e.isAlt)
@@ -90,14 +115,13 @@ export function buildThreeTierMemory(branch, {
     logistics: 'Hậu cần & Hàng hải'
   };
 
-  /* Đóng gói chuỗi văn bản gọn sạch cho Prompt */
   const sections = [];
 
   sections.push(
     `[TRẠNG THÁI HIỆN TẠI — ${branch?.name || 'Nhánh đang mở'}]`,
     `- Chính thể: ${branch?.polity || branch?.statsConfig?.panelTitle || 'Đại Nam'} | Kinh đô: ${branch?.capital || 'Phú Xuân'} | Năm hiện tại: ${formatYear(year)}`,
     `- Giai đoạn: ${getActivePhaseLabel(branch, year)} | Nhánh phản thực: ${branch?.isAlt || branch?.isCounterfactual ? 'CÓ (TUYỆT ĐỐI KHÔNG tự kéo về kết cục lịch sử ngoài đời)' : 'Theo dòng gốc'}`,
-    `- Chỉ số: ${labels.economy}: ${stats.economy}/100 | ${labels.stability}: ${stats.stability}/100 | ${labels.logistics}: ${stats.logistics}/100`
+    `- Chỉ số vĩ mô 3 trục: ${labels.economy}: ${stats.economy}/100 | ${labels.stability}: ${stats.stability}/100 | ${labels.logistics}: ${stats.logistics}/100`
   );
 
   if (constraints.length > 0) {
@@ -116,6 +140,20 @@ export function buildThreeTierMemory(branch, {
     });
   } else {
     sections.push('- Chưa ghi nhận biến đổi cấu trúc bất biến nào ngoài mốc khởi đầu.');
+  }
+
+  if (geoOverrides.customNames.length > 0) {
+    sections.push(
+      '- Địa danh tùy chỉnh đang hiệu lực (BẮT BUỘC gọi đúng tên này): ' +
+      geoOverrides.customNames.map((n) => `${n.unitId} → "${n.name}"`).join('; ')
+    );
+  }
+
+  if (geoOverrides.borderTransfers.length > 0) {
+    sections.push(
+      '- Chuyển giao biên giới trên bản đồ GIS: ' +
+      geoOverrides.borderTransfers.map((b) => `${b.regionId} thuộc ${b.ownerName} (từ ${formatYear(b.year)})`).join('; ')
+    );
   }
 
   if (activePatches.length > 0) {
@@ -153,13 +191,16 @@ export function buildThreeTierMemory(branch, {
   return {
     tier1Canon: sortedCanon,
     tier1Constraints: constraints,
+    geoOverrides,
     tier2Summary: tier2Lines,
     tier3Recent: recentEvents,
     recentChats,
     stats: {
       canonCount: sortedCanon.length,
       compressedCount: tier2Lines.length,
-      recentCount: recentEvents.length
+      recentCount: recentEvents.length,
+      customNameCount: geoOverrides.customNames.length,
+      borderTransferCount: geoOverrides.borderTransfers.length
     },
     formattedPromptBlock: sections.join('\n')
   };
@@ -176,7 +217,6 @@ export function recordCanonFromAIResult(branch, aiResult, fallbackYear = null) {
 
   const incoming = [];
 
-  /* Nguồn 1: Trường canonUpdates chuyên biệt nếu AI trả về */
   if (Array.isArray(aiResult.canonUpdates)) {
     aiResult.canonUpdates.forEach((u) => {
       if (!u) return;
@@ -193,7 +233,6 @@ export function recordCanonFromAIResult(branch, aiResult, fallbackYear = null) {
     });
   }
 
-  /* Nguồn 2: Vòng phản hồi 4 tầng (layerFeedback) */
   if (Array.isArray(aiResult.layerFeedback)) {
     aiResult.layerFeedback.forEach((fb) => {
       if (!fb || !fb.change) return;
@@ -206,7 +245,6 @@ export function recordCanonFromAIResult(branch, aiResult, fallbackYear = null) {
     });
   }
 
-  /* Nguồn 3: Tự động neo sự kiện chính nếu là biến cố rẽ nhánh quan trọng mà AI chưa tách canonUpdates */
   if (incoming.length === 0 && aiResult.title && (aiResult.impact || aiResult.summary)) {
     incoming.push({
       year,
@@ -237,7 +275,6 @@ export function recordCanonFromAIResult(branch, aiResult, fallbackYear = null) {
     added.push(entry);
   }
 
-  /* Giới hạn mềm tránh phình vô hạn (giữ 40 mốc gần nhất) */
   if (branch.canonLedger.length > 40) {
     branch.canonLedger = branch.canonLedger.slice(-40);
   }
@@ -261,6 +298,9 @@ export async function buildAntiDriftPromptPack({
     Promise.resolve(buildThreeTierMemory(branch, { currentYear: targetYear }))
   ]);
 
+  const sixAgents = branch ? evaluateSixAgents(branch, targetYear) : null;
+  const sixAgentsBlock = branch ? buildSixAgentsPromptBlock(branch, targetYear) : '';
+
   const layers = sourceResult.methodology?.layers || [];
   const feedbackLoops = sourceResult.methodology?.feedbackLoops || [];
 
@@ -275,17 +315,20 @@ export async function buildAntiDriftPromptPack({
 
   const fullContextBlock = [
     memoryResult.formattedPromptBlock,
+    sixAgentsBlock ? `\n${sixAgentsBlock}` : '',
     '',
     methodologyBlock,
     '',
-    `[PHIẾU NGUỒN ĐỐI CHIẾU CỤC BỘ (${sourceResult.stats.selectedCount}/${sourceResult.stats.poolTotal} phiếu khớp năm ${formatYear(targetYear)})]`,
+    `[PHIẾU NGUỒN ĐỐI CHIẾU CỤC BỘ (${sourceResult.stats.selectedCount}/${sourceResult.stats.poolTotal} phiếu • ${sourceResult.stats.coveredAgentCount}/6 phân hệ khớp năm ${formatYear(targetYear)})]`,
     sourceResult.formattedPromptBlock
-  ].join('\n');
+  ].filter((part) => part !== null && part !== undefined).join('\n');
 
   return {
     year: targetYear,
     memory: memoryResult,
     sources: sourceResult,
+    sixAgents,
+    sixAgentsBlock,
     methodologyBlock,
     fullContextBlock
   };

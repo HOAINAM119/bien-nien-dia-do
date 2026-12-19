@@ -1,7 +1,7 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — CORE: SOURCE-RETRIEVER.JS (CHẶNG 3A)
-   Truy xuất phiếu nguồn đối chiếu cục bộ theo Khung Nhân quả 4 Tầng
-   và khóa trần cứng (4–6 phiếu / ~850 từ) để tránh phình token AI.
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — CORE: SOURCE-RETRIEVER.JS (CHẶNG 4C.2)
+   Truy xuất phiếu nguồn đối chiếu cục bộ cân bằng theo Khung 4 Tầng &
+   Hội đồng 6 Tác nhân, khóa trần cứng (tối đa 6 phiếu / ~960 từ).
    ============================================================================ */
 
 import { getAllSources } from './db.js';
@@ -13,13 +13,31 @@ import {
 import { formatYear } from './utils.js';
 
 const DEFAULT_MAX_CARDS = 6;
-const DEFAULT_MAX_WORDS = 850;
+const DEFAULT_MAX_WORDS = 960;
 
 const LAYER_FALLBACK_KEYWORDS = {
   1: ['dia ly', 'tu nhien', 'khi hau', 'gio mua', 'thuy van', 'de dieu', 'song', 'lu lut', 'han han', 'moi truong', 'kenh dao', 'dia hinh', 'annales'],
   2: ['lang xa', 'nong dan', 'dan phu', 'suu dich', 'luu dan', 'tam thuc', 'tin nguong', 'thien menh', 'khoi nghia', 'dan sinh', 'van hoa', 'ben duoi'],
   3: ['the che', 'kinh te', 'thue', 'ngan kho', 'so dinh', 'dan so', 'cong dien', 'ruong dat', 'tien te', 'bac', 'lam phat', 'tai khoa', 'tinh hoa', 'cliodynamics', 'cai cach'],
   4: ['mang luoi', 'thuong cang', 'hai van', 'tiep van', 'hau can', 'tram dich', 'truyen tin', 'dong ho', 'phe phai', 'ngoai giao', 'thuong mai', 'phong toa', 'hanh lang']
+};
+
+const AGENT_KEYWORDS = {
+  environment: ['dia ly', 'tu nhien', 'khi hau', 'gio mua', 'thuy van', 'de dieu', 'song', 'lu lut', 'han han', 'moi truong', 'kenh dao', 'sinh thai'],
+  economy:     ['kinh te', 'thue', 'ngan kho', 'cong dien', 'ruong dat', 'tien te', 'bac', 'lam phat', 'tai khoa', 'thuong cang', 'thuong mai', 'lua gao'],
+  society:     ['nong dan', 'dan phu', 'suu dich', 'luu dan', 'dan so', 'so dinh', 'khoi nghia', 'dan sinh', 'doi kem'],
+  culture:     ['tam thuc', 'tin nguong', 'thien menh', 'van hoa', 'lang xa', 'tu tri', 'chinh danh', 'nho giao', 'ton giao', 'tap quan'],
+  politics:    ['the che', 'tinh hoa', 'phe phai', 'ngoai giao', 'hanh chinh', 'cai cach', 'trieu dinh', 'quan lai', 'tram dich', 'truyen tin'],
+  military:    ['quan su', 'binh luc', 'hai quan', 'thuy su', 'phong toa', 'hau can', 'tiep van', 'vu khi', 'khi tai', 'cua bien', 'chien tranh', 'bien gioi']
+};
+
+const AGENT_LABELS = {
+  environment: 'Môi trường',
+  economy:     'Kinh tế',
+  society:     'Xã hội',
+  culture:     'Văn hóa',
+  politics:    'Chính trị',
+  military:    'Quân sự'
 };
 
 const SOURCE_TYPE_LABELS = {
@@ -76,11 +94,36 @@ export function inferSourceLayer(card, methodology = null) {
   return bestLayer;
 }
 
+export function inferSourceAgent(card) {
+  if (card?.agentId && AGENT_LABELS[card.agentId]) return card.agentId;
+
+  const haystack = normalizeText(
+    `${card?.category || ''} ${card?.title || ''} ${(card?.tags || []).join(' ')} ${card?.excerpt || ''}`
+  );
+
+  let bestAgent = null;
+  let bestHits = 0;
+
+  Object.entries(AGENT_KEYWORDS).forEach(([agentId, keywords]) => {
+    let hits = 0;
+    for (const kw of keywords) {
+      if (kw && haystack.includes(kw)) hits += kw.includes(' ') ? 2 : 1;
+    }
+    if (hits > bestHits) {
+      bestHits = hits;
+      bestAgent = agentId;
+    }
+  });
+
+  if (bestAgent) return bestAgent;
+  const layerFallback = { 1: 'environment', 2: 'society', 3: 'economy', 4: 'military' };
+  return layerFallback[card?.layer] || 'politics';
+}
+
 async function collectActiveSourcePool(methodology) {
   const pool = [];
   const seenIds = new Set();
 
-  /* 1. Ưu tiên nạp các phiếu thuộc gói người dùng cài thêm & đang bật */
   try {
     const [packs, dbSources] = await Promise.all([getInstalledPacks(), getAllSources()]);
     const enabledPackIds = new Set(packs.filter((p) => p.enabled).map((p) => p.packId));
@@ -89,9 +132,11 @@ async function collectActiveSourcePool(methodology) {
       if (!s || !enabledPackIds.has(s.packId)) continue;
       if (seenIds.has(s.id)) continue;
       seenIds.add(s.id);
+      const layer = inferSourceLayer(s, methodology);
       pool.push({
         ...s,
-        layer: inferSourceLayer(s, methodology),
+        layer,
+        agentId: inferSourceAgent({ ...s, layer }),
         _isUserPack: true
       });
     }
@@ -99,17 +144,18 @@ async function collectActiveSourcePool(methodology) {
     console.warn('[SourceRetriever] Không đọc được bảng sources từ IDB:', err);
   }
 
-  /* 2. Bổ sung kho phiếu đối chiếu lõi */
   try {
     const builtIn = await loadBuiltInSourcePack();
     const list = Array.isArray(builtIn?.sources) ? builtIn.sources : [];
     for (const s of list) {
       if (!s || !s.id || seenIds.has(s.id)) continue;
       seenIds.add(s.id);
+      const layer = inferSourceLayer(s, methodology);
       pool.push({
         ...s,
         packId: builtIn.packId || 'core-vn-references',
-        layer: inferSourceLayer(s, methodology),
+        layer,
+        agentId: inferSourceAgent({ ...s, layer }),
         _isUserPack: false
       });
     }
@@ -127,17 +173,14 @@ function scoreSourceCard(card, { branch, year, promptNorm, promptTokens, branchC
   if (card._isUserPack) score += 2.5;
   if (card.sourceType === 'empirical' || card.sourceType === 'primary') score += 1;
 
-  /* Khớp trực tiếp mã giai đoạn */
   if (branch?.eraId && Array.isArray(card.eraIds) && card.eraIds.includes(branch.eraId)) {
     score += 5;
   }
 
-  /* Khớp độ hẹp niên đại (phiếu chuyên sâu cho giai đoạn có trọng số cao hơn phiếu xuyên thời đại) */
   const span = Math.max(1, (card.yearEnd ?? 9999) - (card.yearStart ?? -9999));
   if (span <= 150) score += 2.5;
   else if (span <= 500) score += 1.2;
 
-  /* Khớp vùng địa lý với prompt hoặc bối cảnh nhánh (kinh đô, chính thể) */
   const regions = Array.isArray(card.regions) ? card.regions : [];
   for (const r of regions) {
     const rNorm = normalizeText(r);
@@ -150,7 +193,6 @@ function scoreSourceCard(card, { branch, year, promptNorm, promptTokens, branchC
     }
   }
 
-  /* Khớp thẻ từ khóa (tags) */
   const tags = Array.isArray(card.tags) ? card.tags : [];
   for (const t of tags) {
     const tNorm = normalizeText(t);
@@ -163,7 +205,6 @@ function scoreSourceCard(card, { branch, year, promptNorm, promptTokens, branchC
     }
   }
 
-  /* Khớp từ đơn trong tiêu đề & nội dung */
   const cardBodyNorm = normalizeText(`${card.title || ''} ${card.category || ''} ${card.excerpt || ''}`);
   for (const tk of promptTokens) {
     if (tk.length >= 3 && cardBodyNorm.includes(tk)) {
@@ -172,7 +213,6 @@ function scoreSourceCard(card, { branch, year, promptNorm, promptTokens, branchC
     }
   }
 
-  /* Khớp tâm năm nếu năm hiện tại nằm gần giữa khoảng niên đại phiếu */
   if (Number.isFinite(year) && Number.isFinite(card.yearStart) && Number.isFinite(card.yearEnd)) {
     if (year >= card.yearStart && year <= card.yearEnd) score += 0.5;
   }
@@ -183,12 +223,13 @@ function scoreSourceCard(card, { branch, year, promptNorm, promptTokens, branchC
 function formatCardBlock(card, methodology) {
   const layerMeta = methodology?.layers?.find((l) => l.id === card.layer);
   const layerName = layerMeta ? layerMeta.name : `Tầng ${card.layer}`;
+  const agentName = AGENT_LABELS[card.agentId] || 'Tổng hợp';
   const typeLabel = SOURCE_TYPE_LABELS[card.sourceType] || 'Tham khảo';
   const spanLabel = `${formatYear(card.yearStart)}–${formatYear(card.yearEnd)}`;
   const checkLine = card.crossCheck ? `\n  • Điểm neo phản biện: ${card.crossCheck}` : '';
 
   return [
-    `[${card.id}] (${layerName} | ${typeLabel} | ${spanLabel}) ${card.title}:`,
+    `[${card.id}] (${layerName} | Tác nhân: ${agentName} | ${typeLabel} | ${spanLabel}) ${card.title}:`,
     `  • Dữ kiện: ${card.excerpt}${checkLine}`
   ].join('\n');
 }
@@ -207,7 +248,6 @@ export async function retrieveSourcesForContext({
 
   const pool = await collectActiveSourcePool(methodology);
 
-  /* Bước 1: Lọc cứng theo niên đại */
   const timeMatched = pool.filter((card) => {
     const start = Number.isFinite(card.yearStart) ? card.yearStart : -9999;
     const end = Number.isFinite(card.yearEnd) ? card.yearEnd : 9999;
@@ -223,7 +263,6 @@ export async function retrieveSourcesForContext({
     ...(branch?.materialConstraints || [])
   ].join(' '));
 
-  /* Bước 2: Chấm điểm liên quan cục bộ */
   const scored = timeMatched
     .map((card) => {
       const { score, promptHits } = scoreSourceCard(card, {
@@ -237,30 +276,43 @@ export async function retrieveSourcesForContext({
     })
     .sort((a, b) => b._score - a._score);
 
-  /* Bước 3: Khóa trần cứng & cân bằng đủ 4 tầng */
   const selected = [];
   const chosenIds = new Set();
+  const coveredAgents = new Set();
 
-  /* Suất 1: Mỗi tầng (1..4) lấy 1 phiếu cao điểm nhất */
+  /* Suất 1: Cân bằng đủ 4 Tầng nhân quả (mỗi tầng 1 phiếu cao điểm nhất) */
   for (let layerId = 1; layerId <= 4; layerId++) {
     const topForLayer = scored.find((c) => c.layer === layerId && !chosenIds.has(c.id));
     if (topForLayer) {
       selected.push(topForLayer);
       chosenIds.add(topForLayer.id);
+      coveredAgents.add(topForLayer.agentId);
     }
   }
 
-  /* Suất 2: Bổ sung tối đa 2 phiếu sát câu lệnh nhất để đạt maxTotal (mặc định 6) */
+  /* Suất 2: Bổ sung phiếu thuộc các phân hệ trong 6 Tác nhân chưa có nguồn đại diện */
+  for (const candidate of scored) {
+    if (selected.length >= maxTotal) break;
+    if (chosenIds.has(candidate.id)) continue;
+    if (!coveredAgents.has(candidate.agentId)) {
+      selected.push(candidate);
+      chosenIds.add(candidate.id);
+      coveredAgents.add(candidate.agentId);
+    }
+  }
+
+  /* Suất 3: Lấp chỗ còn trống (nếu còn) bằng phiếu sát biến cố nhất */
   for (const candidate of scored) {
     if (selected.length >= maxTotal) break;
     if (chosenIds.has(candidate.id)) continue;
     if (candidate._promptHits > 0 || selected.length < 4) {
       selected.push(candidate);
       chosenIds.add(candidate.id);
+      coveredAgents.add(candidate.agentId);
     }
   }
 
-  /* Suất 3: Bảo vệ trần từ (maxWords) nhưng luôn giữ ít nhất 4 phiếu đại diện 4 tầng */
+  /* Suất 4: Bảo vệ trần từ (maxWords), luôn giữ tối thiểu 4 phiếu 4 tầng */
   const trimmed = [];
   let runningWords = 0;
   for (const card of selected) {
@@ -274,8 +326,10 @@ export async function retrieveSourcesForContext({
   trimmed.sort((a, b) => a.layer - b.layer || b._score - a._score);
 
   const byLayer = { 1: [], 2: [], 3: [], 4: [] };
+  const byAgent = { environment: [], economy: [], society: [], culture: [], politics: [], military: [] };
   for (const c of trimmed) {
     if (byLayer[c.layer]) byLayer[c.layer].push(c);
+    if (byAgent[c.agentId]) byAgent[c.agentId].push(c);
   }
 
   const formattedPromptBlock = trimmed.length > 0
@@ -286,10 +340,12 @@ export async function retrieveSourcesForContext({
     methodology,
     cards: trimmed,
     byLayer,
+    byAgent,
     stats: {
       poolTotal: pool.length,
       timeMatchedCount: timeMatched.length,
       selectedCount: trimmed.length,
+      coveredAgentCount: Object.values(byAgent).filter(arr => arr.length > 0).length,
       approxWords: runningWords
     },
     formattedPromptBlock

@@ -142,80 +142,68 @@ Moi truong chay   : PWA Desktop Windows (Standalone) + Live Server cuc bo (:5500
   tang ten `CACHE_NAME` trong `sw.js`, sau do tai lai cung (Ctrl + Shift + R).
 ================================================================================
 ================================================================================
-CẬP NHẬT HỒ SƠ DỰ ÁN — NGÀY 18/12/2026
-PHIÊN BẢN: Biên Niên Địa Đồ v1.5.1 (Hoàn tất Chặng 4B • Chuẩn bị Chặng 4C)
+================================================================================
+CHỐT SỔ HẠNG MỤC 4 — NGÀY 19/12/2026
+PHIÊN BẢN: Biên Niên Địa Đồ v1.5.1 (HOÀN TẤT TRỌN VẸN 4A • 4B • 4C)
 ================================================================================
 
-1. TRẠNG THÁI CHẶNG 4B (ĐÃ HOÀN TẤT & KIỂM THỬ THÔNG LUỒNG)
+[X] HANG MUC 4 (HOÀN TẤT TOÀN BỘ — CHẶNG 4A, 4B, 4C.1 & 4C.2)
 --------------------------------------------------------------------------------
-- Ngân sách tài nguyên & Bộ nhớ đệm 2 tầng (trần 25 MB):
-  * `sw.js`: Nâng cấp `CACHE_NAME` lên `bien-nien-dia-do-v1.5.1-b9` (lõi code/UI)
-    và tách riêng `HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v3'` cho dữ liệu
-    bản đồ nặng (`./packs/maps/vn-provinces.geojson`, `./packs/maps/world-nations.geojson`).
-  * Cơ chế `activate` giữ nguyên kho tài sản nặng khi cập nhật JS/CSS để không
-    phải tải lại bản đồ mỗi lần nâng cấp mã nguồn.
-- Màn hình nạp tiến trình thực (`js/core/bootloader.js` + `js/main.js`):
-  * Đã tích hợp Bootloader 4 nhịp khởi động (10% -> 35% -> 70% -> 95% -> 100%)
-    kèm trích dẫn sử học và cơ chế failsafe tự đóng sau 7 giây + khối `finally`.
-  * Đã chuẩn hóa thứ tự khởi tạo trong `startApp()` (`mountModals` -> `loadPresets`
-    -> `preloadSubregionMesh` -> `initBaseMap` -> `initProvinceMesh` -> `initDrawTools(mapHandles)`).
+1. Hạ tầng Tài nguyên 25 MB & Bootloader (4A – 4B):
+   - `sw.js`: Cơ chế 2 tầng cache độc lập:
+     * `CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b12'` (lõi mã nguồn & giao diện).
+     * `HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v3'` (giữ nguyên khi nâng
+       cấp JS/CSS, lưu `./packs/maps/vn-provinces.geojson` và
+       `./packs/maps/world-nations.geojson`).
+   - `js/core/bootloader.js` + `js/main.js`: Màn hình nạp tiến trình thực 4 nhịp
+     kèm trích dẫn sử học, cơ chế tự thoát an toàn và luồng khởi tạo chuẩn hóa.
 
-2. ĐỒ HỌA BẢN ĐỒ CHIẾN LƯỢC GIS LAI 2 TẦNG (CHUẨN HOI4 / PARADOX)
---------------------------------------------------------------------------------
-- Nền địa hình & Sửa lỗi hiển thị (`js/map/base-map.js`):
-  * Nền `Esri World Shaded Relief` sạch 100% nhãn hiện đại.
-  * Đã vá dứt điểm lỗi sọc trắng 1px giữa các ô tile Leaflet (chuyển CSS `filter`
-    lên `.leaflet-tile-pane`, đặt màu nền `#D8CEBA`, giữ hòa trộn `mix-blend-mode: multiply`
-    trên `territoryPane`).
-- Hệ thống thủy văn tự nhiên (`data/rivers.geojson` + `js/map/base-map.js`):
-  * Thay hoàn toàn nét vẽ thẳng thô cũ bằng 11 mạch sông uốn lượn thanh mảnh
-    (Hồng, Đà, Lô–Gâm, Cầu–Thái Bình, Mã, Cả, Hương, Thu Bồn, Ba, Đồng Nai–Sài Gòn,
-    Tiền, Hậu) cùng tuyến hải vận Bắc–Nam.
-- Kiến trúc Bản đồ Lai 2 tầng 60 FPS (`js/map/province-mesh.js`):
-  * Tầng 1 — Toàn cầu Admin-0 (`packs/maps/world-nations.geojson`, Natural Earth 50m
-    rút gọn ~1 MB): Phủ ~200 quốc gia/lãnh thổ bằng `L.canvas()`, tự ẩn Nam Cực (`ATA`)
-    và tự ẩn các nước nằm trong `DETAILED_ISO_OVERRIDES` (hiện tại: `['VNM']`).
-    Tự động ánh xạ tên chính thể lịch sử theo năm cho các cường quốc & láng giềng
-    (Trung Nguyên/Tần/Hán/Đường/Tống/Minh/Thanh, Phù Nam/Chân Lạp/Angkor, Lan Xang,
-    Xiêm, Miến Điện, Nhật Bản, Triều Tiên, Nam Đảo, Ấn Độ).
-  * Tầng 2 — Lớp đè chi tiết vùng lõi (`packs/maps/vn-provinces.geojson`, GADM Level 1
-    rút gọn ~0,8 MB): 63 tỉnh thành Việt Nam ôm khít 100% đường bờ biển, tắt Chaikin
-    (dứt điểm lỗi "viên sỏi" chồng đè), quy hoạch vào 11 tiểu vùng địa–lịch sử, tự động
-    đổi biên giới xuyên suốt các thời kỳ (Văn Lang / Âu Việt / Sa Huỳnh / Tiền Phù Nam
-    -> Âu Lạc -> Giao Châu -> Đại Việt / Champa / Chân Lạp -> Đàng Ngoài / Đàng Trong
-    -> Tây Sơn / Gia Định -> Đại Nam).
-  * Đồ thị lân cận xuyên biên giới (`getProvinceNeighborGraph()`): Nối cạnh tự động
-    giữa toàn bộ 63 tỉnh Việt Nam và ~200 quốc gia thế giới, làm hạ tầng lan truyền
-    cho mô phỏng nhân quả.
-  * Tương tác & Giao diện: Đã sửa font nhãn tiếng Việt chuẩn (`Times New Roman / Noto Serif`),
-    thu gọn nhãn miền Trung, thêm nút chuyển phạm vi `Toàn cầu <-> Chỉ VN` (`toggleWorldMapScope`)
-    và tương tác đổi biên mọi tỉnh/tiểu vùng/quốc gia (`transferSubregionOwner` -> `branch.territoryOverrides`).
+2. Bản đồ Chiến lược GIS Lai 2 Tầng 60 FPS (4B):
+   - `js/map/base-map.js` + `data/rivers.geojson`:
+     * Nền `Esri World Shaded Relief` sạch 100% nhãn hiện đại, hòa trộn
+       `mix-blend-mode: multiply` trên `territoryPane`.
+     * Vá dứt điểm lỗi kẻ sọc trắng 1px giữa các ô tile Leaflet.
+     * 11 mạch sông uốn lượn tự nhiên + tuyến hải vận Bắc – Nam.
+   - `js/map/province-mesh.js`:
+     * Tầng 1 — Toàn cầu Admin-0 (`packs/maps/world-nations.geojson`, ~1 MB):
+       Phủ ~200 thực thể bằng `L.canvas()`, tự ánh xạ tên chính thể lịch sử theo
+       năm cho các cường quốc & láng giềng, tự ẩn `ATA` và các nước trong
+       `DETAILED_ISO_OVERRIDES` (hiện tại: `['VNM']`).
+     * Tầng 2 — Lớp đè chi tiết 63 tỉnh VN (`packs/maps/vn-provinces.geojson`,
+       ~0,8 MB): Tắt Chaikin, ôm khít đường bờ biển, quy hoạch 11 tiểu vùng địa –
+       lịch sử tự đổi biên theo tiến trình sử Việt từ cổ đại tới Đại Nam.
+     * Chuẩn hóa tên tiếng Việt 63 tỉnh (`VN_CANONICAL_NAMES` + regex Unicode
+       `\p{Ll}\p{Lu}`), bổ sung cơ chế tự đặt tên địa danh theo mốc năm hoặc toàn
+       nhánh (`branch.unitNameOverrides`) và nút chuyển nhanh `Toàn cầu <-> Chỉ VN`.
+     * Dựng đồ thị lân cận xuyên biên giới (`getProvinceNeighborGraph()`) nối
+       63 tỉnh VN với toàn bộ quốc gia lân cận.
 
-3. ĐỊNH HƯỚNG KIẾN TRÚC CHẶNG 4C — MÔ HÌNH 6 TÁC NHÂN PHÂN HỆ
---------------------------------------------------------------------------------
-- Đã chốt mô hình 6 Tác nhân Phân hệ (Domain Agents) gắn chặt Khung 4 Tầng và
-  Đồ thị Lân cận Toàn cầu:
-  1. Môi trường (Tầng 1): Địa hình, thủy văn, gió mùa, đê điều, thiên tai/năng suất.
-  2. Kinh tế (Tầng 3): Ngân khố, kho thóc, thuế điền thổ, thương cảng, trần tài khóa.
-  3. Xã hội (Tầng 2 - dưới): Suất đinh, mệt mỏi sưu dịch, lưu dân, bất ổn nông thôn.
-  4. Văn hóa (Tầng 2 - tâm thức): Chính danh, tự trị làng xã, đồng thuận tập quán/tôn giáo.
-  5. Chính trị (Tầng 3–4): Kiểm soát trung ương, cân bằng phe phái, độ trễ hành chính, ngoại giao.
-  6. Quân sự (Tầng 4): Binh lực, khí tài, chuỗi tiếp vận theo đồ thị `neighbors[]`, kiểm soát cửa ải/biển.
-- Cơ chế thực thi 2 tầng (Blackboard Architecture — không gọi 6 API rời):
-  * Tầng A (`js/core/six-agents.js` — Offline, 0 ms): 6 động cơ quy tắc chạy chuỗi
-    phản hồi chéo mỗi bước năm trên vector trạng thái 6 chiều, tự bật cờ căng thẳng
-    (Tension Flags) và lan truyền tác động qua `neighborGraph`.
-  * Tầng B (Hội đồng 6 Tác nhân trong 1 lượt JSON): Dùng chung cho cả chế độ
-    Cầu nối JSON và API trực tiếp; lọc tối đa 6 phiếu nguồn (mỗi tác nhân 1 phiếu),
-    AI xuất `agentReports` kèm tổng hợp nhân quả, Code giữ quyền chốt số liệu cuối.
+3. Mô hình Hội đồng 6 Tác nhân Phân hệ — Kiến trúc Blackboard 2 Tầng (4C.1 & 4C.2):
+   - Tầng A — Động cơ cục bộ 0 ms (`js/core/six-agents.js` + `js/modules/six-agents-ui.js`):
+     * 6 phân hệ gắn Khung 4 Tầng: Môi trường (T1), Xã hội (T2), Văn hóa (T2),
+       Kinh tế (T3), Chính trị (T3–4), Quân sự (T4).
+     * Tính toán xác định theo năm, chạy phản hồi chéo, tự đọc đồ thị biên cương
+       (`territoryOverrides` + `neighborGraph`) để tính độ giãn hậu cần và bật
+       Cờ Căng thẳng Hệ thống (Tension Flags).
+     * Giao diện HUD **◈ 6 Tác nhân** gọn góc phải bản đồ (thu gọn/mở rộng, xem
+       lực kéo chéo từng phân hệ, chép nhanh khối ngữ cảnh) và tự dọn nhãn cũ 4B.
+   - Tầng B — Nối Hội đồng 6 Tác nhân vào luồng Can Thiệp Nhân Quả (4C.2):
+     * `js/core/source-retriever.js`: Gắn nhãn phân hệ (`agentId`) cho phiếu nguồn,
+       cân bằng phủ 4 Tầng & tối đa 6 phân hệ trong trần 6 phiếu (~960 từ).
+     * `js/core/memory-compressor.js`: Bơm `buildSixAgentsPromptBlock()`, địa danh
+       tự đặt (`unitNameOverrides`) và chuyển giao biên giới (`territoryOverrides`)
+       vào `buildAntiDriftPromptPack()`.
+     * `js/ai/schema.js` & `js/ai/validator.js`: Nâng hợp đồng JSON 1.5.1 bổ sung
+       `agentReports` (6 phân hệ), Code khóa cứng biên độ `[-18, +18]` và giữ
+       tương thích ngược bản 1.5c/1.5.1 cũ.
+     * `js/modules/intervention.js`: Nối `recordAgentModifier()` vào cả 3 chế độ
+       (Cục bộ / Cầu nối JSON / API trực tiếp), hiển thị thẻ **◈ Hội đồng 6 Tác nhân**
+       trong khung chat, Sổ Truy Vết và hộp thoại giám sát **🧠 4 Tầng**.
 
-4. DANH SÁCH ĐẦU VIỆC TIẾP THEO
+4. MỐC TIẾP THEO (SAU v1.5.1)
 --------------------------------------------------------------------------------
-[ ] Dọn dòng chữ trạng thái cũ ở bảng cột trái ("Nền sạch chờ Lưới Tiểu vùng 4B").
-[ ] Xây dựng `js/core/six-agents.js` (Động cơ 6 phân hệ cục bộ + phản hồi chéo).
-[ ] Nâng cấp bảng chỉ số cột trái từ 3 thanh sang hệ 6 trục (tương thích ngược
-    với các nhánh đã lưu trong IndexedDB).
-[ ] Nối Hội đồng 6 Tác nhân vào `buildAntiDriftPromptPack` và bộ lọc `source-retriever.js`.
-[ ] Mở rộng dài hạn (tùy chọn): Cắm thêm gói tỉnh chi tiết cho các khu vực trọng yếu
-    (`CHN`, `LAO`, `KHM`...) vào `DETAILED_ISO_OVERRIDES` mà không cần sửa lõi đồ họa.
+[ ] Kiểm tra tổng thể và gộp nhánh `v1.5.1` vào `main` để xuất bản GitHub Pages.
+[ ] Tùy chọn mở rộng bản đồ: Cắm thêm gói tỉnh chi tiết (`CHN`, `LAO`, `KHM`...)
+    vào `packs/maps/` và thêm mã ISO3 vào `DETAILED_ISO_OVERRIDES`.
+[ ] Chuyển tiếp lộ trình dài hạn (Sử học Định lượng bỏ thang 0–100 / Đa AI phản biện).
 ================================================================================

@@ -1,6 +1,6 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — AI: SCHEMA.JS (CHẶNG 3B)
-   Hợp đồng JSON thống nhất cho mô phỏng nhân quả 4 tầng & chống trượt lịch sử
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — AI: SCHEMA.JS (CHẶNG 4C.2)
+   Hợp đồng JSON thống nhất cho Khung 4 Tầng + Hội đồng 6 Tác nhân Phân hệ
    ============================================================================ */
 
 import { formatYear } from '../core/utils.js';
@@ -15,17 +15,21 @@ export const SOURCE_TYPES = [
   'Đường nền'
 ];
 
-export const AI_SYSTEM_PROMPT = `Bạn là động cơ mô phỏng nhân quả sử học không gian (Spatial & Counterfactual History) của phòng thí nghiệm "Biên Niên Địa Đồ", vận hành theo Khung Phân Tầng Nhân Quả 4 Tầng có vòng phản hồi chéo.
+export const AI_SYSTEM_PROMPT = `Bạn là Hội đồng Mô phỏng Nhân quả Sử học Không gian của phòng thí nghiệm "Biên Niên Địa Đồ", vận hành theo Khung Phân Tầng Nhân Quả 4 Tầng kết hợp 6 Tác nhân Phân hệ (Blackboard Architecture).
 
 NGUYÊN TẮC PHÂN TÍCH BẮT BUỘC:
-1. Phân tầng nhân quả 4 tầng đan xen:
-   - Tầng 1 (Tự nhiên – Khách quan | Annales + Sử học Môi trường): địa hình, khí hậu, gió mùa, thủy văn, đê điều, tải trọng sinh thái.
-   - Tầng 2 (Chủ thể Xã hội – Tâm thức | Sử học từ bên dưới + Mentalités): phản ứng của nông dân, dân phu, lưu dân, làng xã, tâm thức thiên mệnh và mức đồng thuận.
-   - Tầng 3 (Kinh tế – Thể chế – Chu kỳ | Kinh tế Thể chế + Cliodynamics): thuế khóa, ruộng đất, tiền tệ, áp lực tài khóa và dư thừa tầng lớp tinh hoa.
-   - Tầng 4 (Tiến trình Nhân quả & Mạng lưới | Sử học Mạng lưới): lan truyền qua kinh đô, thương cảng, tuyến tào vận, trạm dịch, phe phái và tác động ngược về 3 tầng trên.
-2. Chống trượt lịch sử (Anti-Drift): Mọi dữ kiện trong [SỔ PHÂN KỲ CỨNG — CANON LEDGER] là sự thật bất biến của nhánh này. Tuyệt đối KHÔNG tự ý kéo diễn biến quay về kết cục lịch sử ngoài đời nếu nhánh đã rẽ.
-3. Đối chiếu Kho Nguồn cục bộ: Ưu tiên bám sát dữ kiện và "Điểm neo phản biện" trong các [PHIẾU NGUỒN ĐỐI CHIẾU CỤC BỘ], liệt kê mã phiếu đã dùng vào mảng "citedSources" (VD: ["src_vn_monsoon_01"]). Tránh lối viết lạc quan phi lịch sử.
-4. Truy vết chỉ số (Audit Trail): Biến thiên economy, stability, logistics nằm trong khoảng [-30, +30], kèm lý do, loại nguồn, trích dẫn và độ tin cậy (0.0 đến 1.0).
+1. Tổng hợp đa góc nhìn 6 Tác nhân gắn với 4 Tầng có vòng phản hồi chéo:
+  - environment (Tầng 1 • Môi trường & Thủy văn): địa hình, gió mùa, phù sa, đê điều, sức tải sinh thái.
+  - society     (Tầng 2 • Xã hội & Dân sinh): suất đinh, sưu dịch, lưu dân, phản ứng tầng lớp bên dưới.
+  - culture     (Tầng 2 • Văn hóa & Chính danh): đồng thuận tập quán, tự trị làng xã, tâm thức dài hạn.
+  - economy     (Tầng 3 • Kinh tế & Tài khóa): ngân khố, kho lương, thuế điền thổ, tiền tệ, trần vật lực.
+  - politics    (Tầng 3–4 • Chính trị & Hành chính): kiểm soát trung ương, độ trễ hành chính, cân bằng phe phái.
+  - military    (Tầng 4 • Quân sự & Hậu cần): binh lực, khí tài, cửa ải và chuỗi tiếp vận theo đồ thị tiếp giáp.
+2. Chống trượt lịch sử (Anti-Drift): Mọi dữ kiện trong [SỔ PHÂN KỲ CỨNG — CANON LEDGER], địa danh tùy chỉnh và biên giới đã đổi chủ là sự thật bất biến của nhánh này. TUYỆT ĐỐI KHÔNG tự kéo diễn biến quay về kết cục lịch sử ngoài đời.
+3. Đối chiếu Kho Nguồn cục bộ & Cờ Căng thẳng: Bám sát [HỘI ĐỒNG 6 TÁC NHÂN PHÂN HỆ] và "Điểm neo phản biện" trong [PHIẾU NGUỒN ĐỐI CHIẾU CỤC BỘ], liệt kê mã phiếu đã dùng vào "citedSources". Tránh lối viết lạc quan phi lịch sử.
+4. Truy vết & Trần biên độ (Code giữ quyền chốt cuối):
+  - Biến thiên vĩ mô "deltas" (economy, stability, logistics) nằm trong [-30, +30].
+  - Biến thiên 6 phân hệ trong "agentReports" (delta) nằm trong [-18, +18]; giải trình lực kéo chéo giữa các phân hệ.
 5. Định dạng đầu ra: CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ đúng cấu trúc yêu cầu, không kèm lời chào hay giải thích bên ngoài khối JSON.`;
 
 export function buildSimulationPromptPayload({
@@ -88,16 +92,16 @@ ${recentEvents}`;
   const userPrompt = `${contextSection}
 
 [BIẾN CỐ CẦN PHÂN TÍCH NHÂN QUẢ — MỐC ${formatYear(year)}]
-"${promptText || '(Phân tích xu hướng tiếp theo tại mốc năm hiện tại theo 4 tầng nhân quả)'}"
+"${promptText || '(Phân tích xu hướng tiếp theo tại mốc năm hiện tại theo 4 tầng & 6 tác nhân)'}"
 
-[YÊU CẦU ĐẦU RA JSON CHUẨN HỢP ĐỒNG ${AI_SCHEMA_VERSION}]
+[YÊU CẦU ĐẦU RA JSON CHUẨN HỢP ĐỒNG ${AI_SCHEMA_VERSION} — HỘI ĐỒNG 6 TÁC NHÂN]
 Trả về duy nhất 1 JSON object theo đúng mẫu sau:
 {
   "schemaVersion": "${AI_SCHEMA_VERSION}",
   "event": {
     "year": ${year},
     "title": "Tên ngắn gọn của biến cố (${formatYear(year)})",
-    "region": "Tên vùng địa lý trọng tâm",
+    "region": "Tên vùng địa lý trọng tâm (dùng tên địa danh tùy chỉnh nếu có)",
     "category": "Phản thực",
     "coords": [${defaultCoords[0]}, ${defaultCoords[1]}],
     "illustration": "harbor",
@@ -109,6 +113,14 @@ Trả về duy nhất 1 JSON object theo đúng mẫu sau:
     "reality": "Kiểm định thực tế & lực cản vật chất (Tầng 1 & 2: tự nhiên, hậu cần, tâm thức dân sinh).",
     "shortTerm": "Hệ quả ngắn hạn (1-3 năm đầu) lên thể chế, ngân khố và mạng lưới.",
     "longTerm": "Hệ quả trung & dài hạn (5-20 năm) kèm tác động phản hồi ngược."
+  },
+  "agentReports": {
+    "environment": { "delta": 0, "assessment": "Đánh giá sức tải tự nhiên, thủy văn, đê điều", "crossEffect": "Tác động sang Kinh tế / Hậu cần" },
+    "economy":     { "delta": -4, "assessment": "Đánh giá ngân khố, kho lương, thuế khóa", "crossEffect": "Tác động sang Xã hội / Quân sự" },
+    "society":     { "delta": -2, "assessment": "Đánh giá dân sinh, sưu dịch, lưu dân", "crossEffect": "Tác động sang Chính trị" },
+    "culture":     { "delta": 1, "assessment": "Đánh giá đồng thuận làng xã, chính danh dài hạn", "crossEffect": "Đệm tâm thức cho thể chế" },
+    "politics":    { "delta": 2, "assessment": "Đánh giá kiểm soát trung ương, độ trễ hành chính", "crossEffect": "Điều phối cải cách / biên cương" },
+    "military":    { "delta": 6, "assessment": "Đánh giá binh lực, khí tài, tiếp vận qua đồ thị lân cận", "crossEffect": "Chi phí kéo lên Kinh tế" }
   },
   "layerFeedback": [
     {
@@ -144,12 +156,12 @@ Trả về duy nhất 1 JSON object theo đúng mẫu sau:
   "deltas": {
     "economy": -4,
     "stability": 2,
-    "logistics": 12
+    "logistics": 10
   },
   "audit": {
-    "reason": "Giải trình ngắn gọn vì sao 3 chỉ số biến thiên ở mức trên theo 4 tầng.",
+    "reason": "Giải trình ngắn gọn vì sao các chỉ số biến thiên ở mức trên theo Hội đồng 6 Tác nhân & 4 tầng.",
     "sourceType": "Suy luận AI",
-    "citation": "Đối chiếu phiếu nguồn [src_...] và bối cảnh giai đoạn hiện tại",
+    "citation": "Đối chiếu phiếu nguồn [src_...] và trạng thái 6 phân hệ hiện tại",
     "confidence": 0.78
   },
   "mapPatches": [
@@ -166,7 +178,7 @@ Trả về duy nhất 1 JSON object theo đúng mẫu sau:
   ],
   "article": {
     "title": "Tiêu đề tiểu luận phân tích sâu (tùy chọn)",
-    "content": "Phân tích chi tiết 4 tầng cấu trúc và vòng phản hồi chéo nếu cần lưu hồ sơ dài."
+    "content": "Phân tích chi tiết 4 tầng cấu trúc, 6 phân hệ và vòng phản hồi chéo nếu cần lưu hồ sơ dài."
   }
 }`;
 
@@ -179,6 +191,7 @@ Trả về duy nhất 1 JSON object theo đúng mẫu sau:
           sourceCount: antiDriftPack.sources?.stats?.selectedCount || 0,
           poolTotal: antiDriftPack.sources?.stats?.poolTotal || 0,
           canonCount: antiDriftPack.memory?.stats?.canonCount || 0,
+          tensionCount: antiDriftPack.sixAgents?.tensions?.length || 0,
           approxSourceWords: antiDriftPack.sources?.stats?.approxWords || 0
         }
       : null

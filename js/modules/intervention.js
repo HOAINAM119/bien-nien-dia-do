@@ -1,7 +1,6 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MODULES: INTERVENTION.JS (CHẶNG 3B)
-   Bảng Can Thiệp Nhân Quả 3 chế độ (Cục bộ / Cầu nối JSON / API trực tiếp),
-   Khung 4 Tầng phản hồi chéo, Kho Nguồn đối chiếu, Nén Ký ức 3 tầng & Sổ Truy Vết
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MODULES: INTERVENTION.JS (CHẶNG 4C.2)
+   Bảng Can Thiệp Nhân Quả 3 chế độ + Khung 4 Tầng + Hội đồng 6 Tác nhân Phân hệ
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -11,6 +10,11 @@ import {
   buildAntiDriftPromptPack,
   recordCanonFromAIResult
 } from '../core/memory-compressor.js';
+import {
+  AGENT_META,
+  recordAgentModifier,
+  evaluateSixAgents
+} from '../core/six-agents.js';
 import { getPhaseForYear } from './timeline.js';
 import { updateBranchIndicatorUI } from './branches.js';
 import {
@@ -40,6 +44,8 @@ const LAYER_SHORT_NAMES = {
   3: 'Tầng 3 • Thể chế/Cliodynamics',
   4: 'Tầng 4 • Mạng lưới Nhân quả'
 };
+
+const AGENT_META_MAP = Object.fromEntries(AGENT_META.map(a => [a.id, a]));
 
 let isRunningRequest = false;
 let focusedAuditEffectId = null;
@@ -97,6 +103,25 @@ function injectIntervention4LayerStyles() {
     .layer-pill.l2 { border-color: #6B3A5C; color: #5B2E4E; }
     .layer-pill.l3 { border-color: #9A7738; color: #755823; }
     .layer-pill.l4 { border-color: #2A4D69; color: #203D54; }
+    .agent-council-box {
+      margin-top: 8px; padding: 7px 9px; border-radius: 6px;
+      background: rgba(42, 77, 105, 0.06); border: 1px solid rgba(42, 77, 105, 0.28);
+      font-size: 11.5px; line-height: 1.42;
+    }
+    .agent-council-head {
+      font-weight: 700; font-size: 11px; color: var(--prussian, #2A4D69);
+      margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .agent-council-chips {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px;
+    }
+    .agent-delta-chip {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px;
+      background: #FFFDF7; border: 1px solid var(--gold-border, #C5AF82);
+    }
+    .agent-delta-chip.pos { color: #265E38; border-color: #6CA37C; }
+    .agent-delta-chip.neg { color: #8F2D24; border-color: #C97A73; }
+    .agent-rep-line { margin-top: 3px; font-size: 11px; color: #3A2E22; }
     .cited-src-row { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10.5px; }
     .cited-src-chip {
       background: var(--bg-card, #FFFDF7); border: 1px solid var(--gold-border, #C5AF82);
@@ -118,6 +143,13 @@ function injectIntervention4LayerStyles() {
     .mem-row:last-child { margin-bottom: 0; }
     .mem-src-check { font-size: 11px; color: var(--crimson, #8F2D24); margin-top: 3px; }
     .mem-add-grid { display: grid; grid-template-columns: 90px 135px 1fr; gap: 6px; margin-top: 8px; }
+    .mem-agent-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .mem-agent-card {
+      background: var(--bg-card, #FFFDF7); border: 1px solid var(--gold-border, #C5AF82);
+      border-radius: 6px; padding: 6px 8px; font-size: 11.5px;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -133,15 +165,15 @@ function injectAIModeToolbar() {
   bar.innerHTML = `
     <div class="ai-mode-pills" role="group" aria-label="Chế độ động cơ phân tích">
       <button type="button" class="ai-mode-pill" data-ai-mode="local" onclick="setQuickAIMode('local')" title="Phân tích nhanh không cần mạng">Cục bộ</button>
-      <button type="button" class="ai-mode-pill" data-ai-mode="bridge" onclick="setQuickAIMode('bridge')" title="Sao chép gói 4 tầng & dán JSON từ Gemini/Claude">Cầu nối JSON</button>
+      <button type="button" class="ai-mode-pill" data-ai-mode="bridge" onclick="setQuickAIMode('bridge')" title="Sao chép gói 4 tầng + 6 Tác nhân & dán JSON từ Gemini/Claude">Cầu nối JSON</button>
       <button type="button" class="ai-mode-pill" data-ai-mode="api" onclick="setQuickAIMode('api')" title="Gọi trực tiếp API AI">API trực tiếp</button>
     </div>
     <div class="ai-mode-tools">
-      <button type="button" class="mini-btn" onclick="openMemoryContextModal()" title="Xem Ký ức 3 tầng, Sổ Phân kỳ Cứng & Phiếu nguồn 4 tầng sẽ nạp">🧠 4 Tầng</button>
+      <button type="button" class="mini-btn" onclick="openMemoryContextModal()" title="Xem Ký ức 3 tầng, Hội đồng 6 Tác nhân & Phiếu nguồn 4 tầng sẽ nạp">🧠 4 Tầng</button>
       <button type="button" class="mini-btn" onclick="openAIJsonImportModal()" title="Dán kết quả JSON từ AI vào nhánh hiện tại">📥 Nhập JSON</button>
       <button type="button" class="mini-btn" id="btn-ai-settings" onclick="openAISettingsModal()" title="Cấu hình nhà cung cấp & API Key cục bộ">⚙ API</button>
     </div>
-    <div class="ai-mode-status" id="ai-mode-status">Động cơ: Cục bộ (4 Tầng + Kho Nguồn)</div>
+    <div class="ai-mode-status" id="ai-mode-status">Động cơ: Cục bộ (4 Tầng + 6 Tác nhân)</div>
   `;
   chatHeader.insertAdjacentElement('afterend', bar);
 }
@@ -153,7 +185,7 @@ function injectAuditTriggers() {
     btn.type = 'button';
     btn.id = 'btn-open-audit-trail';
     btn.className = 'stats-edit-btn';
-    btn.title = 'Mở Sổ Truy Vết Chỉ Số & Bài Phân Tích Chuyên Sâu';
+    btn.title = 'Mở Sổ Truy Vết Chỉ Số & Hội Đồng 6 Tác Nhân';
     btn.textContent = '🔍';
     btn.onclick = () => openAuditTrailModal();
     titleRight.insertBefore(btn, titleRight.firstChild);
@@ -184,16 +216,16 @@ function refreshAIModeUI() {
   if (statusEl) {
     const canonSuffix = canonCount > 0 ? ` • ${canonCount} mốc phân kỳ` : '';
     if (settings.mode === 'local') {
-      statusEl.textContent = `Cục bộ: Khung 4 tầng + Kho nguồn đối chiếu${canonSuffix}`;
+      statusEl.textContent = `Cục bộ: 4 Tầng + Hội đồng 6 Tác nhân${canonSuffix}`;
       statusEl.classList.remove('warn');
     } else if (settings.mode === 'bridge') {
-      statusEl.textContent = `Cầu nối JSON 1.5.1 (4 tầng + chống trượt${canonSuffix})`;
+      statusEl.textContent = `Cầu nối JSON 1.5.1 (6 Tác nhân + 4 Tầng${canonSuffix})`;
       statusEl.classList.remove('warn');
     } else {
       const ready = hasActiveProviderKey(settings);
       const modelName = settings.providers[settings.provider]?.model || '';
       statusEl.textContent = ready
-        ? `API trực tiếp: ${providerMeta?.label || settings.provider} (${modelName})${canonSuffix}`
+        ? `API trực tiếp: ${providerMeta?.label || settings.provider} (${modelName}) • 6 Tác nhân${canonSuffix}`
         : `API trực tiếp: Chưa có khóa ${providerMeta?.label || ''} — bấm "⚙ API" để nhập`;
       statusEl.classList.toggle('warn', !ready);
     }
@@ -243,7 +275,7 @@ export function fillPrompt(text) {
   input.focus();
 }
 
-/* ---------------- BỘ QUY TẮC CỤC BỘ (OFFLINE) + 4 TẦNG ---------------- */
+/* ---------------- BỘ QUY TẮC CỤC BỘ (OFFLINE) + 4 TẦNG + 6 TÁC NHÂN ---------------- */
 function makeLocalDiamondPolygon([lat, lng], dLat = 0.55, dLng = 0.65) {
   return [
     [+(lat + dLat).toFixed(4), +(lng - dLng * 0.35).toFixed(4)],
@@ -437,11 +469,12 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
   const citedSources = matchedCards.slice(0, 4).map(c => c.id);
   const citationSummary = matchedCards.length > 0
     ? `Đối chiếu cục bộ: ${matchedCards.slice(0, 3).map(c => `[${c.id}] ${c.title}`).join('; ')}`
-    : 'Mô hình lực cản 4 tầng cục bộ Biên Niên Địa Đồ 1.5.1';
+    : 'Mô hình 6 Tác nhân & 4 Tầng cục bộ Biên Niên Địa Đồ 1.5.1';
 
   let scenarioType = 'general';
   let analysis;
   let layerFeedback = [];
+  let agentReports = [];
 
   if (lower.includes('tặng') || lower.includes('viện trợ') || lower.includes('súng') || lower.includes('vũ khí') || lower.includes('hơi nước') || lower.includes('công nghệ')) {
     scenarioType = 'tech';
@@ -467,6 +500,14 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       { layer: 3, change: 'Tăng chi ngân khố bằng bạc nén để mua linh kiện/vũ khí.', feedback: 'Gây áp lực lên cân đối tài khóa ngắn hạn.' },
       { layer: 4, change: 'Rút ngắn thời gian cơ động giữa các nút cửa biển trọng yếu.', feedback: 'Giảm nguy cơ bị phong tỏa tuyến tào vận.' }
     ];
+    agentReports = [
+      { id: 'environment', delta: -1, assessment: 'Tăng khai thác gỗ đóng tàu và nhiên liệu than đá địa phương.', crossEffect: 'Giới hạn nguồn nguyên liệu tại chỗ' },
+      { id: 'economy',     delta: -4, assessment: 'Chi phí bảo dưỡng và mua linh kiện tạo áp lực ngân khố.', crossEffect: 'Đòi hỏi mở rộng nguồn thu bạc' },
+      { id: 'society',     delta: 1,  assessment: 'Phát sinh lớp thợ cơ khí mới tại các xưởng công.', crossEffect: 'Giảm phụ thuộc lao động phổ thông' },
+      { id: 'culture',     delta: -1, assessment: 'Phe bảo thủ dè dặt trước kỹ thuật ngoại lai.', crossEffect: 'Tạo ma sát chậm trong phổ biến kỹ thuật' },
+      { id: 'politics',    delta: 3,  assessment: 'Uy thế triều đình được củng cố tại các cửa biển trọng yếu.', crossEffect: 'Tăng năng lực điều phối phòng thủ' },
+      { id: 'military',    delta: 12, assessment: 'Hỏa lực và năng lực cơ động duyên hải tăng mạnh.', crossEffect: 'Kéo chi phí duy trì lên Kinh tế' }
+    ];
   } else if (lower.includes('tấn công') || lower.includes('chiến tranh') || lower.includes('phong tỏa') || lower.includes('xâm lược') || lower.includes('nổ súng') || lower.includes('pháp')) {
     scenarioType = 'war';
     analysis = {
@@ -490,6 +531,14 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       { layer: 2, change: 'Binh dịch và tải lương gấp rút làm kiệt sức làng xã nông thôn.', feedback: 'Tăng nguy cơ đào ngũ và lưu dân.' },
       { layer: 3, change: 'Thâm hụt ngân khố chiến tranh mạnh theo chu kỳ áp lực tài khóa.', feedback: 'Thu hẹp nguồn lực bảo dưỡng đê điều & hạ tầng.' },
       { layer: 4, change: 'Đứt gãy nút thương cảng và độ trễ trạm dịch làm chậm điều binh.', feedback: 'Buộc chỉ huy địa phương tự quyết cục bộ.' }
+    ];
+    agentReports = [
+      { id: 'environment', delta: -2, assessment: 'Chiến sự làm gián đoạn hộ đê và canh tác vùng ven biển.', crossEffect: 'Giảm sản lượng vụ tiếp theo' },
+      { id: 'economy',     delta: -9, assessment: 'Quân phí đột biến và tắc nghẽn tào vận bào mòn ngân khố.', crossEffect: 'Thu hẹp ngân sách dân sinh' },
+      { id: 'society',     delta: -8, assessment: 'Trưng binh và tải lương gấp rút làm kiệt sức nông thôn.', crossEffect: 'Gia tăng lưu dân và bất ổn' },
+      { id: 'culture',     delta: -2, assessment: 'Tâm lý bất an lan rộng trước biến cố biên cương.', crossEffect: 'Thử thách tính chính danh triều đình' },
+      { id: 'politics',    delta: -7, assessment: 'Độ trễ chỉ huy giữa trung ương và tiền tuyến gia tăng.', crossEffect: 'Dễ phát sinh chia rẽ chủ chiến – chủ hòa' },
+      { id: 'military',    delta: -10, assessment: 'Tuyến tiếp vận biển bị uy hiếp, tổn hao binh lực.', crossEffect: 'Tăng áp lực lên kho lương địa phương' }
     ];
   } else if (lower.includes('cảng') || lower.includes('thương') || lower.includes('tàu') || lower.includes('mở cửa')) {
     scenarioType = 'port';
@@ -515,6 +564,14 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       { layer: 3, change: 'Bổ sung nguồn bạc ngoại thương giảm áp lực đúc tiền kém chất lượng.', feedback: 'Cải thiện năng lực mua sắm thiết bị kỹ thuật.' },
       { layer: 4, change: 'Nối trực tiếp thương cảng vào mạng lưới Biển Đông.', feedback: 'Tăng tốc truyền tin và giao thương xuyên vùng.' }
     ];
+    agentReports = [
+      { id: 'environment', delta: 0,  assessment: 'Nhịp cập bến vẫn chịu chi phối bởi gió mùa và sa bồi cửa sông.', crossEffect: 'Cần nạo vét luồng định kỳ' },
+      { id: 'economy',     delta: 8,  assessment: 'Thuế thương chính bằng bạc cải thiện cán cân ngân khố.', crossEffect: 'Tạo dư địa tài khóa cho hạ tầng' },
+      { id: 'society',     delta: 2,  assessment: 'Thị dân, thợ cảng và thương nhân mở rộng sinh kế.', crossEffect: 'Tăng chênh lệch cảng thị – nông thôn' },
+      { id: 'culture',     delta: -3, assessment: 'Ma sát tâm thức giữa mở cửa giao thương và truyền thống trọng nông.', crossEffect: 'Làm chậm sự đồng thuận cải cách' },
+      { id: 'politics',    delta: -3, assessment: 'Tranh luận gay gắt giữa phe cải cách và bảo thủ trong triều.', crossEffect: 'Đòi hỏi cơ chế kiểm soát thương cảng chặt' },
+      { id: 'military',    delta: 6,  assessment: 'Tiếp cận dễ hơn với hàng hải, bản đồ biển và vật tư chiến lược.', crossEffect: 'Cần phòng bị an ninh cửa biển' }
+    ];
   } else if (lower.includes('hạn hán') || lower.includes('vỡ đê') || lower.includes('thiên tai') || lower.includes('lũ') || lower.includes('mất mùa')) {
     scenarioType = 'disaster';
     analysis = {
@@ -539,6 +596,14 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       { layer: 3, change: 'Hụt thu thuế điền thổ đồng thời tăng chi phát chẩn và hộ đê.', feedback: 'Đẩy ngân khố vào vùng thâm hụt.' },
       { layer: 4, change: 'Tuyến vận tải lúa gạo cứu tế bị dồn ứ tại các cửa biển.', feedback: 'Lan truyền biến động giá gạo sang các trấn lân cận.' }
     ];
+    agentReports = [
+      { id: 'environment', delta: -12, assessment: 'Thiên tai phá vỡ đê điều và mùa vụ trọng điểm.', crossEffect: 'Đánh thẳng vào Kinh tế & Xã hội' },
+      { id: 'economy',     delta: -10, assessment: 'Hụt thu thuế điền thổ đồng thời tăng mạnh chi phát chẩn.', crossEffect: 'Cạn kho dự trữ lương thực' },
+      { id: 'society',     delta: -9,  assessment: 'Nông dân thiếu đói, nguy cơ lưu dân tăng vọt.', crossEffect: 'Gây áp lực trực diện lên trị an' },
+      { id: 'culture',     delta: -3,  assessment: 'Tâm thức thiên tai – thiên mệnh làm suy giảm lòng tin.', crossEffect: 'Đòi hỏi nghi lễ & cứu tế kịp thời' },
+      { id: 'politics',    delta: -5,  assessment: 'Quan lại địa phương chịu áp lực ứng cứu khẩn cấp.', crossEffect: 'Tăng nguy cơ bất mãn cơ sở' },
+      { id: 'military',    delta: -4,  assessment: 'Tuyến tào vận phải dồn cho cứu tế, giảm dự trữ quân lương.', crossEffect: 'Thu hẹp khả năng điều binh xa' }
+    ];
   } else {
     analysis = {
       title: `Biến cố Can thiệp tại ${regionName} (${formatYear(targetYear)})`,
@@ -562,7 +627,18 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       { layer: 3, change: 'Tái phân bổ nguồn lực ngân khố sang khu vực thí điểm.', feedback: 'Tạo tiền lệ cải cách thể chế cho các năm sau.' },
       { layer: 4, change: 'Kết nối chặt hơn giữa địa bàn thí điểm với trung tâm quyền lực.', feedback: 'Lan tỏa hiệu ứng sang các nút giao thông lân cận.' }
     ];
+    agentReports = [
+      { id: 'environment', delta: 0,  assessment: 'Tác động tự nhiên duy trì trong giới hạn địa bàn thí điểm.', crossEffect: 'Phụ thuộc điều kiện mùa vụ địa phương' },
+      { id: 'economy',     delta: 4,  assessment: 'Tập trung nguồn lực tạo cú hích kinh tế cục bộ.', crossEffect: 'Cần theo dõi hiệu quả thu ngân sách' },
+      { id: 'society',     delta: -1, assessment: 'Thay đổi hành chính tạo ma sát ngắn hạn với nếp cũ.', crossEffect: 'Cần điều tiết sưu dịch hợp lý' },
+      { id: 'culture',     delta: -1, assessment: 'Làng xã tiếp nhận thận trọng các quy định mới.', crossEffect: 'Tạo độ trễ thực thi tự nhiên' },
+      { id: 'politics',    delta: 2,  assessment: 'Trung ương thử nghiệm cơ chế điều hành mới tại địa bàn.', crossEffect: 'Làm tiền lệ nhân rộng nếu thành công' },
+      { id: 'military',    delta: 3,  assessment: 'Cải thiện kết nối hậu cần và liên lạc vùng trọng điểm.', crossEffect: 'Hỗ trợ ổn định khu vực' }
+    ];
   }
+
+  const agentDeltas = {};
+  agentReports.forEach(r => { agentDeltas[r.id] = r.delta; });
 
   const eventId = generateId('alt');
   const mapPatches = buildLocalPatches(scenarioType, coords, regionName, targetYear, analysis, eventId);
@@ -585,6 +661,8 @@ function evaluateLocalIntervention(rawText, targetYear, antiDriftPack = null) {
       shortTerm: analysis.shortTerm,
       longTerm: analysis.longTerm
     },
+    agentReports,
+    agentDeltas,
     layerFeedback,
     canonUpdates: [{
       year: targetYear,
@@ -619,7 +697,41 @@ function renderLayerFeedbackHtml(layerFeedback = [], citedSources = []) {
   return `<div class="layer-fb-box">${fbItems}${srcHtml}</div>`;
 }
 
-/* ---------------- GHI KẾT QUẢ CHUẨN HÓA VÀO NHÁNH & CANON LEDGER ---------------- */
+function renderAgentReportsHtml(agentReports = [], appliedDeltas = null) {
+  const reports = Array.isArray(agentReports) ? agentReports : [];
+  const deltaMap = appliedDeltas && typeof appliedDeltas === 'object' ? appliedDeltas : {};
+  const hasDeltas = Object.keys(deltaMap).length > 0;
+  if (reports.length === 0 && !hasDeltas) return '';
+
+  const chipsHtml = AGENT_META.map(meta => {
+    const rep = reports.find(r => r.id === meta.id);
+    const val = deltaMap[meta.id] ?? rep?.delta;
+    if (val === undefined || val === null) return '';
+    const cls = val > 0 ? 'pos' : (val < 0 ? 'neg' : '');
+    return `<span class="agent-delta-chip ${cls}">${escapeHtml(meta.short)} ${fmtSigned(val)}</span>`;
+  }).filter(Boolean).join('');
+
+  const linesHtml = reports.slice(0, 6).map(r => {
+    const meta = AGENT_META_MAP[r.id];
+    const name = meta ? `${meta.short} (${meta.layer})` : r.id;
+    const cross = r.crossEffect ? ` <span style="color:var(--ink-muted);">⇄ ${escapeHtml(r.crossEffect)}</span>` : '';
+    return r.assessment
+      ? `<div class="agent-rep-line"><strong>${escapeHtml(name)}:</strong> ${escapeHtml(r.assessment)}${cross}</div>`
+      : '';
+  }).filter(Boolean).join('');
+
+  return `
+    <div class="agent-council-box">
+      <div class="agent-council-head">
+        <span>◈ Hội đồng 6 Tác nhân (Code đã chốt biên độ ±18)</span>
+      </div>
+      ${chipsHtml ? `<div class="agent-council-chips">${chipsHtml}</div>` : ''}
+      ${linesHtml}
+    </div>
+  `;
+}
+
+/* ---------------- GHI KẾT QUẢ CHUẨN HÓA VÀO NHÁNH, CANON & 6 TÁC NHÂN ---------------- */
 async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge = 'Cục bộ') {
   const {
     event,
@@ -628,6 +740,8 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
     audit,
     mapPatches,
     article,
+    agentReports = [],
+    agentDeltas = {},
     layerFeedback = [],
     canonUpdates = [],
     citedSources = []
@@ -652,7 +766,10 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
     });
   }
 
-  /* Tự động ghi vòng phản hồi cấu trúc vào Sổ Phân kỳ Cứng (Chống trượt lịch sử) */
+  /* 1. Code chốt số liệu 6 Tác nhân vào branch.agentState.modifiers (chặn trần ±18) */
+  const appliedAgentDeltas = recordAgentModifier(br, event.year, agentDeltas, event.title) || {};
+
+  /* 2. Tự động ghi vòng phản hồi cấu trúc vào Sổ Phân kỳ Cứng */
   const addedCanon = recordCanonFromAIResult(
     br,
     {
@@ -676,6 +793,7 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
   }
 
   const patchCount = Array.isArray(mapPatches) ? mapPatches.length : 0;
+  const agentHtml = renderAgentReportsHtml(agentReports, appliedAgentDeltas);
   const layerHtml = renderLayerFeedbackHtml(layerFeedback, citedSources);
   const canonNote = addedCanon.length > 0 ? ` • ghi <strong>+${addedCanon.length} mốc Sổ Phân kỳ</strong>` : '';
 
@@ -685,6 +803,7 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
       <li><strong>Ngắn hạn:</strong> ${escapeHtml(analysis.shortTerm)}</li>
       <li><strong>Trung & Dài hạn:</strong> ${escapeHtml(analysis.longTerm)}</li>
     </ul>
+    ${agentHtml}
     ${layerHtml}
     <div style="font-size:11.5px; color: var(--prussian); margin-top:6px; line-height:1.45;">
       ✓ [${escapeHtml(sourceBadge)}] Đã lưu vào nhánh "<strong>${escapeHtml(br.name)}</strong>", chấm mốc <strong>★ ${escapeHtml(formatYear(event.year))}</strong>${patchCount > 0 ? `, tạo <strong>${patchCount} bản vá động</strong>` : ''}${articleId ? ', lưu <strong>bài phân tích sâu</strong>' : ''}${canonNote}.
@@ -712,6 +831,8 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
     coords: event.coords,
     radius: 62000,
     deltas,
+    agentReports,
+    appliedAgentDeltas,
     audit,
     layerFeedback,
     citedSources
@@ -749,6 +870,7 @@ async function commitSimulationResult(br, rawPromptText, normalized, sourceBadge
   store.emit('patches:changed');
   store.emit('chronicle:updated');
   store.emit('year:request', { year: br.currentYear, silent: true });
+  store.emit('year:changed');
   store.emit('map:flyTo', { coords: event.coords, zoom: 7, duration: 1.0 });
   document.getElementById('chronicle-badge')?.classList.add('show');
   store.emit('branch:save');
@@ -769,7 +891,6 @@ export async function runIntervention() {
   const parsedYear = yearMatch ? parseInt(yearMatch[1], 10) : (br.currentYear + 2);
   const targetYear = Math.min(br.timelineRange.max, Math.max(br.timelineRange.min, parsedYear));
 
-  /* Chế độ Cầu nối JSON: đóng gói Ký ức 3 tầng + 4 Tầng + Kho Nguồn rồi sao chép */
   if (settings.mode === 'bridge') {
     const pkg = await buildBridgePackage({
       branch: br,
@@ -780,11 +901,11 @@ export async function runIntervention() {
     });
     const meta = pkg.antiDriftMeta;
     const metaNote = meta
-      ? ` (${meta.sourceCount}/${meta.poolTotal} phiếu nguồn, ${meta.canonCount} mốc Sổ Phân kỳ)`
+      ? ` (6 Tác nhân, ${meta.sourceCount}/${meta.poolTotal} nguồn, ${meta.canonCount} mốc phân kỳ)`
       : '';
     try {
       await navigator.clipboard.writeText(pkg.combinedPrompt);
-      toast(`Đã sao chép gói 4 tầng${metaNote}! Dán sang Gemini/Claude rồi nhập JSON trả về vào khung này.`);
+      toast(`Đã sao chép gói Hội đồng 6 Tác nhân${metaNote}! Dán sang Gemini/Claude rồi nhập JSON trả về.`);
     } catch (_) {
       toast('Không tự sao chép được — hãy bấm nút "Sao chép sang Gemini" bên cạnh.');
     }
@@ -792,7 +913,6 @@ export async function runIntervention() {
     return;
   }
 
-  /* Chế độ Cục bộ (Offline) có truy xuất Kho Nguồn 4 tầng */
   if (settings.mode === 'local') {
     br.chatHistory.push({
       role: 'user',
@@ -811,12 +931,11 @@ export async function runIntervention() {
       br,
       rawText,
       localNormalized,
-      `Cục bộ • ${antiDriftPack.sources.stats.selectedCount} nguồn`
+      `Cục bộ • 6 Tác nhân • ${antiDriftPack.sources.stats.selectedCount} nguồn`
     );
     return;
   }
 
-  /* Chế độ API trực tiếp */
   if (!hasActiveProviderKey(settings)) {
     toast('Chưa có API Key cho nhà cung cấp đang chọn — hãy nhập khóa trước nhé.');
     openAISettingsModal();
@@ -854,7 +973,7 @@ export async function runIntervention() {
     const srcCount = response.antiDriftMeta?.sourceCount;
     const badge = `${response.providerLabel} • ${response.model}${srcCount ? ` • ${srcCount} nguồn` : ''}`;
     await commitSimulationResult(br, rawText, response.result, badge);
-    toast(`Đã hoàn tất phân tích 4 tầng từ ${response.providerLabel}!`);
+    toast(`Đã hoàn tất phân tích Hội đồng 6 Tác nhân từ ${response.providerLabel}!`);
   } catch (err) {
     console.error('[Intervention] Lỗi gọi API AI:', err);
     br.chatHistory.push({
@@ -892,11 +1011,11 @@ export async function copyGeminiBridge() {
 
   const meta = pkg.antiDriftMeta;
   const metaNote = meta
-    ? ` (${meta.sourceCount}/${meta.poolTotal} nguồn đối chiếu, ${meta.canonCount} mốc phân kỳ)`
+    ? ` (6 Tác nhân, ${meta.sourceCount}/${meta.poolTotal} nguồn, ${meta.canonCount} mốc phân kỳ)`
     : '';
 
   navigator.clipboard.writeText(pkg.combinedPrompt).then(() => {
-    toast(`Đã sao chép gói hợp đồng 4 tầng 1.5.1${metaNote} — dán sang Gemini/Claude/ChatGPT rồi bấm "📥 Nhập JSON".`);
+    toast(`Đã sao chép gói hợp đồng 1.5.1${metaNote} — dán sang Gemini/Claude/ChatGPT rồi bấm "📥 Nhập JSON".`);
   }).catch(() => {
     toast('Trình duyệt chặn tự sao chép. Hãy kiểm tra quyền Clipboard.');
   });
@@ -906,7 +1025,6 @@ export async function copyGeminiBridge() {
 function mountAIModals() {
   const root = document.getElementById('modals-root') || document.body;
 
-  /* 1. Hộp thoại Cài đặt AI & API Key */
   if (!document.getElementById('ai-settings-modal-backdrop')) {
     const m1 = document.createElement('div');
     m1.id = 'ai-settings-modal-backdrop';
@@ -925,8 +1043,8 @@ function mountAIModals() {
           <label class="ai-field">
             <span>Chế độ vận hành Bảng Can Thiệp</span>
             <select id="ai-set-mode">
-              <option value="local">Cục bộ (Offline — Khung 4 tầng + Kho nguồn đối chiếu)</option>
-              <option value="bridge">Cầu nối JSON (Sao chép gói 4 tầng sang Gemini/Claude & dán JSON về)</option>
+              <option value="local">Cục bộ (Offline — 4 Tầng + Hội đồng 6 Tác nhân)</option>
+              <option value="bridge">Cầu nối JSON (Sao chép gói 6 Tác nhân sang Gemini/Claude & dán JSON về)</option>
               <option value="api">API trực tiếp (Gọi thẳng mô hình AI bằng API Key)</option>
             </select>
           </label>
@@ -970,7 +1088,6 @@ function mountAIModals() {
     root.appendChild(m1);
   }
 
-  /* 2. Hộp thoại Nhập Kết Quả JSON từ AI (Bridge) */
   if (!document.getElementById('ai-json-modal-backdrop')) {
     const m2 = document.createElement('div');
     m2.id = 'ai-json-modal-backdrop';
@@ -978,17 +1095,17 @@ function mountAIModals() {
     m2.innerHTML = `
       <div class="modal-card ai-modal-card ai-json-card" role="dialog" aria-modal="true" aria-labelledby="ai-json-title">
         <div class="ai-modal-head">
-          <h3 id="ai-json-title">Nhập Phản Hồi JSON Từ AI (Hợp Đồng 4 Tầng 1.5.1)</h3>
+          <h3 id="ai-json-title">Nhập Phản Hồi JSON Từ AI (Hợp Đồng 6 Tác Nhân 1.5.1)</h3>
           <button type="button" class="ai-modal-close" onclick="closeAIJsonImportModal()" aria-label="Đóng">×</button>
         </div>
         <div class="ai-modal-body">
           <p class="ai-hint">
-            Dán toàn bộ đoạn JSON mà Gemini, Claude hoặc ChatGPT trả về (hỗ trợ tự tách khối <code>\`\`\`json ... \`\`\`</code> và tương thích ngược cả bản 1.5c).
-            Hệ thống sẽ tự động ghi sự kiện, cập nhật 3 chỉ số, lưu phản hồi 4 tầng vào Sổ Phân kỳ Cứng và vẽ bản vá bản đồ.
+            Dán toàn bộ đoạn JSON mà Gemini, Claude hoặc ChatGPT trả về (hỗ trợ tự tách khối <code>\`\`\`json ... \`\`\`</code> và tương thích ngược bản cũ).
+            Code sẽ kiểm định biên độ <code>agentReports</code> (±18), cập nhật HUD 6 Tác nhân, ghi Sổ Phân kỳ Cứng và vẽ bản vá bản đồ.
           </p>
-          <textarea id="ai-json-textarea" class="ai-json-textarea" placeholder='{"schemaVersion":"1.5.1","event":{...},"analysis":{...},"layerFeedback":[...],"canonUpdates":[...],"citedSources":[...],"deltas":{...},"audit":{...}}'></textarea>
+          <textarea id="ai-json-textarea" class="ai-json-textarea" placeholder='{"schemaVersion":"1.5.1","event":{...},"agentReports":{...},"layerFeedback":[...],"canonUpdates":[...],"citedSources":[...],"deltas":{...},"audit":{...}}'></textarea>
           <div class="ai-modal-actions">
-            <button type="button" class="mini-btn" onclick="fillSampleAIJson()">Điền mẫu JSON 4 tầng</button>
+            <button type="button" class="mini-btn" onclick="fillSampleAIJson()">Điền mẫu JSON 6 Tác nhân</button>
             <div class="ai-modal-right">
               <button type="button" class="mini-btn" onclick="closeAIJsonImportModal()">Hủy</button>
               <button type="button" class="btn-primary" onclick="applyAIJsonFromModal()">Kiểm định & Ghi vào nhánh</button>
@@ -1001,7 +1118,6 @@ function mountAIModals() {
     root.appendChild(m2);
   }
 
-  /* 3. Hộp thoại Sổ Truy Vết Chỉ Số (Audit Trail) & Đọc Bài Luận */
   if (!document.getElementById('audit-trail-modal-backdrop')) {
     const m3 = document.createElement('div');
     m3.id = 'audit-trail-modal-backdrop';
@@ -1010,7 +1126,7 @@ function mountAIModals() {
       <div class="modal-card ai-modal-card audit-card" role="dialog" aria-modal="true" aria-labelledby="audit-title">
         <div class="ai-modal-head">
           <div>
-            <h3 id="audit-title">Sổ Truy Vết Chỉ Số & Luận Chứng 4 Tầng</h3>
+            <h3 id="audit-title">Sổ Truy Vết Chỉ Số & Hội Đồng 6 Tác Nhân</h3>
             <div class="audit-sub" id="audit-subtitle">Truy vết nguồn gốc từng biến thiên chỉ số trên nhánh hiện tại</div>
           </div>
           <button type="button" class="ai-modal-close" onclick="closeAuditTrailModal()" aria-label="Đóng">×</button>
@@ -1022,7 +1138,6 @@ function mountAIModals() {
     root.appendChild(m3);
   }
 
-  /* 4. Hộp thoại Giám Sát Ký Ức 3 Tầng & Kho Nguồn Đối Chiếu 4 Tầng */
   if (!document.getElementById('memory-context-modal-backdrop')) {
     const m4 = document.createElement('div');
     m4.id = 'memory-context-modal-backdrop';
@@ -1030,12 +1145,12 @@ function mountAIModals() {
     m4.innerHTML = `
       <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="mem-ctx-title">
         <div class="modal-head">
-          <h3 id="mem-ctx-title">Ký Ức Chống Trượt 3 Tầng & Kho Nguồn 4 Tầng</h3>
+          <h3 id="mem-ctx-title">Ký Ức 3 Tầng, Hội Đồng 6 Tác Nhân & Kho Nguồn</h3>
           <button type="button" class="panel-close" onclick="closeMemoryContextModal()">✕</button>
         </div>
         <div class="modal-body modal-scroll" id="memory-context-body"></div>
         <div class="modal-foot">
-          <button type="button" class="btn-outline" onclick="copyGeminiBridge()">📋 Sao chép gói 4 tầng</button>
+          <button type="button" class="btn-outline" onclick="copyGeminiBridge()">📋 Sao chép gói 6 Tác nhân</button>
           <button type="button" class="btn-primary" onclick="closeMemoryContextModal()">Đóng</button>
         </div>
       </div>
@@ -1045,7 +1160,7 @@ function mountAIModals() {
   }
 }
 
-/* --- Điều khiển Hộp thoại Giám Sát Ký Ức & Kho Nguồn 4 Tầng --- */
+/* --- Điều khiển Hộp thoại Giám Sát Ký Ức, 6 Tác nhân & Kho Nguồn --- */
 export async function openMemoryContextModal() {
   document.getElementById('memory-context-modal-backdrop')?.classList.add('open');
   await renderMemoryContextModal();
@@ -1067,6 +1182,28 @@ async function renderMemoryContextModal() {
     promptText: draft
   });
 
+  const snap = pack.sixAgents || evaluateSixAgents(br, br.currentYear);
+  const agentCardsHtml = snap
+    ? AGENT_META.map(a => {
+        const val = Math.round(snap.vector[a.id]);
+        const d = snap.reports[a.id]?.delta || 0;
+        const dStr = d > 0.2 ? `+${d}` : (d < -0.2 ? `${d}` : '0');
+        return `
+          <div class="mem-agent-card">
+            <div style="display:flex;justify-content:space-between;font-weight:700;">
+              <span>${escapeHtml(a.short)} (${a.layer})</span>
+              <span style="color:${a.color}">${val}/100 (${dStr})</span>
+            </div>
+            <div style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">${escapeHtml(snap.reports[a.id]?.pressure || '')}</div>
+          </div>
+        `;
+      }).join('')
+    : '';
+
+  const tensionsNote = snap?.tensions?.length
+    ? `<div style="margin-top:6px;font-size:11px;color:var(--crimson,#8F2D24);">⚑ ${snap.tensions.map(t => `${escapeHtml(t.title)}`).join(' • ')}</div>`
+    : `<div style="margin-top:6px;font-size:11px;color:#2E6B40;">✓ Không có cờ căng thẳng cấu trúc vượt ngưỡng.</div>`;
+
   const canonList = Array.isArray(br.canonLedger) ? br.canonLedger : [];
   const canonRows = canonList.length > 0
     ? canonList.map(item => `
@@ -1080,26 +1217,39 @@ async function renderMemoryContextModal() {
           <button type="button" class="mini-btn danger" onclick="deleteCanonEntry('${escapeHtml(item.id)}')">Xóa</button>
         </div>
       `).join('')
-    : '<div style="font-size:12px; color:var(--ink-muted);">Chưa có mốc bất biến nào trong Sổ Phân kỳ. Mỗi lượt mô phỏng sẽ tự động ghi vào đây hoặc bạn có thể tự thêm quy tắc bên dưới.</div>';
+    : '<div style="font-size:12px; color:var(--ink-muted);">Chưa có mốc bất biến nào trong Sổ Phân kỳ.</div>';
 
-  const sourceRows = pack.sources.cards.map(c => `
-    <div class="mem-row">
-      <div>
+  const sourceRows = pack.sources.cards.map(c => {
+    const aMeta = AGENT_META_MAP[c.agentId];
+    return `
+      <div class="mem-row">
         <div>
-          <span class="layer-pill l${c.layer}">${escapeHtml(LAYER_SHORT_NAMES[c.layer] || `Tầng ${c.layer}`)}</span>
-          <strong>${escapeHtml(c.title)}</strong>
-          <span class="cited-src-chip">${escapeHtml(c.id)}</span>
+          <div>
+            <span class="layer-pill l${c.layer}">${escapeHtml(LAYER_SHORT_NAMES[c.layer] || `Tầng ${c.layer}`)}</span>
+            ${aMeta ? `<span class="layer-pill">${escapeHtml(aMeta.short)}</span>` : ''}
+            <strong>${escapeHtml(c.title)}</strong>
+            <span class="cited-src-chip">${escapeHtml(c.id)}</span>
+          </div>
+          <div style="font-size:11.5px; margin-top:3px;">${escapeHtml(c.excerpt)}</div>
+          ${c.crossCheck ? `<div class="mem-src-check">⚑ Neo phản biện: ${escapeHtml(c.crossCheck)}</div>` : ''}
         </div>
-        <div style="font-size:11.5px; margin-top:3px;">${escapeHtml(c.excerpt)}</div>
-        ${c.crossCheck ? `<div class="mem-src-check">⚑ Neo phản biện: ${escapeHtml(c.crossCheck)}</div>` : ''}
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   body.innerHTML = `
     <div class="mem-section">
       <div class="mem-section-head">
-        <span>1. Sổ Phân kỳ Cứng (Canon Ledger — ${canonList.length} mốc bất biến)</span>
+        <span>1. Trạng thái Hội đồng 6 Tác nhân đang bơm vào AI (${escapeHtml(formatYear(br.currentYear))})</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">${snap?.borderMetrics?.graphNodes || 0} nút địa lý • ${pack.memory.stats.customNameCount} địa danh riêng</span>
+      </div>
+      <div class="mem-agent-grid">${agentCardsHtml}</div>
+      ${tensionsNote}
+    </div>
+
+    <div class="mem-section">
+      <div class="mem-section-head">
+        <span>2. Sổ Phân kỳ Cứng (Canon Ledger — ${canonList.length} mốc bất biến)</span>
         <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Tầng 1 chống AI trượt về lịch sử thật</span>
       </div>
       ${canonRows}
@@ -1120,19 +1270,19 @@ async function renderMemoryContextModal() {
 
     <div class="mem-section">
       <div class="mem-section-head">
-        <span>2. Phiếu Nguồn Đối Chiếu Tự Động Lọc (${pack.sources.stats.selectedCount}/${pack.sources.stats.poolTotal} phiếu • ~${pack.sources.stats.approxWords} từ)</span>
-        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Mốc năm ${escapeHtml(formatYear(br.currentYear))}${draft ? ' + khớp ô nhập hiện tại' : ''}</span>
+        <span>3. Phiếu Nguồn Đối Chiếu (${pack.sources.stats.selectedCount}/${pack.sources.stats.poolTotal} phiếu • ${pack.sources.stats.coveredAgentCount}/6 phân hệ • ~${pack.sources.stats.approxWords} từ)</span>
+        <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Mốc năm ${escapeHtml(formatYear(br.currentYear))}</span>
       </div>
       ${sourceRows || '<div style="font-size:12px; color:var(--ink-muted);">Không có phiếu nguồn khớp niên đại.</div>'}
     </div>
 
     <div class="mem-section">
       <div class="mem-section-head">
-        <span>3. Tóm tắt Nén Ký ức 3 Tầng đang sẵn sàng gửi AI</span>
+        <span>4. Nguyên văn Khối Ngữ cảnh gửi AI</span>
         <span style="font-size:11px; font-weight:500; color:var(--ink-muted);">Nén trung hạn: ${pack.memory.stats.compressedCount} • Gần: ${pack.memory.stats.recentCount}</span>
       </div>
       <details>
-        <summary style="cursor:pointer; font-size:12px; color:var(--prussian); font-weight:600;">Xem nguyên văn khối ngữ cảnh 4 tầng sẽ đính kèm</summary>
+        <summary style="cursor:pointer; font-size:12px; color:var(--prussian); font-weight:600;">Xem nguyên văn gói ngữ cảnh 6 Tác nhân + 4 Tầng sẽ đính kèm</summary>
         <pre style="white-space:pre-wrap; font-size:11px; max-height:220px; overflow:auto; background:#FFFDF7; padding:8px; border-radius:6px; border:1px solid var(--gold-border,#C5AF82); margin-top:6px;">${escapeHtml(pack.fullContextBlock)}</pre>
       </details>
     </div>
@@ -1268,6 +1418,14 @@ export function fillSampleAIJson() {
       shortTerm: 'Chi phí đầu tư thiết bị làm ngân khố giảm nhẹ bằng bạc nén, nhưng đội tàu tuần duyên cải thiện khả năng cơ động ven biển.',
       longTerm: 'Hình thành tầng lớp thợ cơ khí bản địa đầu tiên, nâng năng lực bảo vệ hành lang tào vận Bắc – Nam sau 10 năm.'
     },
+    agentReports: {
+      environment: { delta: -2, assessment: 'Khai thác mỏ than Nông Sơn tăng tải lên vận tải sông Thu Bồn.', crossEffect: 'Phụ thuộc mực nước mùa lũ' },
+      economy:     { delta: -5, assessment: 'Chi bạc thương chính nhập thiết bị đúc gang làm giảm ngân khố ngắn hạn.', crossEffect: 'Tạo sức ép mở rộng thu thuế cảng' },
+      society:     { delta: 2,  assessment: 'Hình thành lớp thợ rèn – thợ cơ khí chuyên nghiệp tách khỏi sưu dịch thường.', crossEffect: 'Nâng thu nhập thợ thủ công miền Trung' },
+      culture:     { delta: -1, assessment: 'Một bộ phận sĩ phu bảo thủ còn dè dặt với kỹ thuật đóng tàu phương Tây.', crossEffect: 'Cần thời gian tạo đồng thuận rộng' },
+      politics:    { delta: 3,  assessment: 'Trung ương trực tiếp kiểm soát đầu mối kỹ thuật chiến lược gần kinh đô.', crossEffect: 'Tăng uy tín điều hành triều đình' },
+      military:    { delta: 9,  assessment: 'Đà Nẵng trở thành nút bảo trì thủy sư chủ động cho tuyến duyên hải.', crossEffect: 'Giảm rủi ro phong tỏa hành lang tào vận' }
+    },
     layerFeedback: [
       { layer: 1, change: 'Khai thác mỏ than Nông Sơn và tuyến vận tải sông Thu Bồn được mở rộng.', feedback: 'Đảm bảo nhiên liệu cục bộ nhưng tăng tải lên đường thủy địa phương.' },
       { layer: 2, change: 'Thợ thủ công các làng rèn được tuyển dụng với đãi ngộ tách khỏi sưu dịch thường.', feedback: 'Tạo tâm lý đồng thuận trong nhóm thợ nhưng gây bàn tán ở tầng lớp sĩ phu bảo thủ.' },
@@ -1303,7 +1461,7 @@ export function fillSampleAIJson() {
       }
     ],
     article: {
-      title: `Luận chứng 4 tầng cho công nghiệp đóng tàu năm ${formatYear(y)}`,
+      title: `Luận chứng 6 Tác nhân cho công nghiệp đóng tàu năm ${formatYear(y)}`,
       content: 'Việc tiếp nhận kỹ thuật đóng tàu và cơ khí không chỉ là bài toán mua sắm khí tài mà phụ thuộc trực tiếp vào chuỗi cung ứng nhiên liệu (than đá, gỗ lim), cân đối bạc nén trong ngân khố và tổ chức tầng lớp thợ chuyên nghiệp tách khỏi sưu dịch nông vụ.'
     }
   };
@@ -1347,10 +1505,10 @@ export async function applyAIJsonFromModal() {
     if (inp) inp.value = '';
   }
 
-  await commitSimulationResult(br, promptDraft, normalized, 'Cầu nối JSON AI');
+  await commitSimulationResult(br, promptDraft, normalized, 'Cầu nối JSON • 6 Tác nhân');
   ta.value = '';
   closeAIJsonImportModal();
-  toast(`Đã kiểm định và ghi kịch bản 4 tầng "${normalized.event.title}" vào nhánh!`);
+  toast(`Đã kiểm định và ghi kịch bản 6 Tác nhân "${normalized.event.title}" vào nhánh!`);
 }
 
 /* --- Điều khiển Sổ Truy Vết Chỉ Số (Audit Trail) & Bài Phân Tích --- */
@@ -1381,7 +1539,7 @@ async function renderAuditTrailContent() {
   if (effects.length === 0) {
     body.innerHTML = `
       <div class="audit-empty">
-        Nhánh <strong>${escapeHtml(br.name)}</strong> hiện chưa có biến cố can thiệp cộng/trừ chỉ số nào — các chỉ số đang vận hành hoàn toàn theo đường nền giai đoạn lịch sử.
+        Nhánh <strong>${escapeHtml(br.name)}</strong> hiện chưa có biến cố can thiệp cộng/trừ chỉ số nào — các chỉ số và 6 Tác nhân đang vận hành theo đường nền giai đoạn lịch sử.
       </div>
     `;
     return;
@@ -1414,6 +1572,7 @@ async function renderAuditTrailContent() {
     };
     const confPct = Math.round((Number(audit.confidence) || 0.65) * 100);
     const art = articles[idx];
+    const agentHtml = renderAgentReportsHtml(ef.agentReports, ef.appliedAgentDeltas);
     const layerHtml = renderLayerFeedbackHtml(ef.layerFeedback, ef.citedSources);
 
     return `
@@ -1435,6 +1594,7 @@ async function renderAuditTrailContent() {
         </div>
 
         <div class="audit-reason"><strong>Lý do biến thiên:</strong> ${escapeHtml(audit.reason)}</div>
+        ${agentHtml}
         ${layerHtml}
 
         <div class="audit-meta-footer">

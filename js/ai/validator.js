@@ -1,6 +1,6 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5c — AI: VALIDATOR.JS
-   Trích xuất, kiểm định và chuẩn hóa phản hồi JSON từ Gemini / Claude / OpenAI
+   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — AI: VALIDATOR.JS (CHẶNG 4C.2)
+   Trích xuất, kiểm định và chuẩn hóa phản hồi JSON 4 tầng + Hội đồng 6 Tác nhân
    ============================================================================ */
 
 import { clamp, formatYear, generateId } from '../core/utils.js';
@@ -8,6 +8,7 @@ import { AI_SCHEMA_VERSION, SOURCE_TYPES } from './schema.js';
 
 const VALID_ILLUSTRATIONS = new Set(['harbor', 'crisis', 'mapScroll']);
 const VALID_PATCH_KINDS = new Set(['zone', 'blockade', 'route', 'marker']);
+const VALID_AGENT_IDS = ['environment', 'economy', 'society', 'culture', 'politics', 'military'];
 
 const PATCH_DEFAULTS = {
   blockade: { color: '#8F2D24', icon: '⚔' },
@@ -23,7 +24,6 @@ export function extractJsonFromText(rawText) {
     throw new Error('Nội dung phản hồi trống — chưa có dữ liệu JSON để đọc.');
   }
 
-  /* Bỏ vỏ bọc markdown ```json ... ``` nếu mô hình AI tự thêm vào */
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : text;
 
@@ -72,6 +72,56 @@ function normalizePatchCoords(kind, rawCoords, fallbackCoords) {
   return kind === 'route' ? null : fallbackCoords;
 }
 
+/* Chuẩn hóa báo cáo Hội đồng 6 Tác nhân & khóa biên độ [-18, +18] bằng Code */
+function normalizeAgentReports(rawReports, fallbackDeltas) {
+  const reports = [];
+  const agentDeltas = {};
+  const seen = new Set();
+
+  const pushEntry = (agentId, item) => {
+    const id = String(agentId || '').trim().toLowerCase();
+    if (!VALID_AGENT_IDS.includes(id) || seen.has(id)) return;
+    if (!item || typeof item !== 'object') return;
+    seen.add(id);
+
+    const rawDelta = Number(item.delta ?? item.change ?? 0);
+    const delta = Number.isFinite(rawDelta) ? clamp(Math.round(rawDelta), -18, 18) : 0;
+    const assessment = String(item.assessment || item.summary || item.note || '').trim().slice(0, 240);
+    const crossEffect = String(item.crossEffect || item.feedback || item.pressure || '').trim().slice(0, 200);
+
+    agentDeltas[id] = delta;
+    if (assessment || crossEffect || delta !== 0) {
+      reports.push({ id, delta, assessment, crossEffect });
+    }
+  };
+
+  if (Array.isArray(rawReports)) {
+    rawReports.forEach(item => {
+      if (item && typeof item === 'object') {
+        pushEntry(item.id || item.agent || item.agentId || item.domain, item);
+      }
+    });
+  } else if (rawReports && typeof rawReports === 'object') {
+    VALID_AGENT_IDS.forEach(id => {
+      if (rawReports[id]) pushEntry(id, rawReports[id]);
+    });
+  }
+
+  /* Tương thích ngược với JSON 1.5c/1.5.1 cũ chưa có agentReports */
+  if (reports.length === 0 && fallbackDeltas) {
+    const eco = clamp(Math.round((Number(fallbackDeltas.economy) || 0) * 0.65), -18, 18);
+    const pol = clamp(Math.round((Number(fallbackDeltas.stability) || 0) * 0.65), -18, 18);
+    const soc = clamp(Math.round((Number(fallbackDeltas.stability) || 0) * 0.45), -18, 18);
+    const mil = clamp(Math.round((Number(fallbackDeltas.logistics) || 0) * 0.65), -18, 18);
+    if (eco) agentDeltas.economy = eco;
+    if (pol) agentDeltas.politics = pol;
+    if (soc) agentDeltas.society = soc;
+    if (mil) agentDeltas.military = mil;
+  }
+
+  return { agentReports: reports, agentDeltas };
+}
+
 export function validateAndNormalizeAIResult(rawInput, context = {}) {
   const parsed = extractJsonFromText(rawInput);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -106,6 +156,8 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     stability: clamp(Math.round(Number(rawDeltas.stability) || 0), -35, 35),
     logistics: clamp(Math.round(Number(rawDeltas.logistics) || 0), -35, 35)
   };
+
+  const { agentReports, agentDeltas } = normalizeAgentReports(parsed.agentReports, deltas);
 
   const fmtSigned = (n) => (n > 0 ? `+${n}` : `${n}`);
   const defaultImpact = `Ngân khố ${fmtSigned(deltas.economy)} • Nội trị ${fmtSigned(deltas.stability)} • Hậu cần ${fmtSigned(deltas.logistics)}`;
@@ -142,7 +194,6 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     confidence
   };
 
-  /* Chuẩn hóa danh sách mapPatches (tương thích hoàn toàn với map-patches.js 1.5b) */
   const rawPatches = Array.isArray(parsed.mapPatches) ? parsed.mapPatches : [];
   const mapPatches = [];
 
@@ -177,7 +228,6 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     });
   });
 
-  /* Chuẩn hóa phản hồi chéo 4 tầng (layerFeedback) — Bản 1.5.1 */
   const rawLayerFb = Array.isArray(parsed.layerFeedback) ? parsed.layerFeedback : [];
   const layerFeedback = rawLayerFb
     .filter(item => item && typeof item === 'object' && String(item.change || '').trim())
@@ -188,7 +238,6 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
       feedback: String(item.feedback || '').trim().slice(0, 240)
     }));
 
-  /* Chuẩn hóa cập nhật Sổ Phân kỳ Cứng (canonUpdates) — Bản 1.5.1 */
   const rawCanon = Array.isArray(parsed.canonUpdates) ? parsed.canonUpdates : [];
   const canonUpdates = rawCanon
     .filter(item => item && (typeof item === 'string' ? item.trim() : String(item.fact || '').trim()))
@@ -206,7 +255,6 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
       };
     });
 
-  /* Chuẩn hóa mã phiếu nguồn đã trích dẫn (citedSources) — Bản 1.5.1 */
   const citedSources = Array.isArray(parsed.citedSources)
     ? Array.from(new Set(
         parsed.citedSources
@@ -215,7 +263,6 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
       )).slice(0, 10)
     : [];
 
-  /* Bài phân tích dài tùy chọn để lưu vào IndexedDB (articles_store) */
   const rawArticle = parsed.article && typeof parsed.article === 'object' ? parsed.article : null;
   const article = rawArticle && String(rawArticle.content || '').trim().length >= 40
     ? {
@@ -231,6 +278,8 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
     schemaVersion: String(parsed.schemaVersion || AI_SCHEMA_VERSION),
     event,
     analysis: { reality, shortTerm, longTerm },
+    agentReports,
+    agentDeltas,
     layerFeedback,
     canonUpdates,
     citedSources,
