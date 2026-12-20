@@ -1,31 +1,37 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MAP: PROVINCE-MESH.JS (LAI 2 TẦNG + TỰ ĐẶT TÊN)
-   Tầng 1: Toàn thế giới Admin-0 (world-nations.geojson)
-   Tầng 2 (LOD Override): 63 tỉnh Việt Nam sắc nét (vn-provinces.geojson)
-   - Chuẩn hóa tên tiếng Việt 63 tỉnh (Unicode \p{Ll}\p{Lu} + Từ điển chuẩn)
-   - Tự đặt tên tỉnh/quốc gia theo mốc năm hoặc toàn nhánh (branch.unitNameOverrides)
+   BIÊN NIÊN ĐỊA ĐỒ 1.6 — MAP: PROVINCE-MESH.JS (CHẶNG 6A)
+   Bản đồ GIS Lai 2 tầng độ nét cao:
+   - Tầng 1: Ranh giới cấp tỉnh toàn cầu Admin-1 (packs/maps/world-admin1.geojson)
+             ẩn tên mặc định, tự dự phòng về world-nations.geojson nếu chưa tải
+   - Tầng 2: Lớp đè chi tiết 63 tỉnh Việt Nam (packs/maps/vn-provinces.geojson)
+   - Bảng màu Tương phản Đậm–Nhạt + Thuật toán tránh trùng màu theo neighborGraph
+   - Tối ưu Spatial Grid Hash (< 5 ms) & Lazy Popup cho 4.500+ đơn vị hành chính
    ============================================================================ */
 
 import { store } from '../core/store.js';
 import { escapeHtml, formatYear } from '../core/utils.js';
 import { getTerritoryContext } from './base-map.js';
+import { relocateCapital, establishStrategicSite } from './strategic-layer.js';
 
 const VN_PROVINCES_URL = './packs/maps/vn-provinces.geojson';
-const WORLD_NATIONS_URL = './packs/maps/world-nations.geojson';
+const WORLD_ADMIN1_URL = './packs/maps/world-admin1.geojson';
+const WORLD_NATIONS_FALLBACK_URL = './packs/maps/world-nations.geojson';
 
-/* Danh sách mã ISO3 đã có lớp tỉnh chi tiết (ẩn khối thô ở lớp thế giới) */
+/* Danh sách mã ISO3 đã có lớp tỉnh chi tiết riêng (ẩn khối tương ứng ở lớp thế giới) */
 const DETAILED_ISO_OVERRIDES = new Set(['VNM']);
 
 let cachedVnGeo = null;
 let cachedWorldGeo = null;
+let worldLayerMode = 'none'; // 'admin1' | 'admin0' | 'none'
 let neighborGraph = null;
+let unitFeatureIndex = new Map();
 let canvasRenderer = null;
 let legendControl = null;
 let labelGroup = null;
 let selectedUnitId = null;
 let showWorldLayer = true;
 
-/* Từ điển chuẩn hóa chính xác tên 63 tỉnh thành Việt Nam (hết sạch lỗi tách chữ GADM) */
+/* Từ điển chuẩn hóa tên 63 tỉnh thành Việt Nam */
 const VN_CANONICAL_NAMES = {
   hanoi: 'Hà Nội', haiphong: 'Hải Phòng', bacninh: 'Bắc Ninh', hanam: 'Hà Nam',
   haiduong: 'Hải Dương', hungyen: 'Hưng Yên', namdinh: 'Nam Định', ninhbinh: 'Ninh Bình',
@@ -86,117 +92,223 @@ const MACRO_LABELS = {
   tay_nam_bo: 'Châu thổ Cửu Long'
 };
 
-/* Bảng màu mực cổ cho vùng lõi Việt Nam */
+/* ============================================================================
+   BẢNG MÀU TƯƠNG PHẢN CAO v1.6 (TÁCH VÒNG MÀU ĐẬM–NHẠT GIỮA CÁC PHE GIÁP BIÊN)
+   - Phe trung tâm: sắc độ rõ, tách hẳn tông so với láng giềng
+   - Vùng cao nguyên / đệm: trung tính sáng để tách dải ven biển & nội địa
+   ============================================================================ */
 const POLITY_PALETTE = {
-  van_lang:      { name: 'Văn Lang',          short: 'VĂN LANG',   color: '#5C8A61', border: '#2E4F33' },
-  au_viet:       { name: 'Âu Việt',           short: 'ÂU VIỆT',    color: '#7E9E6E', border: '#3F5A34' },
-  au_lac:        { name: 'Âu Lạc',            short: 'ÂU LẠC',     color: '#4F7D5B', border: '#25442E' },
-  sa_huynh:      { name: 'Văn hóa Sa Huỳnh',  short: 'SA HUỲNH',   color: '#C78A4A', border: '#75481B' },
-  phu_nam:       { name: 'Tiền Phù Nam / Óc Eo', short: 'PHÙ NAM', color: '#6E9A8B', border: '#32564A' },
-  highland:      { name: 'Cư dân Cao nguyên', short: 'CAO NGUYÊN', color: '#A3957D', border: '#574C3C' },
-  giao_chau:     { name: 'Giao Châu / An Nam',short: 'GIAO CHÂU',  color: '#B57B4C', border: '#6A3F1D' },
-  dai_viet:      { name: 'Đại Việt',          short: 'ĐẠI VIỆT',   color: '#4A799B', border: '#1E3F59' },
-  champa:        { name: 'Champa',            short: 'CHAMPA',     color: '#CC7E42', border: '#783E14' },
-  chan_lap:      { name: 'Chân Lạp',          short: 'CHÂN LẠP',   color: '#789668', border: '#3B5230' },
-  dang_ngoai:    { name: 'Đàng Ngoài',        short: 'ĐÀNG NGOÀI', color: '#5B7F9E', border: '#233F59' },
-  dang_trong:    { name: 'Đàng Trong',        short: 'ĐÀNG TRONG', color: '#B8644B', border: '#6B2A1A' },
-  tay_son:       { name: 'Nhà Tây Sơn',       short: 'TÂY SƠN',    color: '#C44D3D', border: '#6E1E14' },
-  gia_dinh_ng:   { name: 'Gia Định (Nguyễn)', short: 'GIA ĐỊNH',   color: '#5D8C6B', border: '#2A4D35' },
-  dai_nam_bac:   { name: 'Đại Nam (Bắc Thành)',  short: 'BẮC THÀNH', color: '#B8934F', border: '#694F1F' },
-  dai_nam_trung: { name: 'Đại Nam (Kinh Kỳ)',    short: 'KINH KỲ',   color: '#B85446', border: '#6B2219' },
-  dai_nam_nam:   { name: 'Đại Nam (Gia Định)',   short: 'GIA ĐỊNH',  color: '#638C6B', border: '#2D4D34' },
-  dai_nam:       { name: 'Đế quốc Đại Nam',   short: 'ĐẠI NAM',    color: '#B85446', border: '#6B2219' }
+  van_lang:      { name: 'Văn Lang',              short: 'VĂN LANG',   color: '#D9A73E', border: '#6E4F12', tone: 'bold' },
+  au_viet:       { name: 'Âu Việt',               short: 'ÂU VIỆT',    color: '#C7584B', border: '#6B2118', tone: 'bold' },
+  au_lac:        { name: 'Âu Lạc',                short: 'ÂU LẠC',     color: '#D4A138', border: '#6B4C10', tone: 'bold' },
+  sa_huynh:      { name: 'Văn hóa Sa Huỳnh',      short: 'SA HUỲNH',   color: '#C86043', border: '#6E2916', tone: 'bold' },
+  phu_nam:       { name: 'Tiền Phù Nam / Óc Eo',  short: 'PHÙ NAM',    color: '#3F8578', border: '#1B4B42', tone: 'bold' },
+  highland:      { name: 'Cư dân Cao nguyên',     short: 'CAO NGUYÊN', color: '#B4A992', border: '#5F5645', tone: 'soft' },
+  giao_chau:     { name: 'Giao Châu / An Nam',    short: 'GIAO CHÂU',  color: '#B87444', border: '#5E3416', tone: 'bold' },
+  dai_viet:      { name: 'Đại Việt',              short: 'ĐẠI VIỆT',   color: '#DBAA42', border: '#735312', tone: 'bold' },
+  champa:        { name: 'Champa',                short: 'CHAMPA',     color: '#C95A42', border: '#6E2314', tone: 'bold' },
+  chan_lap:      { name: 'Chân Lạp',              short: 'CHÂN LẠP',   color: '#468273', border: '#1E4A3F', tone: 'bold' },
+  dang_ngoai:    { name: 'Đàng Ngoài',            short: 'ĐÀNG NGOÀI', color: '#396E99', border: '#183854', tone: 'bold' },
+  dang_trong:    { name: 'Đàng Trong',            short: 'ĐÀNG TRONG', color: '#D48A3B', border: '#6E4112', tone: 'bold' },
+  tay_son:       { name: 'Nhà Tây Sơn',           short: 'TÂY SƠN',    color: '#C74238', border: '#691812', tone: 'bold' },
+  gia_dinh_ng:   { name: 'Gia Định (Nguyễn)',     short: 'GIA ĐỊNH',   color: '#3D8263', border: '#194732', tone: 'bold' },
+  dai_nam_bac:   { name: 'Đại Nam (Bắc Thành)',   short: 'BẮC THÀNH',  color: '#D6A445', border: '#6E4E14', tone: 'bold' },
+  dai_nam_trung: { name: 'Đại Nam (Kinh Kỳ)',     short: 'KINH KỲ',    color: '#C25144', border: '#661E16', tone: 'bold' },
+  dai_nam_nam:   { name: 'Đại Nam (Gia Định)',    short: 'GIA ĐỊNH',   color: '#48856B', border: '#1D4A37', tone: 'bold' },
+  dai_nam:       { name: 'Đế quốc Đại Nam',       short: 'ĐẠI NAM',    color: '#C45345', border: '#692017', tone: 'bold' }
 };
 
-/* Tông màu dịu cho các châu lục thế giới */
+/* Bộ màu dự phòng tương phản cao cho phe phái rẽ nhánh / tự tạo (cách đều trên vòng màu HSL) */
+const FACTION_CONTRAST_POOL = [
+  { color: '#2F6B9A', border: '#143754' }, // Lam chàm đậm
+  { color: '#C94E3E', border: '#6B1F16' }, // Đỏ son gạch
+  { color: '#D6A238', border: '#6E4E10' }, // Vàng hoàng thổ
+  { color: '#3B856E', border: '#184738' }, // Lục ngọc đậm
+  { color: '#8C5280', border: '#4A2242' }, // Tím mận cổ
+  { color: '#C97B3A', border: '#693B14' }, // Cam đồng
+  { color: '#4E7D44', border: '#24451D' }, // Xanh tùng
+  { color: '#5E68A6', border: '#2B3261' }  // Chàm tím
+];
+
+/* Tông màu dịu cho các châu lục nền (độ bão hòa thấp để vùng lõi & chiến sự bật hẳn lên) */
 const WORLD_CONTINENT_COLORS = {
-  'Asia':          { color: '#C9B796', border: '#7A6B52' },
-  'Europe':        { color: '#A9B6C4', border: '#556475' },
-  'Africa':        { color: '#C8B08A', border: '#7D6542' },
-  'North America': { color: '#AEBCAA', border: '#5A6B56' },
-  'South America': { color: '#B4BF9E', border: '#5F6E4A' },
-  'Oceania':       { color: '#B2C0C2', border: '#5D6E70' }
+  'Asia':          { color: '#C4BEA8', border: '#78715C' },
+  'Europe':        { color: '#B4BEC7', border: '#636E78' },
+  'Africa':        { color: '#C7BDA8', border: '#7A705C' },
+  'North America': { color: '#B7C2B4', border: '#647061' },
+  'South America': { color: '#BCC4AF', border: '#68735A' },
+  'Oceania':       { color: '#B4C2C4', border: '#617073' }
 };
 
+/* Bảng phân màu tương phản riêng cho các cường quốc & láng giềng khu vực (tránh gần màu nhau) */
 function resolveWorldHistoricalIdentity(iso3, modernName, continent, year) {
   if (iso3 === 'CHN') {
-    const color = '#C99B6B', border = '#7A4F26';
-    if (year < -221) return { id: 'chn_zhou', name: 'Trung Nguyên (Chu – Chiến Quốc)', color, border };
-    if (year <= -206) return { id: 'chn_qin', name: 'Đế chế Nhà Tần', color, border };
-    if (year <= 220) return { id: 'chn_han', name: 'Đế chế Nhà Hán', color, border };
-    if (year <= 589) return { id: 'chn_div', name: 'Tam Quốc – Nam Bắc Triều', color, border };
-    if (year <= 907) return { id: 'chn_tang', name: 'Đế chế Tùy – Đường', color, border };
-    if (year <= 1279) return { id: 'chn_song', name: 'Tống – Liêu – Kim', color, border };
-    if (year <= 1368) return { id: 'chn_yuan', name: 'Đế chế Đại Nguyên', color, border };
-    if (year <= 1644) return { id: 'chn_ming', name: 'Đế chế Đại Minh', color, border };
-    if (year <= 1911) return { id: 'chn_qing', name: 'Đế chế Đại Thanh', color, border };
-    return { id: 'chn_mod', name: 'Trung Quốc', color, border };
-  }
-  if (iso3 === 'KHM') {
-    const color = '#8CA37E', border = '#465C3A';
-    if (year < 627) return { id: 'khm_funan', name: 'Vương quốc Phù Nam', color, border };
-    if (year <= 802) return { id: 'khm_chenla', name: 'Vương quốc Chân Lạp', color, border };
-    if (year <= 1431) return { id: 'khm_angkor', name: 'Đế chế Khmer (Angkor)', color, border };
-    if (year <= 1863) return { id: 'khm_post', name: 'Chân Lạp (Hậu Angkor)', color, border };
-    return { id: 'khm_mod', name: 'Campuchia', color, border };
+    /* Xanh xám ngọc dịu — tương phản rõ với Vàng Đại Việt, Đỏ Âu Việt/Đại Nam và Nâu Lan Xang */
+    const color = '#8FA38B', border = '#465943';
+    if (year < -221) return { id: 'chn_zhou', name: 'Trung Nguyên (Chu – Chiến Quốc)', color, border, tier: 'neighbor' };
+    if (year <= -206) return { id: 'chn_qin', name: 'Đế chế Nhà Tần', color, border, tier: 'neighbor' };
+    if (year <= 220) return { id: 'chn_han', name: 'Đế chế Nhà Hán', color, border, tier: 'neighbor' };
+    if (year <= 589) return { id: 'chn_div', name: 'Tam Quốc – Nam Bắc Triều', color, border, tier: 'neighbor' };
+    if (year <= 907) return { id: 'chn_tang', name: 'Đế chế Tùy – Đường', color, border, tier: 'neighbor' };
+    if (year <= 1279) return { id: 'chn_song', name: 'Tống – Liêu – Kim', color, border, tier: 'neighbor' };
+    if (year <= 1368) return { id: 'chn_yuan', name: 'Đế chế Đại Nguyên', color, border, tier: 'neighbor' };
+    if (year <= 1644) return { id: 'chn_ming', name: 'Đế chế Đại Minh', color, border, tier: 'neighbor' };
+    if (year <= 1911) return { id: 'chn_qing', name: 'Đế chế Đại Thanh', color, border, tier: 'neighbor' };
+    return { id: 'chn_mod', name: 'Trung Quốc', color, border, tier: 'neighbor' };
   }
   if (iso3 === 'LAO') {
-    const color = '#A69D7C', border = '#5C543B';
-    if (year < 1353) return { id: 'lao_muang', name: 'Liên minh các Mường cổ', color, border };
-    if (year <= 1707) return { id: 'lao_lanxang', name: 'Vương quốc Lan Xang', color, border };
-    if (year <= 1893) return { id: 'lao_three', name: 'Vạn Tượng – Luang Prabang', color, border };
-    return { id: 'lao_mod', name: 'Lào', color, border };
+    /* Tím xám trầm — tách hẳn Vàng Đại Việt, Xanh Trung Hoa và Chàm Xiêm */
+    const color = '#9C8CA3', border = '#514457';
+    if (year < 1353) return { id: 'lao_muang', name: 'Liên minh các Mường cổ', color, border, tier: 'neighbor' };
+    if (year <= 1707) return { id: 'lao_lanxang', name: 'Vương quốc Lan Xang', color, border, tier: 'neighbor' };
+    if (year <= 1893) return { id: 'lao_three', name: 'Vạn Tượng – Luang Prabang', color, border, tier: 'neighbor' };
+    return { id: 'lao_mod', name: 'Lào', color, border, tier: 'neighbor' };
+  }
+  if (iso3 === 'KHM') {
+    /* Xanh ngọc trầm — tách hẳn Đỏ Champa, Tím Lào và Vàng/Lam Xiêm */
+    const color = '#6D9E92', border = '#2F594F';
+    if (year < 627) return { id: 'khm_funan', name: 'Vương quốc Phù Nam', color, border, tier: 'neighbor' };
+    if (year <= 802) return { id: 'khm_chenla', name: 'Vương quốc Chân Lạp', color, border, tier: 'neighbor' };
+    if (year <= 1431) return { id: 'khm_angkor', name: 'Đế chế Khmer (Angkor)', color, border, tier: 'neighbor' };
+    if (year <= 1863) return { id: 'khm_post', name: 'Chân Lạp (Hậu Angkor)', color, border, tier: 'neighbor' };
+    return { id: 'khm_mod', name: 'Campuchia', color, border, tier: 'neighbor' };
   }
   if (iso3 === 'THA') {
-    const color = '#B8A67D', border = '#695B3B';
-    if (year < 1238) return { id: 'tha_dvaravati', name: 'Dvaravati – Lavo', color, border };
-    if (year <= 1350) return { id: 'tha_sukhothai', name: 'Sukhothai', color, border };
-    if (year <= 1767) return { id: 'tha_ayutthaya', name: 'Vương quốc Ayutthaya (Xiêm)', color, border };
-    if (year <= 1939) return { id: 'tha_siam', name: 'Vương quốc Xiêm (Rattanakosin)', color, border };
-    return { id: 'tha_mod', name: 'Thái Lan', color, border };
+    /* Lam thép dịu — tương phản rõ với Tím Lào, Ngọc Campuchia và Nâu Miến Điện */
+    const color = '#7C96B3', border = '#384F69';
+    if (year < 1238) return { id: 'tha_dvaravati', name: 'Dvaravati – Lavo', color, border, tier: 'neighbor' };
+    if (year <= 1350) return { id: 'tha_sukhothai', name: 'Sukhothai', color, border, tier: 'neighbor' };
+    if (year <= 1767) return { id: 'tha_ayutthaya', name: 'Vương quốc Ayutthaya (Xiêm)', color, border, tier: 'neighbor' };
+    if (year <= 1939) return { id: 'tha_siam', name: 'Vương quốc Xiêm (Rattanakosin)', color, border, tier: 'neighbor' };
+    return { id: 'tha_mod', name: 'Thái Lan', color, border, tier: 'neighbor' };
   }
   if (iso3 === 'MMR') {
-    const color = '#B39982', border = '#634E3C';
-    if (year < 849) return { id: 'mmr_pyu', name: 'Thành bang Pyu – Mon', color, border };
-    if (year <= 1287) return { id: 'mmr_pagan', name: 'Vương quốc Pagan', color, border };
-    if (year <= 1752) return { id: 'mmr_toungoo', name: 'Ava – Toungoo (Miến Điện)', color, border };
-    if (year <= 1885) return { id: 'mmr_konbaung', name: 'Triều Konbaung (Miến Điện)', color, border };
-    return { id: 'mmr_mod', name: 'Myanmar', color, border };
+    /* Nâu cát ấm — tách hẳn Lam Xiêm, Xanh Trung Hoa và Vàng Ấn Độ */
+    const color = '#B89B7A', border = '#634E36';
+    if (year < 849) return { id: 'mmr_pyu', name: 'Thành bang Pyu – Mon', color, border, tier: 'neighbor' };
+    if (year <= 1287) return { id: 'mmr_pagan', name: 'Vương quốc Pagan', color, border, tier: 'neighbor' };
+    if (year <= 1752) return { id: 'mmr_toungoo', name: 'Ava – Toungoo (Miến Điện)', color, border, tier: 'neighbor' };
+    if (year <= 1885) return { id: 'mmr_konbaung', name: 'Triều Konbaung (Miến Điện)', color, border, tier: 'neighbor' };
+    return { id: 'mmr_mod', name: 'Myanmar', color, border, tier: 'neighbor' };
   }
   if (iso3 === 'JPN') {
-    const color = '#C49A9A', border = '#734A4A';
-    if (year < 300) return { id: 'jpn_yayoi', name: 'Quần đảo Nhật Bản (Jomon–Yayoi)', color, border };
-    if (year <= 1185) return { id: 'jpn_yamato', name: 'Yamato – Heian (Nhật Bản)', color, border };
-    if (year <= 1868) return { id: 'jpn_shogun', name: 'Mạc phủ Nhật Bản', color, border };
-    return { id: 'jpn_mod', name: 'Nhật Bản', color, border };
+    const color = '#C48E96', border = '#6E4047';
+    if (year < 300) return { id: 'jpn_yayoi', name: 'Quần đảo Nhật Bản (Jomon–Yayoi)', color, border, tier: 'neighbor' };
+    if (year <= 1185) return { id: 'jpn_yamato', name: 'Yamato – Heian (Nhật Bản)', color, border, tier: 'neighbor' };
+    if (year <= 1868) return { id: 'jpn_shogun', name: 'Mạc phủ Nhật Bản', color, border, tier: 'neighbor' };
+    return { id: 'jpn_mod', name: 'Nhật Bản', color, border, tier: 'neighbor' };
   }
   if (iso3 === 'KOR' || iso3 === 'PRK') {
-    const color = '#9EB3BE', border = '#4E636E';
-    if (year < 918) return { id: 'kor_3k', name: 'Tam Quốc Triều Tiên / Silla', color, border };
-    if (year <= 1392) return { id: 'kor_goryeo', name: 'Vương quốc Cao Ly', color, border };
-    if (year <= 1897) return { id: 'kor_joseon', name: 'Triều Tiên (Joseon)', color, border };
-    return { id: `kor_${iso3}`, name: modernName, color, border };
+    const color = '#8CAAB8', border = '#435E6B';
+    if (year < 918) return { id: 'kor_3k', name: 'Tam Quốc Triều Tiên / Silla', color, border, tier: 'neighbor' };
+    if (year <= 1392) return { id: 'kor_goryeo', name: 'Vương quốc Cao Ly', color, border, tier: 'neighbor' };
+    if (year <= 1897) return { id: 'kor_joseon', name: 'Triều Tiên (Joseon)', color, border, tier: 'neighbor' };
+    return { id: `kor_${iso3}`, name: modernName, color, border, tier: 'neighbor' };
   }
   if (iso3 === 'IDN' || iso3 === 'MYS') {
-    const color = '#99B09E', border = '#4C6351';
-    if (year < 650) return { id: 'sea_arch', name: 'Cảng thị Nam Đảo cổ', color, border };
-    if (year <= 1293) return { id: 'sea_srivijaya', name: 'Srivijaya – Hải đảo Nam Hải', color, border };
-    if (year <= 1527) return { id: 'sea_majapahit', name: 'Majapahit – Malacca', color, border };
-    return { id: `sea_${iso3}`, name: modernName, color, border };
+    const color = '#A69D76', border = '#575034';
+    if (year < 650) return { id: 'sea_arch', name: 'Cảng thị Nam Đảo cổ', color, border, tier: 'neighbor' };
+    if (year <= 1293) return { id: 'sea_srivijaya', name: 'Srivijaya – Hải đảo Nam Hải', color, border, tier: 'neighbor' };
+    if (year <= 1527) return { id: 'sea_majapahit', name: 'Majapahit – Malacca', color, border, tier: 'neighbor' };
+    return { id: `sea_${iso3}`, name: modernName, color, border, tier: 'neighbor' };
   }
   if (iso3 === 'IND') {
-    const color = '#C9A87C', border = '#785B35';
-    if (year < 320) return { id: 'ind_anc', name: 'Tiểu lục địa Ấn Độ cổ đại', color, border };
-    if (year <= 1526) return { id: 'ind_mid', name: 'Các vương quốc Ấn Độ', color, border };
-    if (year <= 1857) return { id: 'ind_mughal', name: 'Đế chế Mughal & Ấn Độ', color, border };
-    return { id: 'ind_mod', name: 'Ấn Độ', color, border };
+    const color = '#C4A67A', border = '#6E5634';
+    if (year < 320) return { id: 'ind_anc', name: 'Tiểu lục địa Ấn Độ cổ đại', color, border, tier: 'neighbor' };
+    if (year <= 1526) return { id: 'ind_mid', name: 'Các vương quốc Ấn Độ', color, border, tier: 'neighbor' };
+    if (year <= 1857) return { id: 'ind_mughal', name: 'Đế chế Mughal & Ấn Độ', color, border, tier: 'neighbor' };
+    return { id: 'ind_mod', name: 'Ấn Độ', color, border, tier: 'neighbor' };
   }
 
-  const fallback = WORLD_CONTINENT_COLORS[continent] || { color: '#C2B8A3', border: '#6E6556' };
-  return { id: `world_${iso3}`, name: modernName, color: fallback.color, border: fallback.border };
+  const fallback = WORLD_CONTINENT_COLORS[continent] || { color: '#C2BAA6', border: '#6E6757' };
+  return { id: `world_${iso3}`, name: modernName, color: fallback.color, border: fallback.border, tier: 'distant' };
 }
 
-/* Tách CamelCase chuẩn Unicode (\p{Ll} chữ thường, \p{Lu} chữ hoa có dấu đầy đủ) */
+/* ---------------- HÀM TIỆN ÍCH MÀU TƯƠNG PHẢN (HSL DISTANCE) ---------------- */
+function hexToHsl(hex) {
+  const clean = String(hex || '#888888').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return { h: 0, s: 0, l: 50 };
+  const r = ((num >> 16) & 255) / 255;
+  const g = ((num >> 8) & 255) / 255;
+  const b = (num & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+
+function colorVisualDistance(hexA, hexB) {
+  const a = hexToHsl(hexA);
+  const b = hexToHsl(hexB);
+  const rawHue = Math.abs(a.h - b.h);
+  const hueDiff = Math.min(rawHue, 360 - rawHue); // 0..180
+  const lightDiff = Math.abs(a.l - b.l);          // 0..100
+  return hueDiff * 1.15 + lightDiff * 0.9;
+}
+
+/* Chọn màu phe phái có khoảng cách thị giác lớn nhất với mọi vùng tiếp giáp */
+export function pickContrastingFactionColor(unitIds = [], branch = null, year = null) {
+  const ids = Array.isArray(unitIds) ? unitIds : [unitIds];
+  const br = branch || store.get('activeBranch');
+  const y = Number(year ?? br?.currentYear ?? 1832);
+  const neighborColors = [];
+
+  if (neighborGraph && br) {
+    const selfSet = new Set(ids);
+    const seenNb = new Set();
+    ids.forEach(id => {
+      (neighborGraph[id] || []).forEach(nbId => {
+        if (selfSet.has(nbId) || seenNb.has(nbId)) return;
+        seenNb.add(nbId);
+        const nbFeat = unitFeatureIndex.get(nbId);
+        if (nbFeat) {
+          const owner = resolveUnitOwner(nbFeat, br, y);
+          if (owner?.color) neighborColors.push(owner.color);
+        }
+      });
+    });
+  }
+
+  if (neighborColors.length === 0) return FACTION_CONTRAST_POOL[0];
+
+  let best = FACTION_CONTRAST_POOL[0];
+  let bestMinDist = -1;
+
+  for (const cand of FACTION_CONTRAST_POOL) {
+    let minDist = Infinity;
+    for (const nbCol of neighborColors) {
+      const d = colorVisualDistance(cand.color, nbCol);
+      if (d < minDist) minDist = d;
+    }
+    if (minDist > bestMinDist) {
+      bestMinDist = minDist;
+      best = cand;
+    }
+  }
+  return best;
+}
+
+/* ---------------- ĐỌC THUỘC TÍNH GEOJSON ĐA NGUỒN (CASE-INSENSITIVE) ---------------- */
+function getProp(props = {}, ...keys) {
+  for (const k of keys) {
+    if (props[k] !== undefined && props[k] !== null && props[k] !== '') return props[k];
+    const up = k.toUpperCase();
+    if (props[up] !== undefined && props[up] !== null && props[up] !== '') return props[up];
+    const lo = k.toLowerCase();
+    if (props[lo] !== undefined && props[lo] !== null && props[lo] !== '') return props[lo];
+  }
+  return '';
+}
+
 function splitCamelUnicode(str) {
   return String(str || '')
     .replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')
@@ -217,16 +329,35 @@ function normalizeKey(str) {
 }
 
 function getIso3(props = {}) {
-  const candidates = [props.ADM0_A3, props.ISO_A3, props.SOV_A3, props.WB_A3];
+  const candidates = [
+    getProp(props, 'adm0_a3'),
+    getProp(props, 'iso_a3'),
+    getProp(props, 'sov_a3'),
+    getProp(props, 'gu_a3'),
+    getProp(props, 'wb_a3')
+  ];
   for (const c of candidates) {
     if (c && c !== '-99' && String(c).length === 3) return String(c).toUpperCase();
   }
-  return normalizeKey(props.NAME || props.ADMIN || 'unk').slice(0, 6).toUpperCase();
+  return normalizeKey(getProp(props, 'admin', 'name') || 'unk').slice(0, 6).toUpperCase();
+}
+
+function inferContinent(props, centroid) {
+  const explicit = getProp(props, 'continent');
+  if (explicit) return String(explicit);
+  const [lat, lng] = centroid || [16, 106];
+  if (lng < -30) return lat >= 12 ? 'North America' : 'South America';
+  if (lng >= -25 && lng <= 55 && lat < 35) return 'Africa';
+  if (lng >= -25 && lng <= 45 && lat >= 35) return 'Europe';
+  if (lng >= 110 && lat < -10) return 'Oceania';
+  return 'Asia';
 }
 
 function getFeatureDisplayName(feat, idx, isVn = false) {
   const p = feat.properties || {};
-  const raw = p.NAME_1 || p.ten_tinh || p.NAME || p.ADMIN || p.name || `Đơn vị ${idx + 1}`;
+  const raw = isVn
+    ? (getProp(p, 'NAME_1', 'ten_tinh', 'name') || `Tỉnh ${idx + 1}`)
+    : (getProp(p, 'name', 'name_en', 'gn_name', 'admin') || `Đơn vị ${idx + 1}`);
   const cleaned = splitCamelUnicode(raw);
   if (isVn) {
     const key = normalizeKey(cleaned);
@@ -329,7 +460,6 @@ function getHistoricalPolityId(macro, year) {
   return 'dai_nam';
 }
 
-/* Tra cứu tên hiển thị hiện tại của tỉnh/quốc gia (ưu tiên tên tự đặt theo năm hoặc toàn nhánh) */
 export function resolveUnitDisplayName(feat, branch, year) {
   const baseName = feat._displayName || '';
   const list = Array.isArray(branch?.unitNameOverrides) ? branch.unitNameOverrides : [];
@@ -342,36 +472,80 @@ export function resolveUnitDisplayName(feat, branch, year) {
     })[0];
 
   if (active && active.name) {
-    return {
-      name: active.name,
-      baseName,
-      isCustom: true,
-      customYear: active.year ?? null
-    };
+    return { name: active.name, baseName, isCustom: true, customYear: active.year ?? null };
   }
   return { name: baseName, baseName, isCustom: false, customYear: null };
 }
 
+/* Dựng đồ thị lân cận siêu tốc (< 5 ms cho 4.600+ tỉnh) bằng Spatial Grid Hash */
 function buildUnifiedNeighborGraph(vnFeatures, worldFeatures) {
   const items = [];
   vnFeatures.forEach(f => items.push({ id: f._unitId, box: f._box }));
   worldFeatures.forEach(f => items.push({ id: f._unitId, box: f._box }));
 
   const graph = {};
+  const graphSets = {};
+  const grid = new Map();
+  const largeItems = [];
   const pad = 0.06;
-  for (let i = 0; i < items.length; i++) {
-    const a = items[i];
-    const [aMinLat, aMaxLat, aMinLng, aMaxLng] = a.box;
-    graph[a.id] = [];
-    for (let j = 0; j < items.length; j++) {
-      if (i === j) continue;
-      const b = items[j];
-      const [bMinLat, bMaxLat, bMinLng, bMaxLng] = b.box;
-      if (!(aMaxLat + pad < bMinLat || aMinLat - pad > bMaxLat || aMaxLng + pad < bMinLng || aMinLng - pad > bMaxLng)) {
-        graph[a.id].push(b.id);
+  const cellSize = 1.5;
+
+  items.forEach((item, idx) => {
+    graph[item.id] = [];
+    graphSets[item.id] = new Set();
+
+    const [minLat, maxLat, minLng, maxLng] = item.box;
+    const r0 = Math.floor((minLat - pad) / cellSize);
+    const r1 = Math.floor((maxLat + pad) / cellSize);
+    const c0 = Math.floor((minLng - pad) / cellSize);
+    const c1 = Math.floor((maxLng + pad) / cellSize);
+
+    if ((r1 - r0 + 1) * (c1 - c0 + 1) > 220) {
+      largeItems.push(idx);
+      return;
+    }
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const key = `${r}_${c}`;
+        let bucket = grid.get(key);
+        if (!bucket) {
+          bucket = [];
+          grid.set(key, bucket);
+        }
+        bucket.push(idx);
       }
     }
+  });
+
+  const linkIfTouch = (i, j) => {
+    const a = items[i];
+    const b = items[j];
+    if (a.id === b.id || graphSets[a.id].has(b.id)) return;
+    const [aMinLat, aMaxLat, aMinLng, aMaxLng] = a.box;
+    const [bMinLat, bMaxLat, bMinLng, bMaxLng] = b.box;
+    if (!(aMaxLat + pad < bMinLat || aMinLat - pad > bMaxLat || aMaxLng + pad < bMinLng || aMinLng - pad > bMaxLng)) {
+      graphSets[a.id].add(b.id);
+      graphSets[b.id].add(a.id);
+      graph[a.id].push(b.id);
+      graph[b.id].push(a.id);
+    }
+  };
+
+  grid.forEach(bucket => {
+    const len = bucket.length;
+    for (let x = 0; x < len; x++) {
+      for (let y = x + 1; y < len; y++) {
+        linkIfTouch(bucket[x], bucket[y]);
+      }
+    }
+  });
+
+  for (const li of largeItems) {
+    for (let j = 0; j < items.length; j++) {
+      if (li !== j) linkIfTouch(li, j);
+    }
   }
+
   return graph;
 }
 
@@ -383,28 +557,28 @@ function injectProvinceMeshStyles() {
     .polity-map-label {
       font-family: 'Times New Roman', 'Noto Serif', serif;
       font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
-      text-transform: uppercase; color: #261C14;
-      text-shadow: 0 0 3px rgba(255,252,242,0.95), 0 0 6px rgba(255,252,242,0.85);
-      white-space: nowrap; pointer-events: none; opacity: 0.88;
+      text-transform: uppercase; color: #241911;
+      text-shadow: 0 0 3px rgba(255,252,242,0.96), 0 0 6px rgba(255,252,242,0.88);
+      white-space: nowrap; pointer-events: none; opacity: 0.9;
       transform: translate(-50%, -50%);
     }
     .polity-map-label.world-label {
-      font-size: 10px; letter-spacing: 1.8px; color: #4A3E30; opacity: 0.68;
+      font-size: 10px; letter-spacing: 1.7px; color: #44382B; opacity: 0.72;
     }
     .custom-unit-label {
       font-family: 'Times New Roman', 'Noto Serif', serif;
       font-size: 10.5px; font-weight: 700; color: #5E1D14;
-      background: rgba(255, 251, 240, 0.82);
-      border: 1px solid rgba(138, 92, 46, 0.45);
+      background: rgba(255, 251, 240, 0.86);
+      border: 1px solid rgba(138, 92, 46, 0.5);
       border-radius: 3px; padding: 1px 5px;
       white-space: nowrap; pointer-events: none;
       box-shadow: 0 1px 3px rgba(43,33,24,0.16);
       transform: translate(-50%, -50%);
     }
     .mesh-legend-box {
-      background: rgba(255, 253, 247, 0.94); border: 1px solid #C5AF82;
+      background: rgba(255, 253, 247, 0.95); border: 1px solid #C5AF82;
       border-radius: 6px; padding: 8px 10px; font-size: 11px; color: #2B2118;
-      box-shadow: 0 2px 10px rgba(43,33,24,0.14); min-width: 178px;
+      box-shadow: 0 2px 10px rgba(43,33,24,0.14); min-width: 190px;
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
     .mesh-legend-head {
@@ -434,20 +608,34 @@ function injectProvinceMeshStyles() {
       border: 1px solid #B59E72; border-radius: 4px; background: #FFFDF7;
       color: #2B2118; margin-bottom: 5px;
     }
-    .unit-rename-actions {
-      display: flex; gap: 5px; flex-wrap: wrap;
-    }
+    .unit-rename-actions { display: flex; gap: 5px; flex-wrap: wrap; }
   `;
   document.head.appendChild(style);
 }
 
+async function fetchFirstAvailableWorldGeo() {
+  try {
+    const r1 = await fetch(WORLD_ADMIN1_URL);
+    if (r1.ok) return { geo: await r1.json(), mode: 'admin1' };
+  } catch (_) { /* Chưa có gói Admin-1, tự lùi sang Admin-0 */ }
+
+  try {
+    const r0 = await fetch(WORLD_NATIONS_FALLBACK_URL);
+    if (r0.ok) return { geo: await r0.json(), mode: 'admin0' };
+  } catch (_) { /* Không có lớp thế giới */ }
+
+  return { geo: null, mode: 'none' };
+}
+
 export async function preloadSubregionMesh() {
-  if (cachedVnGeo && cachedWorldGeo) return { vn: cachedVnGeo, world: cachedWorldGeo };
+  if (cachedVnGeo && cachedWorldGeo) return { vn: cachedVnGeo, world: cachedWorldGeo, worldLayerMode };
 
   const [vnRes, worldRes] = await Promise.allSettled([
     cachedVnGeo ? Promise.resolve(cachedVnGeo) : fetch(VN_PROVINCES_URL).then(r => (r.ok ? r.json() : null)),
-    cachedWorldGeo ? Promise.resolve(cachedWorldGeo) : fetch(WORLD_NATIONS_URL).then(r => (r.ok ? r.json() : null))
+    cachedWorldGeo ? Promise.resolve({ geo: cachedWorldGeo, mode: worldLayerMode }) : fetchFirstAvailableWorldGeo()
   ]);
+
+  unitFeatureIndex.clear();
 
   if (!cachedVnGeo && vnRes.status === 'fulfilled' && vnRes.value) {
     const geo = vnRes.value;
@@ -465,33 +653,56 @@ export async function preloadSubregionMesh() {
     cachedVnGeo = geo;
   }
 
-  if (!cachedWorldGeo && worldRes.status === 'fulfilled' && worldRes.value) {
-    const rawWorld = worldRes.value;
+  if (!cachedWorldGeo && worldRes.status === 'fulfilled' && worldRes.value?.geo) {
+    const rawWorld = worldRes.value.geo;
+    worldLayerMode = worldRes.value.mode;
+    const isAdmin1 = worldLayerMode === 'admin1';
+    const seenIds = new Set();
+
     const filtered = (rawWorld.features || []).filter(feat => {
       const iso = getIso3(feat.properties);
       return iso !== 'ATA' && !DETAILED_ISO_OVERRIDES.has(iso);
     });
+
     filtered.forEach((feat, idx) => {
       const props = feat.properties || {};
       const iso = getIso3(props);
       const { centroid, box } = getFeatureCentroidAndBox(feat);
+      const countryName = String(getProp(props, 'admin', 'sovereignt', 'geonunit', 'name') || iso);
+      const provName = isAdmin1
+        ? getFeatureDisplayName(feat, idx, false)
+        : countryName;
+
+      let rawUid = isAdmin1
+        ? (getProp(props, 'adm1_code', 'iso_3166_2') || `a1_${iso}_${idx}`)
+        : `nation_${iso}`;
+      rawUid = String(rawUid).replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (seenIds.has(rawUid)) rawUid = `${rawUid}_${idx}`;
+      seenIds.add(rawUid);
+
       feat._tier = 'world';
+      feat._isAdmin1 = isAdmin1;
       feat._iso3 = iso;
-      feat._unitId = `nation_${iso}`;
-      feat._displayName = props.NAME || props.ADMIN || `Quốc gia ${idx + 1}`;
-      feat._continent = props.CONTINENT || 'Asia';
+      feat._countryName = countryName;
+      feat._unitId = rawUid;
+      feat._displayName = provName;
+      feat._continent = inferContinent(props, centroid);
       feat._centroid = centroid;
       feat._box = box;
     });
+
     cachedWorldGeo = { type: 'FeatureCollection', features: filtered };
   }
+
+  (cachedVnGeo?.features || []).forEach(f => unitFeatureIndex.set(f._unitId, f));
+  (cachedWorldGeo?.features || []).forEach(f => unitFeatureIndex.set(f._unitId, f));
 
   neighborGraph = buildUnifiedNeighborGraph(
     cachedVnGeo?.features || [],
     cachedWorldGeo?.features || []
   );
 
-  return { vn: cachedVnGeo, world: cachedWorldGeo };
+  return { vn: cachedVnGeo, world: cachedWorldGeo, worldLayerMode };
 }
 
 function findOverride(branch, year, ids) {
@@ -504,7 +715,7 @@ function findOverride(branch, year, ids) {
 export function resolveUnitOwner(feat, branch, year) {
   if (feat._tier === 'vn') {
     const baseId = getHistoricalPolityId(feat._macro, year);
-    const base = POLITY_PALETTE[baseId] || { name: 'Chưa xác lập', short: '', color: '#8F8472', border: '#4A4338' };
+    const base = POLITY_PALETTE[baseId] || { name: 'Chưa xác lập', short: '', color: '#9C9280', border: '#4A4338', tone: 'soft' };
     const ov = findOverride(branch, year, [feat._unitId, feat._macro]);
     if (ov) {
       return {
@@ -512,7 +723,8 @@ export function resolveUnitOwner(feat, branch, year) {
         ownerName: ov.ownerName || base.name,
         shortName: (ov.ownerName || base.short).toUpperCase(),
         color: ov.color || base.color,
-        border: ov.border || '#6E1E14',
+        border: ov.border || '#2B2118',
+        tone: 'bold',
         overriddenAt: ov.year
       };
     }
@@ -522,19 +734,27 @@ export function resolveUnitOwner(feat, branch, year) {
       shortName: base.short || base.name.toUpperCase(),
       color: base.color,
       border: base.border,
+      tone: base.tone || 'bold',
       overriddenAt: null
     };
   }
 
-  const worldBase = resolveWorldHistoricalIdentity(feat._iso3, feat._displayName, feat._continent, year);
-  const ov = findOverride(branch, year, [feat._unitId, feat._iso3]);
+  const worldBase = resolveWorldHistoricalIdentity(
+    feat._iso3,
+    feat._countryName || feat._displayName,
+    feat._continent,
+    year
+  );
+  const ov = findOverride(branch, year, [feat._unitId, `nation_${feat._iso3}`, feat._iso3]);
   if (ov) {
     return {
       ownerId: ov.ownerId || worldBase.id,
       ownerName: ov.ownerName || worldBase.name,
       shortName: (ov.ownerName || worldBase.name).toUpperCase(),
       color: ov.color || worldBase.color,
-      border: ov.border || '#6E1E14',
+      border: ov.border || '#2B2118',
+      tone: 'bold',
+      tier: 'override',
       overriddenAt: ov.year
     };
   }
@@ -544,6 +764,8 @@ export function resolveUnitOwner(feat, branch, year) {
     shortName: worldBase.name.toUpperCase(),
     color: worldBase.color,
     border: worldBase.border,
+    tone: worldBase.tier === 'neighbor' ? 'medium' : 'soft',
+    tier: worldBase.tier,
     overriddenAt: null
   };
 }
@@ -554,7 +776,7 @@ function buildRenameBoxHtml(unitId, currentName, isCustom, year) {
   return `
     <div id="rename-panel-${safeId}" class="unit-rename-panel" style="display:none;">
       <input type="text" id="rename-input-${safeId}" class="unit-rename-input"
-        value="${safeVal}" placeholder="VD: Thăng Long, Phú Xuân, Gia Định..."
+        value="${safeVal}" placeholder="VD: Định An, Thăng Long, Phú Xuân..."
         onkeydown="if(event.key==='Enter'){saveUnitCustomName('${safeId}','fromYear');}">
       <div class="unit-rename-actions">
         <button type="button" class="mini-btn" onclick="saveUnitCustomName('${safeId}','fromYear')">
@@ -566,6 +788,90 @@ function buildRenameBoxHtml(unitId, currentName, isCustom, year) {
         ${isCustom ? `<button type="button" class="mini-btn" onclick="resetUnitCustomName('${safeId}')">↺ Tên gốc</button>` : ''}
       </div>
     </div>
+    <div id="admin-panel-${safeId}" class="unit-rename-panel" style="display:none;">
+      <div id="admin-panel-label-${safeId}" style="font-size:10.5px;font-weight:700;color:#5E1D14;margin-bottom:4px;">Thiết lập điểm hành chính</div>
+      <select id="admin-tier-${safeId}" class="unit-rename-input" style="display:none;" onchange="onUnitAdminTierChange('${safeId}')">
+        <option value="major_citadel">Cấp 3 • Thành trì lớn (Cung điện 2 tầng)</option>
+        <option value="medium_citadel" selected>Cấp 2 • Thành trì vừa (Tòa lầu gác)</option>
+        <option value="fortress">Cấp 1 • Pháo đài / Biên trấn (Thành lỗ châu mai)</option>
+      </select>
+      <input type="text" id="admin-input-${safeId}" class="unit-rename-input" value="${safeVal}" placeholder="Nhập tên Kinh đô / Thành trì / Pháo đài...">
+      <input type="hidden" id="admin-type-${safeId}" value="medium_citadel">
+      <div class="unit-rename-actions">
+        <button type="button" class="mini-btn" onclick="confirmUnitAdminAction('${safeId}')">
+          ✓ Xác nhận từ ${escapeHtml(formatYear(year))}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function buildLazyPopupHtml(feat) {
+  const br = store.get('activeBranch');
+  const year = Number(br?.currentYear ?? 1832);
+  const owner = resolveUnitOwner(feat, br, year);
+  const nameInfo = resolveUnitDisplayName(feat, br, year);
+  const neighbors = neighborGraph?.[feat._unitId] || [];
+  const ovNote = owner.overriddenAt
+    ? `<br><em>Đã đổi biên từ ${escapeHtml(formatYear(owner.overriddenAt))}</em>`
+    : '';
+  const safeUid = escapeHtml(feat._unitId);
+
+  const adminActionBar = `
+    <div style="display:flex;gap:4px;margin-top:5px;padding-top:5px;border-top:1px dashed #D6C49E;flex-wrap:wrap;">
+      <button type="button" class="mini-btn" onclick="openUnitAdminBox('${safeUid}','palace')" title="Dời Kinh đô chính thể về vùng này (đổi biểu tượng Cung điện ngay)">🏛 Dời đô</button>
+      <button type="button" class="mini-btn" onclick="openUnitAdminBox('${safeUid}','citadel')" title="Xây dựng Nội thành / Thành trì mới tại vùng này">🏰 Lập Thành</button>
+      <button type="button" class="mini-btn" onclick="openUnitAdminBox('${safeUid}','port')" title="Mở Thương cảng / Cửa biển mới tại vùng này">⚓ Lập Cảng</button>
+    </div>
+  `;
+
+  if (feat._tier === 'vn') {
+    const macroTitle = MACRO_LABELS[feat._macro] || feat._macro;
+    const customSub = nameInfo.isCustom
+      ? `<div style="font-size:10.5px;color:#6E5D48;margin-top:-2px;margin-bottom:4px;">Địa danh gốc: ${escapeHtml(nameInfo.baseName)}${nameInfo.customYear !== null ? ` • Đặt tên từ ${escapeHtml(formatYear(nameInfo.customYear))}` : ' • Cả nhánh'}</div>`
+      : '';
+    return `
+      <div class="popup-title">${escapeHtml(nameInfo.name)}</div>
+      ${customSub}
+      <div class="popup-meta">
+        Vùng địa – sử: <strong>${escapeHtml(macroTitle)}</strong><br>
+        Chủ quyền (${escapeHtml(formatYear(year))}): <strong>${escapeHtml(owner.ownerName)}</strong>${ovNote}<br>
+        Tiếp giáp đồ thị: ${neighbors.length} đơn vị
+      </div>
+      <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
+        <button type="button" class="mini-btn" onclick="transferSubregionOwner('${safeUid}')">⇄ Đổi biên tỉnh</button>
+        <button type="button" class="mini-btn" onclick="transferSubregionOwner('${escapeHtml(feat._macro)}')">⇄ Cả tiểu vùng</button>
+        <button type="button" class="mini-btn" onclick="toggleUnitRenameBox('${safeUid}')">✎ Đặt tên</button>
+      </div>
+      ${adminActionBar}
+      ${buildRenameBoxHtml(feat._unitId, nameInfo.name, nameInfo.isCustom, year)}
+    `;
+  }
+
+  const headline = nameInfo.isCustom
+    ? nameInfo.name
+    : (feat._isAdmin1 ? `${owner.ownerName} • Vùng hành chính` : owner.ownerName);
+  const nameNote = nameInfo.isCustom
+    ? `<br><em>Đặt tên riêng${nameInfo.customYear !== null ? ` từ ${escapeHtml(formatYear(nameInfo.customYear))}` : ' (cả nhánh)'}</em>`
+    : '';
+  const subRegionMeta = feat._isAdmin1
+    ? `Khu vực hành chính: <strong>${escapeHtml(nameInfo.baseName)}</strong> (${escapeHtml(feat._countryName)})<br>`
+    : `Đơn vị địa lý: <strong>${escapeHtml(nameInfo.baseName)}</strong> (${escapeHtml(feat._iso3)})<br>`;
+
+  return `
+    <div class="popup-title">${escapeHtml(headline)}</div>
+    <div class="popup-meta">
+      ${subRegionMeta}
+      Chính thể (${escapeHtml(formatYear(year))}): <strong>${escapeHtml(owner.ownerName)}</strong><br>
+      Châu lục: ${escapeHtml(feat._continent)} • Tiếp giáp: ${neighbors.length} đơn vị${ovNote}${nameNote}
+    </div>
+    <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
+      <button type="button" class="mini-btn" onclick="transferSubregionOwner('${safeUid}')">⇄ Đổi biên vùng này</button>
+      ${feat._isAdmin1 ? `<button type="button" class="mini-btn" onclick="transferSubregionOwner('${escapeHtml(feat._iso3)}')">⇄ Cả nước (${escapeHtml(feat._iso3)})</button>` : ''}
+      <button type="button" class="mini-btn" onclick="toggleUnitRenameBox('${safeUid}')">✎ Đặt tên</button>
+    </div>
+    ${adminActionBar}
+    ${buildRenameBoxHtml(feat._unitId, nameInfo.isCustom ? nameInfo.name : nameInfo.baseName, nameInfo.isCustom, year)}
   `;
 }
 
@@ -577,6 +883,11 @@ function ensureCanvasRenderer(paneName) {
 }
 
 function ensureLegendControl(map) {
+  const slot = document.getElementById('mesh-legend-slot');
+  if (slot) {
+    legendControl = { _container: slot };
+    return;
+  }
   if (legendControl || !map) return;
   legendControl = L.control({ position: 'bottomright' });
   legendControl._container = L.DomUtil.create('div', 'mesh-legend-box');
@@ -590,9 +901,11 @@ function updateLegend(coreOwnersMap, worldCount, year) {
   const rows = Array.from(coreOwnersMap.values()).map(o =>
     `<div class="mesh-legend-row"><span class="mesh-legend-swatch" style="background:${escapeHtml(o.color)}"></span><span>${escapeHtml(o.ownerName)}</span></div>`
   ).join('');
+
+  const modeTag = worldLayerMode === 'admin1' ? 'tỉnh/vùng toàn cầu' : 'quốc gia';
   const worldRow = cachedWorldGeo
-    ? `<div class="mesh-legend-row"><span class="mesh-legend-swatch" style="background:#C9B796"></span><span>Thế giới (${showWorldLayer ? `${worldCount} thực thể` : 'đang ẩn'})</span></div>`
-    : `<div style="font-size:10px;color:#8F2D24;margin-top:3px;">Chưa có packs/maps/world-nations.geojson</div>`;
+    ? `<div class="mesh-legend-row"><span class="mesh-legend-swatch" style="background:#8FA38B"></span><span>Thế giới (${showWorldLayer ? `${worldCount} ${modeTag}` : 'đang ẩn'})</span></div>`
+    : `<div style="font-size:10px;color:#8F2D24;margin-top:3px;">Chưa có gói bản đồ thế giới trong packs/maps/</div>`;
 
   legendControl._container.innerHTML = `
     <div class="mesh-legend-head">
@@ -602,7 +915,7 @@ function updateLegend(coreOwnersMap, worldCount, year) {
     ${rows}
     ${worldRow}
     <div class="mesh-legend-row"><span class="mesh-legend-river"></span><span>Hệ thống sông ngòi</span></div>
-    <div style="font-size:10px;color:#6E5D48;margin-top:3px;">Bấm từng tỉnh để đổi biên hoặc đặt tên</div>
+    <div style="font-size:10px;color:#6E5D48;margin-top:3px;">Bấm bất kỳ vùng hành chính nào để đổi biên / đặt tên</div>
   `;
 }
 
@@ -626,10 +939,11 @@ export async function renderProvinceMesh({ branch, year, meshGroup, state } = {}
   const renderer = ensureCanvasRenderer(ctx.territoryPane);
   const coreOwnersMap = new Map();
   const vnCentroids = new Map();
+  const worldPolityCentroids = new Map();
   const keyWorldLabels = new Set(['CHN', 'KHM', 'LAO', 'THA', 'MMR', 'JPN', 'IND']);
   const z = ctx.map.getZoom();
 
-  /* 1. Vẽ lớp Thế giới Admin-0 */
+  /* 1. Vẽ lớp Thế giới Admin-1 (ranh giới hành chính mảnh, ẩn tên tỉnh mặc định) */
   if (showWorldLayer && cachedWorldGeo) {
     const worldLayer = L.geoJSON(cachedWorldGeo, {
       pane: ctx.territoryPane,
@@ -637,57 +951,68 @@ export async function renderProvinceMesh({ branch, year, meshGroup, state } = {}
       style: (feat) => {
         const owner = resolveUnitOwner(feat, branch, year);
         const isSelected = feat._unitId === selectedUnitId;
-        const isNeighborRegion = keyWorldLabels.has(feat._iso3);
+        const isNeighbor = owner.tier === 'neighbor';
+        const isOverride = Boolean(owner.overriddenAt);
+
+        /* Gom tâm theo chính thể lớn để đặt 1 nhãn duy nhất cho mỗi cường quốc láng giềng */
+        if (keyWorldLabels.has(feat._iso3) && !isOverride) {
+          if (!worldPolityCentroids.has(feat._iso3)) {
+            worldPolityCentroids.set(feat._iso3, { name: owner.ownerName, sumLat: 0, sumLng: 0, count: 0 });
+          }
+          const acc = worldPolityCentroids.get(feat._iso3);
+          acc.sumLat += feat._centroid[0];
+          acc.sumLng += feat._centroid[1];
+          acc.count += 1;
+        }
+
+        /* Phân cấp Đậm–Nhạt rõ rệt: Vùng đổi biên (đậm) > Láng giềng (vừa) > Châu lục xa (nhạt) */
+        const fillOpacity = isSelected
+          ? 0.66
+          : isOverride
+            ? 0.60
+            : isNeighbor
+              ? 0.38
+              : 0.20;
+
+        const borderWeight = isSelected
+          ? 1.8
+          : isOverride
+            ? 0.9
+            : feat._isAdmin1
+              ? (isNeighbor ? 0.55 : 0.40)
+              : (isNeighbor ? 0.85 : 0.55);
+
+        const borderOpacity = isSelected
+          ? 0.95
+          : isOverride
+            ? 0.72
+            : isNeighbor
+              ? 0.42
+              : 0.30;
+
         return {
-          color: isSelected ? '#2B2118' : owner.border,
-          weight: isSelected ? 1.8 : (isNeighborRegion ? 0.85 : 0.55),
-          opacity: isSelected ? 0.95 : 0.45,
+          color: isSelected ? '#241911' : owner.border,
+          weight: borderWeight,
+          opacity: borderOpacity,
           fillColor: owner.color,
-          fillOpacity: isSelected ? 0.58 : (owner.overriddenAt ? 0.52 : (isNeighborRegion ? 0.36 : 0.24)),
+          fillOpacity,
           lineJoin: 'round'
         };
       },
       onEachFeature: (feat, layer) => {
-        const owner = resolveUnitOwner(feat, branch, year);
-        const nameInfo = resolveUnitDisplayName(feat, branch, year);
-        const headline = nameInfo.isCustom ? nameInfo.name : owner.ownerName;
-        const neighbors = neighborGraph?.[feat._unitId] || [];
-        const ovNote = owner.overriddenAt
-          ? `<br><em>Đã đổi biên từ ${escapeHtml(formatYear(owner.overriddenAt))}</em>`
-          : '';
-        const nameNote = nameInfo.isCustom
-          ? `<br><em>Đặt tên riêng${nameInfo.customYear !== null ? ` từ ${escapeHtml(formatYear(nameInfo.customYear))}` : ' (cả nhánh)'}</em>`
-          : '';
-
-        layer.bindPopup(`
-          <div class="popup-title">${escapeHtml(headline)}</div>
-          <div class="popup-meta">
-            Đơn vị địa lý: <strong>${escapeHtml(nameInfo.baseName)}</strong> (${escapeHtml(feat._iso3)})<br>
-            Châu lục: ${escapeHtml(feat._continent)} • Tiếp giáp: ${neighbors.length} đơn vị${ovNote}${nameNote}
-          </div>
-          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-            <button type="button" class="mini-btn" onclick="transferSubregionOwner('${escapeHtml(feat._unitId)}')">
-              ⇄ Đổi chủ quyền
-            </button>
-            <button type="button" class="mini-btn" onclick="toggleUnitRenameBox('${escapeHtml(feat._unitId)}')">
-              ✎ Đặt tên
-            </button>
-          </div>
-          ${buildRenameBoxHtml(feat._unitId, headline, nameInfo.isCustom, year)}
-        `);
-
-        layer.on('mouseover', () => layer.setStyle({ weight: 1.4, opacity: 0.85, fillOpacity: 0.52 }));
+        layer.bindPopup(() => buildLazyPopupHtml(feat));
+        layer.on('mouseover', () => layer.setStyle({ weight: 1.35, opacity: 0.85, fillOpacity: 0.55 }));
         layer.on('mouseout', () => worldLayer.resetStyle(layer));
         layer.on('click', () => { selectedUnitId = feat._unitId; });
 
-        if ((keyWorldLabels.has(feat._iso3) && z <= 6) || nameInfo.isCustom) {
+        /* Chỉ hiện nhãn riêng trên tỉnh nước ngoài NẾU người dùng tự đặt tên */
+        const nameInfo = resolveUnitDisplayName(feat, branch, year);
+        if (nameInfo.isCustom && z >= 5) {
           L.marker(feat._centroid, {
             interactive: false,
             icon: L.divIcon({
               className: '',
-              html: nameInfo.isCustom
-                ? `<div class="custom-unit-label">${escapeHtml(nameInfo.name)}</div>`
-                : `<div class="polity-map-label world-label">${escapeHtml(owner.ownerName)}</div>`,
+              html: `<div class="custom-unit-label">${escapeHtml(nameInfo.name)}</div>`,
               iconSize: null
             })
           }).addTo(labelGroup);
@@ -695,9 +1020,24 @@ export async function renderProvinceMesh({ branch, year, meshGroup, state } = {}
       }
     });
     worldLayer.addTo(meshGroup);
+
+    /* Hiện nhãn đại chính thể cho các láng giềng lớn (chỉ 1 nhãn/nước, không hiện tên tỉnh con) */
+    if (z <= 6) {
+      worldPolityCentroids.forEach((p) => {
+        if (p.count < 1) return;
+        L.marker([p.sumLat / p.count, p.sumLng / p.count], {
+          interactive: false,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="polity-map-label world-label">${escapeHtml(p.name)}</div>`,
+            iconSize: null
+          })
+        }).addTo(labelGroup);
+      });
+    }
   }
 
-  /* 2. Vẽ lớp đè chi tiết 63 tỉnh Việt Nam */
+  /* 2. Vẽ lớp đè chi tiết 63 tỉnh Việt Nam (trọng tâm đậm sắc nét) */
   if (cachedVnGeo) {
     const vnLayer = L.geoJSON(cachedVnGeo, {
       pane: ctx.territoryPane,
@@ -715,54 +1055,23 @@ export async function renderProvinceMesh({ branch, year, meshGroup, state } = {}
         acc.count += 1;
 
         const isSelected = feat._unitId === selectedUnitId;
+        const baseFill = owner.tone === 'soft' ? 0.44 : 0.62;
         return {
-          color: isSelected ? '#2B2118' : owner.border,
-          weight: isSelected ? 1.8 : 0.6,
-          opacity: isSelected ? 0.95 : 0.45,
+          color: isSelected ? '#241911' : owner.border,
+          weight: isSelected ? 1.9 : 0.68,
+          opacity: isSelected ? 0.95 : 0.52,
           fillColor: owner.color,
-          fillOpacity: isSelected ? 0.68 : 0.52,
+          fillOpacity: isSelected ? 0.74 : baseFill,
           lineJoin: 'round'
         };
       },
       onEachFeature: (feat, layer) => {
-        const owner = resolveUnitOwner(feat, branch, year);
-        const nameInfo = resolveUnitDisplayName(feat, branch, year);
-        const neighbors = neighborGraph?.[feat._unitId] || [];
-        const macroTitle = MACRO_LABELS[feat._macro] || feat._macro;
-        const ovNote = owner.overriddenAt
-          ? `<br><em>Đã đổi biên từ ${escapeHtml(formatYear(owner.overriddenAt))}</em>`
-          : '';
-        const customSub = nameInfo.isCustom
-          ? `<div style="font-size:10.5px;color:#6E5D48;margin-top:-2px;margin-bottom:4px;">Địa danh gốc: ${escapeHtml(nameInfo.baseName)}${nameInfo.customYear !== null ? ` • Đặt tên từ ${escapeHtml(formatYear(nameInfo.customYear))}` : ' • Cả nhánh'}</div>`
-          : '';
-
-        layer.bindPopup(`
-          <div class="popup-title">${escapeHtml(nameInfo.name)}</div>
-          ${customSub}
-          <div class="popup-meta">
-            Vùng địa – sử: <strong>${escapeHtml(macroTitle)}</strong><br>
-            Chủ quyền (${escapeHtml(formatYear(year))}): <strong>${escapeHtml(owner.ownerName)}</strong>${ovNote}<br>
-            Tiếp giáp đồ thị: ${neighbors.length} đơn vị
-          </div>
-          <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
-            <button type="button" class="mini-btn" onclick="transferSubregionOwner('${escapeHtml(feat._unitId)}')">
-              ⇄ Đổi biên tỉnh
-            </button>
-            <button type="button" class="mini-btn" onclick="transferSubregionOwner('${escapeHtml(feat._macro)}')">
-              ⇄ Cả tiểu vùng
-            </button>
-            <button type="button" class="mini-btn" onclick="toggleUnitRenameBox('${escapeHtml(feat._unitId)}')">
-              ✎ Đặt tên
-            </button>
-          </div>
-          ${buildRenameBoxHtml(feat._unitId, nameInfo.name, nameInfo.isCustom, year)}
-        `);
-
-        layer.on('mouseover', () => layer.setStyle({ weight: 1.4, opacity: 0.9, fillOpacity: 0.66 }));
+        layer.bindPopup(() => buildLazyPopupHtml(feat));
+        layer.on('mouseover', () => layer.setStyle({ weight: 1.45, opacity: 0.9, fillOpacity: 0.72 }));
         layer.on('mouseout', () => vnLayer.resetStyle(layer));
         layer.on('click', () => { selectedUnitId = feat._unitId; });
 
-        /* Nếu tỉnh đã được người dùng tự đặt tên lịch sử, hiện nhãn địa danh ngay trên bản đồ */
+        const nameInfo = resolveUnitDisplayName(feat, branch, year);
         if (nameInfo.isCustom && z >= 5) {
           L.marker(feat._centroid, {
             interactive: false,
@@ -863,32 +1172,130 @@ export function toggleWorldMapScope() {
   store.emit('year:changed');
 }
 
-export function transferSubregionOwner(unitOrMacroId) {
+export function transferSubregionOwner(unitOrMacroId, customOptions = null) {
   const br = store.get('activeBranch');
   if (!br || !unitOrMacroId) return;
   if (!Array.isArray(br.territoryOverrides)) br.territoryOverrides = [];
 
-  const polityName = br.polity || br.name || 'Chính thể nhánh';
-  const color = br.eraId === 'van-lang-au-lac' ? '#5C8A61' : '#4A799B';
+  const polityName = customOptions?.ownerName || br.polity || br.name || 'Chính thể nhánh';
+  const ownerId = customOptions?.ownerId || br.eraId || br.id || 'branch-owner';
+
+  /* Tự động chọn màu tương phản với các phe tiếp giáp nếu chưa truyền màu cố định */
+  let chosenColor = customOptions?.color;
+  let chosenBorder = customOptions?.border;
+  if (!chosenColor) {
+    const existingSameOwner = br.territoryOverrides.find(ov => ov.ownerId === ownerId && ov.color);
+    if (existingSameOwner) {
+      chosenColor = existingSameOwner.color;
+      chosenBorder = existingSameOwner.border || '#241911';
+    } else {
+      const picked = pickContrastingFactionColor([unitOrMacroId], br, br.currentYear);
+      chosenColor = picked.color;
+      chosenBorder = picked.border;
+    }
+  }
+
+  const targetYear = Number(customOptions?.year ?? br.currentYear);
 
   br.territoryOverrides.push({
-    year: br.currentYear,
+    year: targetYear,
     regionId: unitOrMacroId,
-    ownerId: br.eraId || br.id || 'branch-owner',
+    ownerId,
     ownerName: polityName,
-    color,
-    border: '#2B2118'
+    color: chosenColor,
+    border: chosenBorder || '#241911'
   });
 
-  store.emit('year:changed');
-  store.emit('branch:save');
-  store.emit('ui:toast', `Đã ghi nhận đổi biên (${unitOrMacroId}) từ ${formatYear(br.currentYear)}.`);
+  if (!customOptions?.silent) {
+    store.emit('year:changed');
+    store.emit('branch:save');
+    store.emit('ui:toast', `Đã ghi nhận đổi biên (${unitOrMacroId}) từ ${formatYear(targetYear)}.`);
+  }
 }
 
 export function getProvinceNeighborGraph() {
   return neighborGraph || {};
 }
 
+export function getAllMeshFeatures() {
+  return {
+    vn: cachedVnGeo?.features || [],
+    world: cachedWorldGeo?.features || [],
+    index: unitFeatureIndex,
+    worldLayerMode
+  };
+}
+export function openUnitAdminBox(unitId, type = 'citadel') {
+  const panel = document.getElementById(`admin-panel-${unitId}`);
+  const renamePanel = document.getElementById(`rename-panel-${unitId}`);
+  if (renamePanel) renamePanel.style.display = 'none';
+  if (!panel) return;
+
+  const feat = unitFeatureIndex.get(unitId);
+  const br = store.get('activeBranch');
+  const baseName = feat ? resolveUnitDisplayName(feat, br, Number(br?.currentYear ?? 1832)).name : '';
+  const typeInp = document.getElementById(`admin-type-${unitId}`);
+  const tierSel = document.getElementById(`admin-tier-${unitId}`);
+  const labelEl = document.getElementById(`admin-panel-label-${unitId}`);
+  const inp = document.getElementById(`admin-input-${unitId}`);
+
+  const isCitadelMenu = type === 'citadel';
+  if (tierSel) tierSel.style.display = isCitadelMenu ? 'block' : 'none';
+
+  if (typeInp) {
+    typeInp.value = isCitadelMenu ? (tierSel?.value || 'medium_citadel') : type;
+  }
+  if (labelEl) {
+    labelEl.textContent = type === 'palace'
+      ? '🏛 Dời Kinh đô chính thể về đây (Cấp 4 — Đa lầu gác):'
+      : (type === 'port' ? '⚓ Mở Thương cảng mới tại đây:' : '🏰 Chọn cấp bậc & đặt tên thành trì:');
+  }
+  if (inp) {
+    if (type === 'palace') inp.value = baseName;
+    else if (type === 'port') inp.value = `Cảng ${baseName}`;
+    else onUnitAdminTierChange(unitId, baseName);
+  }
+
+  panel.style.display = 'block';
+  inp?.focus();
+  inp?.select();
+}
+
+export function onUnitAdminTierChange(unitId, fallbackBaseName = null) {
+  const tierSel = document.getElementById(`admin-tier-${unitId}`);
+  const typeInp = document.getElementById(`admin-type-${unitId}`);
+  const inp = document.getElementById(`admin-input-${unitId}`);
+  if (!tierSel) return;
+
+  const tier = tierSel.value || 'medium_citadel';
+  if (typeInp) typeInp.value = tier;
+
+  const feat = unitFeatureIndex.get(unitId);
+  const br = store.get('activeBranch');
+  const baseName = fallbackBaseName || (feat ? resolveUnitDisplayName(feat, br, Number(br?.currentYear ?? 1832)).name : '');
+  if (inp && baseName) {
+    if (tier === 'fortress') inp.value = `Đồn biên trấn ${baseName}`;
+    else if (tier === 'major_citadel') inp.value = `Đại thành ${baseName}`;
+    else inp.value = `Thành ${baseName}`;
+  }
+}
+
+export function confirmUnitAdminAction(unitId) {
+  const feat = unitFeatureIndex.get(unitId);
+  const br = store.get('activeBranch');
+  if (!feat || !br) return;
+
+  const type = document.getElementById(`admin-type-${unitId}`)?.value || 'medium_citadel';
+  const name = document.getElementById(`admin-input-${unitId}`)?.value.trim() || feat._displayName;
+  const ctx = getTerritoryContext();
+  ctx?.map?.closePopup?.();
+
+  if (type === 'palace') {
+    relocateCapital({ branch: br, unitId, name, coords: feat._centroid, year: br.currentYear });
+  } else {
+    establishStrategicSite({ branch: br, type, unitId, name, coords: feat._centroid, year: br.currentYear });
+  }
+}
 export function initProvinceMesh() {
   injectProvinceMeshStyles();
 
@@ -920,6 +1327,9 @@ export function initProvinceMesh() {
     toggleWorldMapScope,
     toggleUnitRenameBox,
     saveUnitCustomName,
-    resetUnitCustomName
+    resetUnitCustomName,
+    openUnitAdminBox,
+    onUnitAdminTierChange,
+    confirmUnitAdminAction
   });
 }

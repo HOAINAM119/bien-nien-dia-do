@@ -167,13 +167,13 @@ Trả về duy nhất 1 JSON object theo đúng mẫu sau:
   "mapPatches": [
     {
       "kind": "marker",
-      "name": "Tên công trình / vùng ảnh hưởng / tuyến mới",
-      "iconLabel": "⚓",
+      "cartoType": "palace | major_citadel | medium_citadel | fortress | port | battle | disaster | revolt | reform",
+      "name": "Tên công trình / thành trì / pháo đài / mặt trận mới",
       "yearStart": ${year},
       "yearEnd": ${year + 20},
       "coords": [${defaultCoords[0]}, ${defaultCoords[1]}],
       "color": "#2A4D69",
-      "reason": "Vai trò địa-chiến lược của bản vá này"
+      "reason": "Vai trò địa-chiến lược (dùng palace cho kinh đô, major_citadel thành lớn, medium_citadel thành vừa, fortress pháo đài biên trấn)"
     }
   ],
   "article": {

@@ -1,7 +1,7 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MAP: BASE-MAP.JS (CHẶNG 4A)
-   Nền địa hình & biển sạch 100% nhãn hiện đại, gỡ mặc định thời Nguyễn cho
-   các giai đoạn khác, dựng sẵn territoryPane hòa trộn địa hình kiểu HOI4
+   BIÊN NIÊN ĐỊA ĐỒ 1.6 — MAP: BASE-MAP.JS (CHẶNG 6B)
+   Nền địa hình & biển sạch 100% nhãn hiện đại, hòa trộn địa hình kiểu HOI4,
+   thay vòng tròn khoanh đỏ biến cố bằng Bộ Biểu tượng Chiến lược SVG cổ điển
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -13,6 +13,7 @@ import {
   geoRingToLatLngs
 } from '../core/data-loader.js';
 import { smoothPolygonChaikin, smoothPolylineChaikin } from './geometry.js';
+import { createCartoLeafletIcon, inferCartoTypeFromPatch } from './carto-icons.js';
 
 let map = null;
 let currentBaseLayer = null;
@@ -29,7 +30,6 @@ let markerGroup = null;
 let altGroup = null;
 let draftDrawGroup = null;
 
-/* Hai lớp nền địa lý chuẩn quốc tế sạch 100% tên thành phố, đường sá & biên giới hiện đại */
 const baseLayers = {
   relief: L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
@@ -54,7 +54,6 @@ const baseLayers = {
 const getActiveBranch = () => store.get('activeBranch');
 const toast = (msg) => store.emit('ui:toast', msg);
 
-/* Kiểm tra nhánh hiện tại có thuộc khung thời Nguyễn (1802–1945) hay không */
 export function isLegacyNguyenBranch(br, year = null) {
   if (!br) return false;
   const y = Number.isFinite(Number(year)) ? Number(year) : Number(br.currentYear ?? 1832);
@@ -70,14 +69,12 @@ function injectBaseMap4AStyles() {
     #map {
       background: #D8CEBA !important;
     }
-    /* Chuyển filter lên cả pane để không tạo khe hở 1px giữa các ô gạch */
     .leaflet-tile-pane {
       filter: contrast(1.05) saturate(0.88) sepia(0.08);
     }
     .leaflet-tile-container img.leaflet-tile {
       outline: 1px solid transparent;
     }
-    /* Lớp lãnh thổ hòa trộn xuống nền địa hình nổi kiểu HOI4 */
     .leaflet-territoryPane-pane {
       mix-blend-mode: multiply;
     }
@@ -85,7 +82,6 @@ function injectBaseMap4AStyles() {
   document.head.appendChild(style);
 }
 
-/* Chèn tùy chọn bật/tắt nhãn địa danh lịch sử (mặc định TẮT để bản đồ chỉ còn lãnh thổ, địa hình, biển) */
 function injectEraCitiesToggleUI() {
   if (document.getElementById('toggle-era-cities')) return;
   const smartEl = document.getElementById('toggle-smart-labels');
@@ -97,7 +93,7 @@ function injectEraCitiesToggleUI() {
   label.style.cssText = 'display:flex; align-items:center; gap:6px; cursor:pointer;';
   label.innerHTML = `
     <input type="checkbox" id="toggle-era-cities" onchange="toggleEraCities(this.checked)" />
-    <span>Hiện nhãn kinh đô / địa danh cổ</span>
+    <span>Hiện thêm địa danh phụ của giai đoạn</span>
   `;
   hostRow.insertAdjacentElement('afterend', label);
 }
@@ -123,7 +119,6 @@ export function initBaseMap() {
 
   L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
-  /* Phân tầng Pane chuẩn bị sẵn cho Lưới Tiểu vùng hữu cơ (Chặng 4B) */
   map.createPane('oceanGridPane');
   map.getPane('oceanGridPane').style.zIndex = 250;
   map.getPane('oceanGridPane').style.pointerEvents = 'none';
@@ -200,7 +195,6 @@ export function getMapInstance() {
   return map;
 }
 
-/* Đầu nối sẵn cho Chặng 4B (province-mesh.js) cắm thẳng vào đúng Pane hòa trộn */
 export function getTerritoryContext() {
   return {
     map,
@@ -277,7 +271,7 @@ export function toggleBaseRivers(checked) {
   br.showBaseRivers = checked;
   renderBaseMapData();
   store.emit('branch:save');
-  toast(checked ? 'Đã bật lớp thủy văn Sông Hồng & Cửu Long.' : 'Đã ẩn lớp thủy văn nền.');
+  toast(checked ? 'Đã bật lớp thủy văn tự nhiên.' : 'Đã ẩn lớp thủy văn nền.');
 }
 
 export function toggleSmartLabels(checked) {
@@ -295,7 +289,7 @@ export function toggleEraCities(checked) {
   br.showEraCities = Boolean(checked);
   renderSmartMarkersAndEffects();
   store.emit('branch:save');
-  toast(checked ? 'Đã bật nhãn địa danh cổ của giai đoạn.' : 'Đã ẩn toàn bộ nhãn thành phố/địa danh trên bản đồ.');
+  toast(checked ? 'Đã bật nhãn địa danh phụ của giai đoạn.' : 'Đã ẩn địa danh phụ trên bản đồ.');
 }
 
 export async function renderBaseMapData() {
@@ -337,15 +331,14 @@ export async function renderBaseMapData() {
       stageBadge.textContent = stageMeta.label;
     } else {
       const polityTitle = br.polity || br.name || 'Giai đoạn tùy chỉnh';
-      stageBadge.textContent = `Lớp: ${polityTitle} • ${formatYear(year)} (Nền sạch chờ Lưới Tiểu vùng 4B)`;
+      stageBadge.textContent = `Lớp: ${polityTitle} • ${formatYear(year)} (GIS Lai v1.6 • 6 Tác nhân)`;
     }
   }
 
-  /* Phát tín hiệu để Lưới Tiểu vùng (Chặng 4B) tự vẽ đè theo đúng năm & sự kiện */
   const meshHandled = { handled: false };
   store.emit('map:renderProvinceMesh', { branch: br, year, meshGroup, state: meshHandled });
 
-  /* Chỉ vẽ lớp 3 miền thời Nguyễn cũ khi nhánh thực sự ở giai đoạn 1802–1945 và chưa có Province Mesh */
+  /* Lớp dự phòng nếu Province Mesh không bật */
   if (!meshHandled.handled && br.showBaseVietnam !== false && isNguyen && stageMeta && stageGeo) {
     (stageGeo.features || []).forEach(feat => {
       const key = feat.properties?.regionKey;
@@ -398,21 +391,19 @@ export async function renderBaseMapData() {
         <div class="popup-meta">${escapeHtml(regStyle.info)}<br><em>Lớp giai đoạn: ${escapeHtml(stageMeta.label)} • Năm ${formatYear(year)}</em></div>
       `);
     });
-
-    if (year >= 1858 && year <= 1883) {
-      L.circle([16.0544, 108.2022], {
-        pane: 'borderPane',
-        radius: 48000,
-        color: '#8F2D24',
-        weight: 1.5,
-        fillColor: '#8F2D24',
-        fillOpacity: 0.16,
-        dashArray: '5 4'
-      }).addTo(territoryGroup).bindPopup('<div class="popup-title">Điểm nóng quân sự 1858</div><div class="popup-meta">Khu vực giao tranh và phong tỏa tại cửa biển Đà Nẵng.</div>');
-    }
   }
 
-  /* Vẽ thủy văn tự nhiên (Tầng 1); chỉ vẽ tuyến hải vận Đại Nam từ thế kỷ 17 trở đi */
+  /* Mốc chiến sự lịch sử 1858 Đà Nẵng: dùng Hai thanh kiếm giao đấu thay vì vòng tròn đỏ */
+  if (br.showBaseVietnam !== false && isNguyen && year >= 1858 && year <= 1860) {
+    L.marker([16.07, 108.22], {
+      icon: createCartoLeafletIcon('battle', { label: 'Chiến sự Đà Nẵng 1858', size: 34 }),
+      zIndexOffset: 620
+    }).addTo(territoryGroup).bindPopup(
+      '<div class="popup-title">Chiến sự cửa biển Đà Nẵng (1858–1860)</div><div class="popup-meta">Liên quân Pháp – Tây Ban Nha nổ súng tấn công và phong tỏa vịnh Đà Nẵng.</div>'
+    );
+  }
+
+  /* Vẽ thủy văn tự nhiên */
   if (riversGeo && Array.isArray(riversGeo.features)) {
     riversGeo.features.forEach(feat => {
       const props = feat.properties || {};
@@ -479,7 +470,7 @@ function boxesOverlap(a, b, pad = 4) {
   );
 }
 
-/* Hiển thị điểm biến cố và (tùy chọn) địa danh cổ theo đúng giai đoạn — mặc định tắt sạch nhãn thành phố */
+/* Hiển thị biến cố bằng Bộ Biểu tượng SVG (không vẽ vòng tròn đỏ thô) */
 export function renderSmartMarkersAndEffects() {
   const br = getActiveBranch();
   if (!br || !map || !markerGroup || !altGroup) return;
@@ -496,37 +487,44 @@ export function renderSmartMarkersAndEffects() {
   const showCities = br.showEraCities === true;
   const candidates = [];
 
+  /* Chỉ hiển thị biểu tượng biến cố đang có hiệu lực (trong vòng 25 năm quanh mốc năm, hoặc tất cả nếu năm gần) */
   const visibleEffects = (br.altMapEffects || [])
-    .filter(ef => ef.year <= br.currentYear)
+    .filter(ef => ef && Array.isArray(ef.coords) && ef.year <= br.currentYear)
     .sort((a, b) => b.year - a.year);
+
+  /* Tránh đặt đè biểu tượng nếu mapPatches đã vẽ biểu tượng ngay cùng tọa độ của sự kiện đó */
+  const activePatchCoords = (br.mapPatches || [])
+    .filter(p => p && p.kind !== 'route' && br.currentYear >= (p.yearStart ?? -99999) && br.currentYear <= (p.yearEnd ?? 99999))
+    .map(p => (Array.isArray(p.coords) && typeof p.coords[0] === 'number' ? p.coords : null))
+    .filter(Boolean);
 
   visibleEffects.forEach((ef, idx) => {
     const popupHtml = `
-      <div class="popup-title">[${escapeHtml(br.name)} • ${formatYear(ef.year)}]</div>
-      <div class="popup-meta"><strong>${escapeHtml(ef.title)}</strong><br>${escapeHtml(ef.shortTerm)}</div>
+      <div class="popup-title">[${escapeHtml(br.name)} • ${escapeHtml(formatYear(ef.year))}]</div>
+      <div class="popup-meta"><strong>${escapeHtml(ef.title)}</strong><br>${escapeHtml(ef.shortTerm || '')}</div>
     `;
 
-    L.circle(ef.coords, {
-      radius: ef.radius || 62000,
-      color: '#8F2D24',
-      weight: 1.8,
-      fillColor: '#C44536',
-      fillOpacity: 0.18,
-      dashArray: '6 4'
-    }).addTo(altGroup).bindPopup(popupHtml);
+    const hasOverlappingPatch = activePatchCoords.some(
+      pt => Math.hypot(pt[0] - ef.coords[0], pt[1] - ef.coords[1]) < 0.08
+    );
+    if (hasOverlappingPatch) return;
 
-    candidates.push({
-      group: altGroup,
-      coords: ef.coords,
-      label: `★ Biến cố ${formatYear(ef.year)}`,
-      kind: 'alt',
-      priority: idx === 0 ? 1 : 2.2,
-      minZoom: idx === 0 ? 4 : 6,
-      popupHtml
+    const cartoType = inferCartoTypeFromPatch(ef);
+    const showLabel = idx === 0 || zoom >= 6;
+    const shortTitle = ef.title && ef.title.length > 26 ? `${ef.title.slice(0, 25)}…` : ef.title;
+
+    const icon = createCartoLeafletIcon(cartoType, {
+      label: showLabel ? `${shortTitle} (${formatYear(ef.year)})` : '',
+      size: idx === 0 ? 34 : 28
     });
+
+    L.marker(ef.coords, {
+      icon,
+      zIndexOffset: idx === 0 ? 660 : 560
+    }).addTo(altGroup).bindPopup(popupHtml);
   });
 
-  /* Chỉ hiện địa danh cổ khi người dùng chủ động bật "Hiện nhãn kinh đô / địa danh cổ" */
+  /* Địa danh phụ của giai đoạn (chỉ hiện khi người dùng bật ô tùy chọn) */
   if (showCities && br.showBaseVietnam !== false) {
     let citiesToShow = [];
     if (Array.isArray(br.eraCities) && br.eraCities.length > 0) {
@@ -568,9 +566,7 @@ export function renderSmartMarkersAndEffects() {
           [10, -Math.round(estH / 2)],
           [-Math.round(estW / 2), -estH - 10],
           [-estW - 10, -Math.round(estH / 2)],
-          [-Math.round(estW / 2), 10],
-          [8, -estH - 8],
-          [-estW - 8, 8]
+          [-Math.round(estW / 2), 10]
         ];
 
         let found = false;
@@ -593,33 +589,14 @@ export function renderSmartMarkersAndEffects() {
     }
 
     if (showPill) {
-      const cls = item.kind === 'alt' ? 'city-pin alt-marker' : `city-pin ${item.kind}`;
-      const dotHtml = item.kind === 'alt' ? '<span class="pulse-dot"></span>' : '<span class="dot"></span>';
-
+      const cls = `city-pin ${item.kind}`;
       const icon = L.divIcon({
         className: '',
-        html: `<div class="${cls}">${dotHtml}${escapeHtml(item.label)}</div>`,
+        html: `<div class="${cls}"><span class="dot"></span>${escapeHtml(item.label)}</div>`,
         iconSize: null,
         iconAnchor: [-chosenOffset[0], -chosenOffset[1]]
       });
-
       L.marker(item.coords, { icon }).addTo(item.group).bindPopup(item.popupHtml);
-    } else {
-      const dotCls = item.kind === 'alt'
-        ? 'city-dot-only alt'
-        : (item.kind === 'port' ? 'city-dot-only port' : 'city-dot-only');
-
-      const dotIcon = L.divIcon({
-        className: '',
-        html: `<div class="${dotCls}" title="${escapeHtml(item.label)}"></div>`,
-        iconSize: [10, 10],
-        iconAnchor: [5, 5]
-      });
-
-      L.marker(item.coords, { icon: dotIcon })
-        .addTo(item.group)
-        .bindTooltip(escapeHtml(item.label), { direction: 'top', offset: [0, -6] })
-        .bindPopup(item.popupHtml);
     }
   });
 }

@@ -2,11 +2,12 @@
    BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.5.1-b12';;
-const HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v3';
+const CACHE_NAME = 'bien-nien-dia-do-v1.6-b4';
+const HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v4';
 
 const HEAVY_ASSETS = [
   './packs/maps/vn-provinces.geojson',
+  './packs/maps/world-admin1.geojson',
   './packs/maps/world-nations.geojson'
 ];
 const APP_SHELL_ASSETS = [
@@ -18,6 +19,8 @@ const APP_SHELL_ASSETS = [
   './js/core/six-agents.js',
   './js/modules/six-agents-ui.js',
   './css/base.css',
+  './js/map/carto-icons.js',
+  './js/map/strategic-layer.js',
   './css/map.css',
   './packs/methodologies/causal-4layers.json',
 './packs/sources/vn-core-references.json',

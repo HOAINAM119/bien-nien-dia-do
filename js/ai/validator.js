@@ -9,6 +9,10 @@ import { AI_SCHEMA_VERSION, SOURCE_TYPES } from './schema.js';
 const VALID_ILLUSTRATIONS = new Set(['harbor', 'crisis', 'mapScroll']);
 const VALID_PATCH_KINDS = new Set(['zone', 'blockade', 'route', 'marker']);
 const VALID_AGENT_IDS = ['environment', 'economy', 'society', 'culture', 'politics', 'military'];
+const VALID_CARTO_TYPES = new Set([
+  'palace', 'major_citadel', 'medium_citadel', 'fortress',
+  'battle', 'port', 'disaster', 'revolt', 'reform', 'diplomacy'
+]);
 
 const PATCH_DEFAULTS = {
   blockade: { color: '#8F2D24', icon: '⚔' },
@@ -200,6 +204,10 @@ export function validateAndNormalizeAIResult(rawInput, context = {}) {
   rawPatches.forEach(item => {
     if (!item || typeof item !== 'object') return;
     const kind = VALID_PATCH_KINDS.has(item.kind) ? item.kind : 'zone';
+    const rawCarto = String(item.cartoType || '').trim().toLowerCase();
+    const cartoType = rawCarto === 'citadel'
+      ? 'medium_citadel'
+      : (VALID_CARTO_TYPES.has(rawCarto) ? rawCarto : undefined);
     const normCoords = normalizePatchCoords(kind, item.coords, coords);
     if (!normCoords) return;
 

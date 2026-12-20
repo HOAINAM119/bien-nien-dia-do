@@ -3,21 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Biên Niên Địa Đồ — Phòng Thí Nghiệm Sử Học Số (Bản 1.5)</title>
-<meta name="theme-color" content="#9A7738" />
-<link rel="icon" type="image/png" href="./icon.png" />
-<link rel="manifest" href="./manifest.json" />
+  <title>Biên Niên Địa Đồ — Phòng Thí Nghiệm Sử Học Số (Bản 1.6)</title>
+  <meta name="theme-color" content="#9A7738" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="manifest" href="./manifest.json" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<!-- Giao diện mô-đun 1.5a -->
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/map.css" />
   <link rel="stylesheet" href="css/timeline.css" />
   <link rel="stylesheet" href="css/modals.css" />
-  
 </head>
 <body>
 
@@ -28,7 +26,7 @@
       <div class="brand-text">
         <h1>BIÊN NIÊN ĐỊA ĐỒ</h1>
         <div class="brand-sub">
-          <span>Bản Bản 1.5.1 • Lõi Gói, GIS & Desktop</span>
+          <span>Bản 1.6 • GIS Toàn cầu, Hành chính Động & Đa tác nhân</span>
           <span class="save-badge" id="save-status">● Đang đồng bộ...</span>
         </div>
       </div>
@@ -67,9 +65,9 @@
         <button class="btn-outline" id="data-menu-btn" onclick="toggleDataMenu(event)">Kho dữ liệu ▾</button>
         <div class="data-dropdown" id="data-dropdown">
           <div class="dropdown-header">Quản lý Dữ liệu Cục bộ</div>
-          <button class="dropdown-item" onclick="exportBackupJSON()"><strong>Xuất tệp sao lưu toàn bộ (.json)</strong><span>Tải tất cả các nhánh thời gian, vùng đất & sự kiện</span></button>
+          <button class="dropdown-item" onclick="exportBackupJSON()"><strong>Xuất tệp sao lưu toàn bộ (.json)</strong><span>Tải tất cả các nhánh thời gian, hành chính & sự kiện</span></button>
           <button class="dropdown-item" onclick="triggerImportJSON()"><strong>Nhập tệp sao lưu (.json)</strong><span>Khôi phục dự án từ tệp đã lưu trước đó</span></button>
-          <button class="dropdown-item" onclick="exportGeoJSON()"><strong>Xuất lớp tự vẽ chuẩn GIS (.geojson)</strong><span>Xuất dữ liệu địa đồ của nhánh đang mở</span></button>
+          <button class="dropdown-item" onclick="exportGeoJSON()"><strong>Xuất dữ liệu chuẩn GIS (.geojson)</strong><span>Xuất dữ liệu địa đồ của nhánh đang mở</span></button>
           <div class="dropdown-divider"></div>
           <button class="dropdown-item danger" onclick="resetCurrentBranchToDefault()"><strong>Đặt lại nhánh đang mở về mốc gốc</strong><span>Chỉ làm sạch nhánh hiện tại, giữ nguyên nhánh khác</span></button>
           <button class="dropdown-item danger" onclick="resetAllToDefault()"><strong>Khôi phục toàn bộ kho về mặc định</strong><span>Xóa mọi nhánh phụ và quay về 1 nhánh gốc duy nhất</span></button>
@@ -103,12 +101,14 @@
           <button type="button" class="btn-outline atlas-exit-btn" onclick="toggleCleanView(false)">✕ Thoát khung in</button>
         </div>
 
-        <div class="stats-overlay">
+        <!-- NGĂN KÉO HIỆN TRẠNG (MẶC ĐỊNH ĐÓNG GỌN, MỞ BẰNG NÚT TRÊN THANH CÔNG CỤ) -->
+        <div class="stats-overlay" id="stats-overlay-panel">
           <div class="stats-title">
             <span id="stats-panel-title">Hiện trạng Đại Nam</span>
             <div class="stats-title-right">
               <span id="stat-year-badge" class="stat-year-badge">1832</span>
               <button type="button" class="stats-edit-btn" onclick="openStatsModal()" title="Chỉnh mốc chỉ số theo năm & đổi nhãn hiển thị">✎</button>
+              <button type="button" class="stats-edit-btn" onclick="toggleMapDrawer('stats', false)" title="Đóng bảng hiện trạng">✕</button>
             </div>
           </div>
           <div class="stat-row">
@@ -136,21 +136,21 @@
         </div>
 
         <div class="layer-bar">
-  <button class="layer-btn active" data-layer="relief" onclick="setBaseLayer('relief')">Địa hình nổi</button>
-  <button class="layer-btn" data-layer="physical" onclick="setBaseLayer('physical')">Địa đồ Tự nhiên</button>
-  <button class="layer-btn" data-layer="ocean" onclick="setBaseLayer('ocean')">Mặt biển cổ</button>
-</div>
+          <button class="layer-btn active" data-layer="relief" onclick="setBaseLayer('relief')">Địa hình nổi</button>
+          <button class="layer-btn" data-layer="physical" onclick="setBaseLayer('physical')">Địa đồ Tự nhiên</button>
+          <button class="layer-btn" data-layer="ocean" onclick="setBaseLayer('ocean')">Mặt biển cổ</button>
+        </div>
 
-        <div class="draw-toolbar">
-          <button class="draw-tool-btn" id="btn-draw-land" onclick="startDrawing('landmass')" title="Dựng khối đảo hoặc vùng đất mới nổi lên trên mặt biển">⛰ Vùng đất</button>
-          <button class="draw-tool-btn" id="btn-draw-poly" onclick="startDrawing('territory')" title="Vẽ vùng lãnh thổ chính trị / phạm vi kiểm soát">✎ Lãnh thổ</button>
-          <button class="draw-tool-btn" id="btn-draw-route" onclick="startDrawing('route')" title="Vẽ tuyến hành quân, hải vận hoặc sông ngòi tự nhiên">〰 Tuyến/Sông</button>
-          <button class="draw-tool-btn" id="btn-measure-logistics" onclick="toggleLogisticsRuler()" title="Đo cự ly & quy đổi số ngày hành quân, tiếp vận lịch sử">📏 Hậu cần</button>
-          <button class="draw-tool-btn" id="btn-custom-layers" onclick="toggleCustomLayersPanel()" title="Quản lý lớp tự tạo & thủy văn nền">Lớp (<span id="custom-count">0</span>)</button>
+        <!-- HỘP NÚT CHỨC NĂNG BẢN ĐỒ (TÍCH HỢP TOÀN BỘ BẢNG NỔI, GỠ NÚT VẼ SÔNG/LÃNH THỔ) -->
+        <div class="draw-toolbar map-dock-bar" id="map-dock-bar">
+          <button class="draw-tool-btn" id="btn-dock-stats" onclick="toggleMapDrawer('stats')" title="Mở/đóng bảng Hiện trạng & Chỉ số giai đoạn">📊 Hiện trạng</button>
+          <button class="draw-tool-btn" id="btn-dock-agents" onclick="toggleMapDrawer('agents')" title="Mở/đóng bảng Hội đồng 6 Tác nhân">◈ 6 Tác nhân <span class="dock-badge" id="dock-agents-badge" style="display:none;">0</span></button>
+          <button class="draw-tool-btn" id="btn-custom-layers" onclick="toggleMapDrawer('layers')" title="Mở/đóng Lớp địa đồ, Thủy văn & Bảng màu Chính thể">🗺 Lớp & Chính thể (<span id="custom-count">0</span>)</button>
+          <button class="draw-tool-btn" id="btn-measure-logistics" onclick="toggleMapDrawer('ruler')" title="Đo cự ly & quy đổi số ngày hành quân, tiếp vận lịch sử">📏 Hậu cần</button>
         </div>
 
         <div class="logistics-ruler-box" id="logistics-ruler-box">
-          <div class="panel-head"><span>Thước Đo Hậu Cần & Hành Quân</span><button class="panel-close" onclick="toggleLogisticsRuler(false)">✕</button></div>
+          <div class="panel-head"><span>Thước Đo Hậu Cần & Hành Quân</span><button class="panel-close" onclick="toggleMapDrawer('ruler', false)">✕</button></div>
           <div class="ruler-body">
             <div class="ruler-hint">Nhấp chuột trái liên tiếp lên bản đồ để đo cự ly thực địa và lực cản tiếp vận.</div>
             <div class="ruler-kpi-row"><span>Tổng cự ly (<strong id="ruler-points-count">0</strong> điểm):</span><strong class="ruler-km" id="ruler-dist-km">0 km</strong></div>
@@ -168,24 +168,25 @@
         </div>
 
         <div class="custom-layers-panel" id="custom-layers-panel">
-          <div class="panel-head"><span>Lớp Địa Đồ & Thủy Văn</span><button class="panel-close" onclick="toggleCustomLayersPanel(false)">✕</button></div>
-          <div class="panel-toggle-row"><input type="checkbox" id="toggle-base-vn" checked onchange="toggleBaseVietnam(this.checked)" /><label for="toggle-base-vn">Hiện lớp lãnh thổ Đại Nam theo giai đoạn</label></div>
-          <div class="panel-toggle-row"><input type="checkbox" id="toggle-base-rivers" checked onchange="toggleBaseRivers(this.checked)" /><label for="toggle-base-rivers">Hiện hệ thống Sông Hồng & Cửu Long</label></div>
+          <div class="panel-head"><span>Lớp Địa Đồ & Chú Giải Chính Thể</span><button class="panel-close" onclick="toggleMapDrawer('layers', false)">✕</button></div>
+          <div id="mesh-legend-slot" class="mesh-legend-slot"></div>
+          <div class="panel-toggle-row"><input type="checkbox" id="toggle-base-vn" checked onchange="toggleBaseVietnam(this.checked)" /><label for="toggle-base-vn">Hiện lớp lãnh thổ chính thể theo niên đại</label></div>
+          <div class="panel-toggle-row"><input type="checkbox" id="toggle-base-rivers" checked onchange="toggleBaseRivers(this.checked)" /><label for="toggle-base-rivers">Hiện hệ thống sông ngòi tự nhiên</label></div>
           <div class="panel-toggle-row"><input type="checkbox" id="toggle-smart-labels" checked onchange="toggleSmartLabels(this.checked)" /><label for="toggle-smart-labels">Chống đè nhãn & phân cấp theo độ phóng</label></div>
           <div class="custom-layers-list" id="custom-layers-list"></div>
           <div class="panel-foot"><button class="mini-btn" onclick="exportGeoJSON()">Xuất chuẩn GeoJSON</button></div>
         </div>
 
-        <div class="draw-status-bar" id="draw-status-bar">
+        <div class="draw-status-bar" id="draw-status-bar" style="display:none;">
           <div class="draw-status-top">
-            <span id="draw-status-text">Nhấp chuột trái để chấm điểm hoặc giữ chuột kéo tự do.</span>
+            <span id="draw-status-text"></span>
             <div class="draw-input-switch" id="draw-input-switch">
-              <button type="button" class="input-mode-pill active" id="pill-mode-click" onclick="setDrawInputMode('click')" title="Nhấp từng điểm mốc trên bản đồ">· Chấm điểm</button>
-              <button type="button" class="input-mode-pill" id="pill-mode-freehand" onclick="setDrawInputMode('freehand')" title="Nhấn giữ chuột trái và kéo tay liên tục">✎ Vẽ tự do</button>
+              <button type="button" class="input-mode-pill active" id="pill-mode-click" onclick="setDrawInputMode('click')">· Chấm điểm</button>
+              <button type="button" class="input-mode-pill" id="pill-mode-freehand" onclick="setDrawInputMode('freehand')">✎ Vẽ tự do</button>
             </div>
           </div>
           <div class="draw-balance-row" id="draw-balance-row">
-            <button type="button" class="draw-act-btn balance" id="btn-balance-stroke" onclick="balanceCurrentDraft()" title="Giãn đều các điểm mốc và làm tròn góc nhọn">⚖ Cân đối nét</button>
+            <button type="button" class="draw-act-btn balance" id="btn-balance-stroke" onclick="balanceCurrentDraft()">⚖ Cân đối nét</button>
             <label class="smooth-slider-label" for="draw-smooth-level">Độ mượt: <strong id="draw-smooth-val">Mức 3</strong></label>
             <input type="range" id="draw-smooth-level" min="0" max="4" value="3" step="1" oninput="onSmoothSliderChange(parseInt(this.value, 10))" />
           </div>
@@ -204,15 +205,6 @@
           <text x="50" y="21" text-anchor="middle" font-family="Playfair Display, serif" font-size="9" font-weight="700" fill="#2B2118">B</text>
           <circle cx="50" cy="50" r="3.5" fill="#FAF6EC" stroke="#2B2118" stroke-width="1"/>
         </svg>
-
-        <div class="map-legend">
-          <div class="legend-item"><span class="swatch" style="background: rgba(154,119,56,0.28); border-color: #8A682C;"></span> Bắc Kỳ (Lưu vực sông Hồng)</div>
-          <div class="legend-item"><span class="swatch" style="background: rgba(143,45,36,0.24); border-color: #8F2D24;"></span> Kinh Kỳ & Trung Kỳ</div>
-          <div class="legend-item"><span class="swatch" style="background: rgba(78,107,82,0.28); border-color: #4E6B52;"></span> Nam Kỳ (Lưu vực Cửu Long)</div>
-          <div class="legend-item"><span class="swatch" style="background: #E5DFC5; border-color: #7A6343;"></span> Vùng đất / Đảo tự tạo</div>
-          <div class="legend-item"><span class="swatch" style="background: none; border: none; border-bottom: 2.5px solid #4F819C; height: 2px;"></span> Sông Hồng & Cửu Long</div>
-          <div class="legend-item"><span class="swatch" style="background: none; border: none; border-bottom: 2px dashed #2A4D69; height: 2px;"></span> Tuyến hải vận / Đường vẽ</div>
-        </div>
       </div>
 
       <!-- CHẾ ĐỘ 2: BIÊN NIÊN SỬ & NHÂN VẬT -->
@@ -241,18 +233,22 @@
         </div>
       </div>
 
-      <!-- THANH TRƯỢT THỜI GIAN, DẢI PHÂN KỲ & NÚT PHÁT -->
+      <!-- THANH THỜI GIAN: CHẾ ĐỘ GIAI ĐOẠN MÔ PHỎNG & NHỊP THỰC 1 GIÂY = 1 NGÀY -->
       <div class="timeline-bar">
         <div class="year-display">
           <div class="num" id="year-num">1832</div>
+          <div class="date-sub-display" id="date-sub-display" style="font-size:10.5px; color:#6E5D48; font-weight:600; margin-top:-2px;">Ngày 01 Thg 01</div>
           <div class="era" id="year-era">Triều Minh Mạng</div>
           <div class="range-tag" id="timeline-range-badge">Khung: 1802–1865</div>
           <div class="timeline-player-row">
-            <button type="button" class="player-btn" id="btn-play-timeline" onclick="toggleTimelinePlay()" title="Tự động chạy dòng thời gian">▶ Phát</button>
-            <select id="play-speed-select" class="player-speed" onchange="onPlaySpeedChange()" title="Tốc độ chạy năm">
-              <option value="1">1n/s</option>
-              <option value="3" selected>3n/s</option>
-              <option value="5">5n/s</option>
+            <button type="button" class="player-btn" onclick="stepSimulationStage(-1)" title="Lùi về giai đoạn / mốc mô phỏng trước">⏮</button>
+            <button type="button" class="player-btn" id="btn-play-timeline" onclick="toggleTimelinePlay()" title="Chạy dòng thời gian theo nhịp đã chọn">▶ Phát</button>
+            <button type="button" class="player-btn" onclick="stepSimulationStage(1)" title="Tiến tới giai đoạn / mốc mô phỏng kế tiếp">⏭</button>
+            <select id="play-speed-select" class="player-speed" onchange="onPlaySpeedChange()" title="Chế độ trôi thời gian">
+              <option value="day1" selected>1 ngày/s</option>
+              <option value="day7">7 ngày/s</option>
+              <option value="day30">30 ngày/s</option>
+              <option value="stage">Giai đoạn</option>
             </select>
           </div>
         </div>
@@ -306,11 +302,9 @@
     </aside>
   </div>
 
-  <!-- 7 hộp thoại được dựng động từ js/modules/modals-ui.js -->
   <div id="modals-root"></div>
   <div class="toast" id="toast"></div>
 
-  <!-- Leaflet & Điểm khởi chạy ES Module duy nhất (Bản 1.5a) -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>

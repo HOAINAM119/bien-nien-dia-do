@@ -10,6 +10,7 @@ import { mountModals } from './modules/modals-ui.js';
 import { initDesktopInstall, installToDesktop } from './core/pwa-desktop.js';
 import { showBootloader, updateBootloader, finishBootloader } from './core/bootloader.js';
 import { initProvinceMesh, preloadSubregionMesh } from './map/province-mesh.js';
+import { initStrategicLayer } from './map/strategic-layer.js';
 
 import {
   initBaseMap,
@@ -312,19 +313,20 @@ document.addEventListener('keydown', (e) => {
 /* ---------------- KHỞI CHẠY ỨNG DỤNG ---------------- */
 async function startApp() {
   try {
-    showBootloader('1/4 • Khởi tạo cơ sở dữ liệu IndexedDB & Gói cắm rút...');
-    mountModals('modals-root');
+    showBootloader('1/4 • Khởi tạo IndexedDB & Gói giai đoạn lịch sử...');
+ mountModals('modals-root');
 
-    const presets = await loadPresets();
-    store.setState({ presets }, null);
+ const presets = await loadPresets();
+ store.setState({ presets }, null);
 
-    updateBootloader(35, '2/4 • Đang nạp Lưới Tiểu vùng & hệ thống sông ngòi...');
-    await preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err));
+ updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 Toàn cầu & 63 tỉnh VN...');
+ await preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err));
 
-    const mapHandles = initBaseMap();
-    initProvinceMesh();
-    initSixAgentsUI();
-    updateBootloader(70, '3/4 • Dựng đồ thị lân cận & đồng bộ đường biên theo năm...');
+ const mapHandles = initBaseMap();
+ initProvinceMesh();
+ initStrategicLayer();
+ initSixAgentsUI();
+ updateBootloader(70, '3/4 • Dựng đồ thị lân cận & Bộ biểu tượng Chiến lược SVG...');
 
     initSplitMap(mapHandles.map);
     initMapPatches(mapHandles.map);

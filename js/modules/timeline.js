@@ -710,6 +710,117 @@ export function saveStatsLabelsFromModal() {
 /* ============================================================================
    3. THANH THỜI GIAN, KHUNG NĂM & NÚT PHÁT (TIMELINE PLAYER)
    ============================================================================ */
+/* ============================================================================
+3. THANH THỜI GIAN: GIAI ĐOẠN MÔ PHỎNG & NHỊP THỰC (1 GIÂY = 1 NGÀY)
+   ============================================================================ */
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function getDaysInMonth(year, month) {
+  if (month === 2 && ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)) return 29;
+  return DAYS_IN_MONTH[Math.max(0, Math.min(11, month - 1))] || 30;
+}
+
+function ensureBranchDate(br) {
+  if (!br) return { year: 1832, month: 1, day: 1 };
+  if (!br.currentDate || typeof br.currentDate !== 'object') {
+    br.currentDate = { year: br.currentYear, month: 1, day: 1 };
+  }
+  if (Number(br.currentDate.year) !== Number(br.currentYear)) {
+    br.currentDate.year = br.currentYear;
+  }
+  br.currentDate.month = clamp(Number(br.currentDate.month) || 1, 1, 12);
+  br.currentDate.day = clamp(Number(br.currentDate.day) || 1, 1, getDaysInMonth(br.currentDate.year, br.currentDate.month));
+  return br.currentDate;
+}
+
+function updateDateSubUI(br) {
+  const dateEl = document.getElementById('date-sub-display');
+  if (!dateEl || !br) return;
+  const d = ensureBranchDate(br);
+  const dd = String(d.day).padStart(2, '0');
+  const mm = String(d.month).padStart(2, '0');
+  dateEl.textContent = `Ngày ${dd} Thg ${mm}`;
+}
+
+function collectSimulationStops(br) {
+  const { min, max } = br.timelineRange;
+  const stops = new Set([min, max]);
+  getSortedPhases(br).forEach(p => {
+    if (p.startYear >= min && p.startYear <= max) stops.add(p.startYear);
+  });
+  (br.chronicleEvents || []).forEach(ev => {
+    if (ev && ev.year >= min && ev.year <= max) stops.add(ev.year);
+  });
+  return Array.from(stops).sort((a, b) => a - b);
+}
+
+/* Nút ⏮ / ⏭ nhảy thẳng theo các mốc Giai đoạn & Biến cố mô phỏng */
+export function stepSimulationStage(direction = 1) {
+  stopTimelinePlay();
+  const br = getActiveBranch();
+  if (!br) return;
+
+  const stops = collectSimulationStops(br);
+  const cur = br.currentYear;
+  let target = null;
+
+  if (direction > 0) {
+    target = stops.find(y => y > cur) ?? null;
+  } else {
+    for (let i = stops.length - 1; i >= 0; i--) {
+      if (stops[i] < cur) { target = stops[i]; break; }
+    }
+  }
+
+  if (target === null) {
+    toast(direction > 0 ? 'Đã ở mốc giai đoạn cuối cùng của khung thời gian.' : 'Đã ở mốc khởi đầu của khung thời gian.');
+    return;
+  }
+
+  br.currentDate = { year: target, month: 1, day: 1 };
+  setYear(target, false);
+  const phase = getPhaseForYear(br, target);
+  toast(`Mốc ${formatYear(target)}${phase ? ` • ${phase.name}` : ''}`);
+}
+
+function advanceSimulationDays(daysToAdd = 1) {
+  const br = getActiveBranch();
+  if (!br) return;
+  const d = ensureBranchDate(br);
+  const prevYear = d.year;
+
+  let day = d.day + daysToAdd;
+  let month = d.month;
+  let year = d.year;
+
+  while (day > getDaysInMonth(year, month)) {
+    day -= getDaysInMonth(year, month);
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+
+  if (year > br.timelineRange.max) {
+    br.currentDate = { year: br.timelineRange.max, month: 12, day: 31 };
+    setYear(br.timelineRange.max, true);
+    stopTimelinePlay();
+    store.emit('branch:save');
+    toast(`Đã chạy hết khung mô phỏng tới ${formatYear(br.timelineRange.max)}.`);
+    return;
+  }
+
+  br.currentDate = { year, month, day };
+  updateDateSubUI(br);
+
+  /* Chỉ vẽ lại toàn bộ bản đồ khi bước sang năm mới; từng ngày vẫn phát date:changed cho động cơ mô phỏng */
+  if (year !== prevYear) {
+    setYear(year, true, true);
+  }
+  store.emit('date:changed', { ...br.currentDate });
+}
+
 export function toggleTimelinePlay() {
   if (timelinePlayTimer) {
     stopTimelinePlay();
@@ -719,13 +830,11 @@ export function toggleTimelinePlay() {
   const br = getActiveBranch();
   if (!br) return;
   if (br.currentYear >= br.timelineRange.max) {
+    br.currentDate = { year: br.timelineRange.min, month: 1, day: 1 };
     setYear(br.timelineRange.min, true);
   }
 
-  const speedEl = document.getElementById('play-speed-select');
-  const yearsPerSec = Math.max(1, parseInt(speedEl ? speedEl.value : '3', 10) || 3);
-  const intervalMs = Math.round(1000 / yearsPerSec);
-
+  const speedMode = document.getElementById('play-speed-select')?.value || 'day1';
   const btn = document.getElementById('btn-play-timeline');
   if (btn) {
     btn.textContent = '⏸ Dừng';
@@ -733,16 +842,29 @@ export function toggleTimelinePlay() {
   }
   store.setState({ isPlaying: true }, null);
 
+  if (speedMode === 'stage') {
+    timelinePlayTimer = setInterval(() => {
+      const activeBr = getActiveBranch();
+      if (!activeBr) return;
+      const stops = collectSimulationStops(activeBr);
+      const nextStop = stops.find(y => y > activeBr.currentYear);
+      if (nextStop === undefined) {
+        stopTimelinePlay();
+        store.emit('branch:save');
+        toast(`Đã chạy qua toàn bộ các giai đoạn tới ${formatYear(activeBr.timelineRange.max)}.`);
+        return;
+      }
+      activeBr.currentDate = { year: nextStop, month: 1, day: 1 };
+      setYear(nextStop, true);
+    }, 2400);
+    return;
+  }
+
+  /* Chế độ nhịp ngày thực: 1 ngày/s (mặc định), 7 ngày/s hoặc 30 ngày/s */
+  const daysPerTick = speedMode === 'day30' ? 30 : (speedMode === 'day7' ? 7 : 1);
   timelinePlayTimer = setInterval(() => {
-    const activeBr = getActiveBranch();
-    if (!activeBr || activeBr.currentYear >= activeBr.timelineRange.max) {
-      stopTimelinePlay();
-      store.emit('branch:save');
-      if (activeBr) toast(`Đã chạy hết khung thời gian tới năm ${formatYear(activeBr.timelineRange.max)}.`);
-      return;
-    }
-    setYear(activeBr.currentYear + 1, true);
-  }, intervalMs);
+    advanceSimulationDays(daysPerTick);
+  }, 1000);
 }
 
 export function stopTimelinePlay() {
@@ -837,6 +959,8 @@ export function syncTimelineRangeControls() {
 
   const clamped = Math.min(max, Math.max(min, br.currentYear));
   br.currentYear = clamped;
+  ensureBranchDate(br);
+  updateDateSubUI(br);
   if (slider) slider.value = clamped;
 
   const rangeBadge = document.getElementById('timeline-range-badge');
@@ -897,13 +1021,21 @@ export function updateCleanViewBanner() {
   subEl.textContent = `Nhánh: ${br.name} • ${phase ? phase.name : br.timelineRange.label}`;
 }
 
-export function setYear(year, skipSave = false) {
+export function setYear(year, skipSave = false, keepDate = false) {
   const br = getActiveBranch();
   if (!br) return;
   const { min, max } = br.timelineRange;
   const parsed = parseInt(year, 10);
   const clampedYear = Math.min(max, Math.max(min, Number.isNaN(parsed) ? br.currentYear : parsed));
+  const yearChanged = br.currentYear !== clampedYear;
   br.currentYear = clampedYear;
+
+  if (!keepDate && (yearChanged || !br.currentDate)) {
+    br.currentDate = { year: clampedYear, month: 1, day: 1 };
+  } else {
+    ensureBranchDate(br);
+  }
+  updateDateSubUI(br);
 
   const slider = document.getElementById('year-slider');
   if (slider) {
@@ -923,8 +1055,9 @@ export function setYear(year, skipSave = false) {
   renderTimelineEventTicks();
   updateCleanViewBanner();
 
-  /* Phát sự kiện để bản đồ, lớp tự vẽ & biên niên sử tự cập nhật */
   store.setState({ currentYear: clampedYear }, 'year:changed');
 
   if (!skipSave) store.emit('branch:save');
 }
+
+Object.assign(window, { stepSimulationStage });
