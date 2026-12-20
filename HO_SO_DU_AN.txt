@@ -207,3 +207,41 @@ PHIÊN BẢN: Biên Niên Địa Đồ v1.5.1 (HOÀN TẤT TRỌN VẸN 4A • 4
     vào `packs/maps/` và thêm mã ISO3 vào `DETAILED_ISO_OVERRIDES`.
 [ ] Chuyển tiếp lộ trình dài hạn (Sử học Định lượng bỏ thang 0–100 / Đa AI phản biện).
 ================================================================================
+================================================================================
+MỐC PHÁT HÀNH: v1.6.0 — TỰ CHỦ ĐA TÁC NHÂN, GIS ADMIN-1 & HÀNH CHÍNH ĐỘNG
+Ngày chốt: 20/12/2026 | Ngân sách dung lượng: ~15–20 MB (trần < 100 MB)
+================================================================================
+
+1. ĐÃ HOÀN THÀNH TRONG v1.6.0:
+- [6A] Bản đồ GIS Lai 2 tầng độ nét cao:
+  + Nạp lớp tỉnh/bang toàn cầu Admin-1 (packs/maps/world-admin1.geojson, ~14,5 MB,
+    >4.500 đơn vị hành chính ẩn tên mặc định), giữ lớp đè 63 tỉnh Việt Nam.
+  + Thuật toán Spatial Grid Hash dựng neighborGraph < 5 ms + Lazy Popup.
+  + Hệ màu Tương phản Đậm–Nhạt & hàm pickContrastingFactionColor() chống trùng màu phe giáp biên.
+- [6B / 6B.2 / 6B.3] Đồ họa Chiến lược, Hành chính Động & Gọn Giao diện:
+  + Bộ biểu tượng SVG nét mực cổ (js/map/carto-icons.js) bỏ sạch khoanh vùng đỏ thô:
+    Hai thanh kiếm giao đấu (battle), Mỏ neo (port), Thiên tai, Khởi nghĩa, Cải cách, Ngoại giao.
+  + Hệ thống biểu tượng thành trì 4 cấp bậc kích thước & kiến trúc (đồng bộ Hệ thống / Thủ công / AI):
+    Cấp 4 Kinh đô (palace - Hoàng thành đa lầu gác), Cấp 3 Thành trì lớn / Cố đô (major_citadel),
+    Cấp 2 Thành trì vừa / Lầu gác (medium_citadel), Cấp 1 Pháo đài / Biên trấn (fortress).
+  + Hành chính động (js/map/strategic-layer.js): Dời Kinh đô đổi cung điện ngay, lập Thành 3 cấp & Cảng.
+  + Gỡ nút vẽ sông/lãnh thổ khỏi chế độ lịch sử thực; gộp toàn bộ bảng nổi (Hiện trạng, 6 Tác nhân,
+    Lớp & Chính thể, Hậu cần) vào Hộp nút ngăn kéo chống đè bản đồ.
+  + Màn hình Intro khởi động v1.6 (js/core/bootloader.js) kèm tiến trình 4 nhịp thực.
+  + Đồng hồ thời gian mới: Nhảy theo Giai đoạn mô phỏng (⏮/⏭) & nhịp thực 1 giây = 1 ngày (1/7/30 ngày/s).
+- [6C] Kho Chính sử Cục bộ & Kiểm chứng 0đ:
+  + Kho chính sử mặc định 12 thời kỳ + bảng mốc công nghệ (packs/corpus/vn-chronicle-canon.json).
+  + Trình tra cứu mở 0đ Wikipedia VI & Wikisource VI có cache IndexedDB 14 ngày (js/core/wiki-client.js).
+  + Bộ kiểm chứng tự động (js/core/fact-checker.js): bắt lỗi vượt niên đại công nghệ & nhân vật.
+- [6D / 6E] Động cơ Tự Mô phỏng Đa Tác nhân 0đ & Khung Hội Thoại Học thuật:
+  + Phân loại tự động Hỏi đáp Quan sát (inquiry) vs. Biến cố Can thiệp (intervention) (js/core/autonomous-sim.js).
+  + Chạy ngầm 6 Tác nhân qua 4 nhịp, tự đổi biên qua neighborGraph, tự cắm biểu tượng 4 cấp thành.
+  + Trình biên soạn văn xuôi học thuật 1.000–2.000 từ ẩn khung mục rập khuôn (js/core/chronicle-writer.js).
+  + Khung Hội thoại kiểu chat (➤ ▾): Phân tích Tiêu chuẩn (Mặc định 1.6 • 0đ) & Phân tích Chi tiết (Qua AI >2.000 từ).
+
+2. CHUYỂN SANG LỘ TRÌNH v1.6.1:
+- Nâng cấp độ thông minh của bộ phân tích tiêu chuẩn 0đ: tách 3 lớp ngữ vực lịch sử
+  (Tiền nhà nước / Cổ đại, Quân chủ tập quyền, Cận–Hiện đại), bỏ câu lặp đề bài, thêm chuỗi nhân quả
+  theo chuyên đề (luyện kim, thủy lợi, phân tầng xã hội, ngoại thương) & kết nối AI cục bộ (Ollama).
+- Chế độ Bản đồ Tự dựng / Fantasy (js/modes/fantasy/): lõi vẽ địa hình hữu cơ mới (đường bờ biển,
+  sông ngòi, núi rừng, lãnh thổ tự dựng — tách khỏi chế độ lịch sử thực), tái dùng bộ 4 cấp thành & 6 Tác nhân.

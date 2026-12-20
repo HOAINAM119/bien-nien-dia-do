@@ -1,0 +1,309 @@
+{
+  "schemaVersion": "1.6",
+  "title": "Kho Chính sử & Chuẩn Kiểm chứng Niên đại Việt Nam (Mặc định 0đ)",
+  "sources": [
+    "Đại Việt sử ký toàn thư (Ngô Sĩ Liên & sử thần nhà Lê)",
+    "Khâm định Việt sử thông giám cương mục (Quốc sử quán triều Nguyễn)",
+    "Đại Nam thực lục (Quốc sử quán triều Nguyễn)",
+    "Lịch triều hiến chương loại chí (Phan Huy Chú)"
+  ],
+  "techTimeline": [
+    {
+      "id": "bronze_metallurgy",
+      "label": "Luyện kim đồng thau (Đông Sơn)",
+      "minYear": -1000,
+      "keywords": ["đồng thau", "trống đồng", "mũi tên đồng", "lưỡi cày đồng"]
+    },
+    {
+      "id": "iron_tools",
+      "label": "Rèn sắt phổ biến & nông cụ sắt",
+      "minYear": -300,
+      "keywords": ["rèn sắt", "lò rèn", "vũ khí sắt", "cày sắt"]
+    },
+    {
+      "id": "crossbow_mechanism",
+      "label": "Nỏ liên châu / lẫy nỏ đồng",
+      "minYear": -257,
+      "keywords": ["nỏ thần", "nỏ liên châu", "lẫy nỏ"]
+    },
+    {
+      "id": "woodblock_printing",
+      "label": "Kỹ thuật khắc ván in mộc bản",
+      "minYear": 1000,
+      "keywords": ["in mộc bản", "khắc ván", "in sách"]
+    },
+    {
+      "id": "gunpowder_firearms",
+      "label": "Hỏa khí sơ khai, súng thần cơ, hỏa thương",
+      "minYear": 1390,
+      "keywords": ["súng thần cơ", "hỏa khí", "thuốc súng", "hỏa thương", "đại bác", "thần công"]
+    },
+    {
+      "id": "matchlock_flintlock",
+      "label": "Súng hỏa mai, súng điểu thương & đại bác Tây phương",
+      "minYear": 1550,
+      "keywords": ["hỏa mai", "điểu thương", "súng trường", "súng kíp", "đại bác đồng", "pháo tây"]
+    },
+    {
+      "id": "vauban_fortification",
+      "label": "Thành lũy kiểu Vauban (hình sao/bát giác)",
+      "minYear": 1790,
+      "keywords": ["vauban", "thành bát quái", "pháo đài kiểu tây"]
+    },
+    {
+      "id": "steamship",
+      "label": "Tàu chiến / tàu buôn chạy hơi nước",
+      "minYear": 1835,
+      "keywords": ["tàu hơi nước", "máy hơi nước", "hỏa thuyền", "động cơ hơi nước"]
+    },
+    {
+      "id": "telegraph_rail",
+      "label": "Điện báo, đường sắt & công nghiệp cơ khí nặng",
+      "minYear": 1860,
+      "keywords": ["điện báo", "đường sắt", "xe lửa", "tàu hỏa", "nhà máy thép"]
+    },
+    {
+      "id": "modern_aviation",
+      "label": "Máy bay, xe tăng, vô tuyến điện hiện đại",
+      "minYear": 1910,
+      "keywords": ["máy bay", "phi cơ", "xe tăng", "thiết giáp", "ra đa", "radio", "tên lửa", "hạt nhân"]
+    }
+  ],
+  "eras": [
+    {
+      "id": "van_lang",
+      "name": "Văn Lang (Hồng Bàng – Văn hóa Đông Sơn)",
+      "start": -2879,
+      "end": -258,
+      "polity": "Văn Lang",
+      "capital": "Phong Châu",
+      "primarySource": "Đại Việt sử ký toàn thư (Ngoại kỷ, Quyển I) & Khảo cổ học Đông Sơn",
+      "wikiQueries": ["Văn Lang", "Văn hóa Đông Sơn", "Hùng Vương"],
+      "materialConstraints": [
+        "Tổ chức liên minh bộ lạc (15 bộ) dựa trên công xã nông thôn, chưa có bộ máy quan liêu tập quyền và thuế khóa tiền tệ.",
+        "Giao thông chủ yếu theo đường thủy sông Hồng – sông Mã bằng thuyền độc mộc; vũ khí lõi là đồng thau."
+      ],
+      "keyFacts": [
+        "Các vua Hùng đóng đô ở Phong Châu (vùng hợp lưu ba sông Hồng – Đà – Lô), đặt Lạc hầu, Lạc tướng cai quản các bộ.",
+        "Nền kinh tế dựa vào lúa nước đắp bờ giữ nước, luyện kim đồng thau đạt đỉnh cao kỹ nghệ với trống đồng và mũi tên đồng."
+      ],
+      "figures": ["Hùng Vương", "Lạc Hầu", "Lạc Tướng"]
+    },
+    {
+      "id": "au_lac",
+      "name": "Âu Lạc (Thục Phán – An Dương Vương)",
+      "start": -257,
+      "end": -179,
+      "polity": "Âu Lạc",
+      "capital": "Cổ Loa",
+      "primarySource": "Đại Việt sử ký toàn thư (Ngoại kỷ, Quyển I)",
+      "wikiQueries": ["Âu Lạc", "Thành Cổ Loa", "An Dương Vương"],
+      "materialConstraints": [
+        "Hợp nhất Tây Âu và Lạc Việt nhưng bộ máy hành chính vẫn dựa trên tầng lớp Lạc tướng địa phương.",
+        "Áp lực quân sự trực tiếp từ phương Bắc (nhà Tần, Triệu Đà Nam Việt) đòi hỏi huy động nhân lực lớn xây thành Cổ Loa."
+      ],
+      "keyFacts": [
+        "An Dương Vương dời đô xuống đồng bằng, đắp thành Cổ Loa ba vòng xoáy trôn ốc kết hợp sông Hoàng làm hào thủy quân.",
+        "Kỹ thuật chế tác lẫy nỏ đồng và hàng vạn mũi tên đồng ba cạnh tạo ưu thế hỏa lực tầm xa trước bộ binh phương Bắc."
+      ],
+      "figures": ["An Dương Vương", "Thục Phán", "Cao Lỗ", "Triệu Đà"]
+    },
+    {
+      "id": "bac_thuoc",
+      "name": "Thời kỳ Bắc thuộc & Đấu tranh Giành Tự chủ",
+      "start": -178,
+      "end": 938,
+      "polity": "Giao Chỉ / Giao Châu / An Nam",
+      "capital": "Luy Lâu / Đại La",
+      "primarySource": "Đại Việt sử ký toàn thư (Ngoại kỷ, Quyển II–V)",
+      "wikiQueries": ["Thời kỳ Bắc thuộc", "Khởi nghĩa Hai Bà Trưng", "Trận Bạch Đằng (938)"],
+      "materialConstraints": [
+        "Bị đặt dưới chế độ quận huyện và cống nạp nặng nề của các triều đại Hán – Đường; tầng lớp hào trưởng bản địa giữ quyền tự trị làng xã.",
+        "Chiến tranh khởi nghĩa thường thắng nhanh nhờ địa hình sông nước nhưng khó duy trì hậu cần dài hơi trước quân tiếp viện phương Bắc."
+      ],
+      "keyFacts": [
+        "Các cuộc khởi nghĩa Hai Bà Trưng (40), Bà Triệu (248), Lý Bí lập nước Vạn Xuân (544), Mai Thúc Loan, Phùng Hưng và họ Khúc (905) tạo tiền đề tự chủ.",
+        "Năm 938, Ngô Quyền lợi dụng thủy triều và bãi cọc gỗ trên sông Bạch Đằng đánh tan thủy quân Nam Hán, chấm dứt hơn 1.000 năm Bắc thuộc."
+      ],
+      "figures": ["Trưng Trắc", "Trưng Nhị", "Lý Bí", "Triệu Quang Phục", "Khúc Thừa Dụ", "Dương Đình Nghệ", "Ngô Quyền"]
+    },
+    {
+      "id": "ngo_dinh_tien_le",
+      "name": "Ngô – Đinh – Tiền Lê (Xây dựng Nhà nước Độc lập)",
+      "start": 939,
+      "end": 1009,
+      "polity": "Đại Cồ Việt",
+      "capital": "Cổ Loa / Hoa Lư",
+      "primarySource": "Đại Việt sử ký toàn thư (Bản kỷ, Quyển I)",
+      "wikiQueries": ["Nhà Ngô", "Nhà Đinh", "Nhà Tiền Lê", "Đại Cồ Việt"],
+      "materialConstraints": [
+        "Thế lực các sứ quân địa phương mạnh, bộ máy quan liêu văn phòng chưa hoàn thiện, kinh đô Hoa Lư chật hẹp nhưng dễ thủ.",
+        "Kinh tế phục hồi sau loạn 12 sứ quân, phải đồng thời đề phòng nhà Tống ở phía Bắc và Champa ở phía Nam."
+      ],
+      "keyFacts": [
+        "Năm 968, Đinh Bộ Lĩnh dẹp loạn 12 sứ quân, xưng Hoàng đế, đặt quốc hiệu Đại Cồ Việt, định đô Hoa Lư và đúc tiền Thái Bình Hưng Bảo.",
+        "Năm 981, Lê Hoàn đánh bại cuộc xâm lược của nhà Tống trên sông Bạch Đằng và đường bộ Chi Lăng."
+      ],
+      "figures": ["Ngô Quyền", "Đinh Bộ Lĩnh", "Lê Hoàn", "Dương Vân Nga"]
+    },
+    {
+      "id": "nha_ly",
+      "name": "Triều Lý (Khai mở Thăng Long & Đại Việt)",
+      "start": 1010,
+      "end": 1225,
+      "polity": "Đại Việt",
+      "capital": "Thăng Long",
+      "primarySource": "Đại Việt sử ký toàn thư (Bản kỷ, Quyển II–IV)",
+      "wikiQueries": ["Nhà Lý", "Chiếu dời đô", "Chiến tranh Tống–Việt (1075–1077)"],
+      "materialConstraints": [
+        "Quản trị dựa trên sự kết hợp giữa tôn thất, tăng lữ Phật giáo và chính sách ngụ binh ư nông.",
+        "Hệ thống đê điều sông Hồng mới bắt đầu đắp tập trung (đê Cơ Xá 1108), dễ tổn thương trước đại hồng thủy."
+      ],
+      "keyFacts": [
+        "Năm 1010, Lý Thái Tổ ban Chiếu dời đô từ Hoa Lư ra thành Đại La, đổi tên là Thăng Long; năm 1054 Lý Thánh Tông đặt quốc hiệu Đại Việt.",
+        "Năm 1075–1077, Lý Thường Kiệt chủ động đánh phủ đầu Ung Châu rồi lập phòng tuyến sông Như Nguyệt buộc quân Tống phải rút lui.",
+        "Năm 1149, Lý Anh Tông lập trang Vân Đồn làm cửa ngõ ngoại thương biển đầu tiên với thuyền buôn nước ngoài."
+      ],
+      "figures": ["Lý Công Uẩn", "Lý Thường Kiệt", "Lý Thánh Tông", "Lý Nhân Tông", "Tô Hiến Thành"]
+    },
+    {
+      "id": "nha_tran",
+      "name": "Triều Trần (Đông A & Ba lần Kháng chiến Nguyên – Mông)",
+      "start": 1226,
+      "end": 1399,
+      "polity": "Đại Việt",
+      "capital": "Thăng Long",
+      "primarySource": "Đại Việt sử ký toàn thư (Bản kỷ, Quyển V–VIII)",
+      "wikiQueries": ["Nhà Trần", "Chiến tranh Nguyên Mông–Đại Việt", "Trần Hưng Đạo"],
+      "materialConstraints": [
+        "Cơ chế điền trang thái ấp tôn thất tạo sức huy động quân sự cực nhanh thời đầu nhưng gây tập trung ruộng đất và phân hóa cuối triều.",
+        "Cuối thế kỷ XIV chịu sức ép kép từ hạn hán, vỡ đê liên tiếp và các cuộc tiến công sâu vào Thăng Long của Champa (Chế Bồng Nga)."
+      ],
+      "keyFacts": [
+        "Nhà Trần lập cơ quan Hà đê sứ (1248) đắp đê Đỉnh Nhĩ dọc các sông lớn từ đầu nguồn ra biển, mở rộng diện tích nông nghiệp Bắc Bộ.",
+        "Ba lần đánh bại đế quốc Nguyên – Mông (1258, 1285, 1288) bằng chiến lược vườn không nhà trống, đánh cắt hậu cần thủy vận và trận Bạch Đằng 1288.",
+        "Năm 1306, sáp nhập hai châu Ô – Lý (đổi thành Thuận Châu và Hóa Châu) qua cuộc hôn nhân công chúa Huyền Trân."
+      ],
+      "figures": ["Trần Thủ Độ", "Trần Thái Tông", "Trần Quốc Tuấn", "Trần Nhân Tông", "Trần Quang Khải", "Chu Văn An"]
+    },
+    {
+      "id": "nha_ho_minh",
+      "name": "Nhà Hồ & Kháng chiến chống Minh (Lam Sơn)",
+      "start": 1400,
+      "end": 1427,
+      "polity": "Đại Ngu / Khởi nghĩa Lam Sơn",
+      "capital": "Tây Đô / Đông Đô",
+      "primarySource": "Đại Việt sử ký toàn thư (Bản kỷ, Quyển VIII–X)",
+      "wikiQueries": ["Nhà Hồ", "Khởi nghĩa Lam Sơn", "Hồ Quý Ly", "Lê Lợi"],
+      "materialConstraints": [
+        "Cải cách dồn dập của Hồ Quý Ly (tiền giấy Thông Bảo Hội Sao, hạn điền, hạn nô, dời đô Tây Đô) đụng chạm lợi ích tầng lớp quý tộc và gây xáo trộn lòng dân.",
+        "Quân Minh chiếm ưu thế quân số và mạng lưới thành trì nhưng vấp phải hậu cần kéo dài và chiến tranh tiêu hao của nghĩa quân Lam Sơn."
+      ],
+      "keyFacts": [
+        "Hồ Nguyên Trừng chế tạo súng thần cơ và thuyền chiến cổ lâu lớn; thành Tây Đô bằng đá khối được xây dựng thần tốc năm 1397.",
+        "Từ 1418–1427, Lê Lợi và Nguyễn Trãi lãnh đạo khởi nghĩa Lam Sơn, thắng lớn tại Tốt Động – Chúc Động (1426) và Chi Lăng – Xương Giang (1427)."
+      ],
+      "figures": ["Hồ Quý Ly", "Hồ Nguyên Trừng", "Lê Lợi", "Nguyễn Trãi", "Nguyễn Chích"]
+    },
+    {
+      "id": "le_so",
+      "name": "Lê Sơ (Cải cách Hồng Đức & Đỉnh cao Chế độ Tập quyền)",
+      "start": 1428,
+      "end": 1527,
+      "polity": "Đại Việt",
+      "capital": "Đông Kinh (Thăng Long)",
+      "primarySource": "Đại Việt sử ký toàn thư (Bản kỷ, Quyển X–XV) & Lịch triều hiến chương loại chí",
+      "wikiQueries": ["Nhà Lê sơ", "Lê Thánh Tông", "Luật Hồng Đức"],
+      "materialConstraints": [
+        "Mô hình quan liêu Nho giáo tập quyền cao độ đề cao nông nghiệp trọng nông ức thương, hạn chế sự lớn mạnh của tầng lớp thương nhân tự do.",
+        "Đất canh tác châu thổ Bắc Bộ tiến gần ngưỡng bão hòa dân số vào đầu thế kỷ XVI, tạo động lực mở mang về phía Nam."
+      ],
+      "keyFacts": [
+        "Vua Lê Thánh Tông cải tổ hành chính chia cả nước thành 13 đạo thừa tuyên, lập bản đồ Hồng Đức và ban hành Quốc triều hình luật (Luật Hồng Đức).",
+        "Năm 1471, đại quân Đại Việt hạ thành Đồ Bàn, đặt thừa tuyên Quảng Nam, mở rộng biên cương đến đèo Cù Mông."
+      ],
+      "figures": ["Lê Thái Tổ", "Nguyễn Trãi", "Lê Thánh Tông", "Lương Thế Vinh", "Ngô Sĩ Liên"]
+    },
+    {
+      "id": "mac_trinh_nguyen",
+      "name": "Nam Bắc triều & Trịnh – Nguyễn Phân tranh (Đàng Ngoài – Đàng Trong)",
+      "start": 1528,
+      "end": 1770,
+      "polity": "Đàng Ngoài / Đàng Trong",
+      "capital": "Thăng Long / Phú Xuân",
+      "primarySource": "Khâm định Việt sử thông giám cương mục & Đại Nam thực lục (Tiền biên)",
+      "wikiQueries": ["Trịnh–Nguyễn phân tranh", "Đàng Trong", "Đàng Ngoài", "Hội An", "Phố Hiến"],
+      "materialConstraints": [
+        "Đất nước chia cắt dọc sông Gianh suốt hơn 150 năm; cả hai đàng đều phải gánh chi phí quân sự lớn và nhập vũ khí Tây phương qua ngoại thương.",
+        "Đàng Trong có lợi thế đất mới rộng và cảng Hội An sầm uất, nhưng nội bộ cuối thế kỷ XVIII suy yếu vì thuế khóa nặng và quyền thần Trương Phúc Loan."
+      ],
+      "keyFacts": [
+        "Bảy đợt giao tranh lớn (1627–1672) dọc Lũy Thầy bất phân thắng bại, hình thành cục diện hòa hoãn lấy sông Gianh làm giới tuyến.",
+        "Ngoại thương phát đạt với cảng thị Hội An (Đàng Trong) và Phố Hiến (Đàng Ngoài) giao lưu với thương thuyền Nhật Bản, Hoa Nam, Bồ Đào Nha, Hà Lan.",
+        "Các chúa Nguyễn lần lượt mở cõi vào Nam Trung Bộ, đặt phủ Gia Định (1698) và hoàn chỉnh địa bàn Nam Bộ vào năm 1757."
+      ],
+      "figures": ["Mạc Đăng Dung", "Nguyễn Kim", "Trịnh Kiểm", "Nguyễn Hoàng", "Đào Duy Từ", "Nguyễn Hữu Cảnh"]
+    },
+    {
+      "id": "tay_son",
+      "name": "Phong trào & Triều đại Tây Sơn",
+      "start": 1771,
+      "end": 1802,
+      "polity": "Nhà Tây Sơn",
+      "capital": "Quy Nhơn / Phú Xuân / Phượng Hoàng Trung Đô",
+      "primarySource": "Đại Nam chính biên liệt truyện & Khâm định Việt sử thông giám cương mục",
+      "wikiQueries": ["Nhà Tây Sơn", "Nguyễn Huệ", "Trận Rạch Gầm – Xoài Mút", "Trận Ngọc Hồi – Đống Đa"],
+      "materialConstraints": [
+        "Nội bộ ba anh em Tây Sơn chia rẽ địa bàn (Bắc Hà – Phú Xuân – Quy Nhơn) làm phân tán nguồn lực tài chính và hải quân.",
+        "Ngân khố kiệt quệ sau hàng thập kỷ chiến tranh liên miên; mùa gió mùa Đông Bắc – Tây Nam chi phối chặt chẽ các chiến dịch hải quân với Nguyễn Ánh ở Gia Định."
+      ],
+      "keyFacts": [
+        "Nguyễn Huệ đánh tan quân Xiêm tại Rạch Gầm – Xoài Mút (1785), chấm dứt chia cắt Trịnh – Nguyễn (1786) và đại phá 29 vạn quân Thanh dịp Tết Kỷ Dậu (1789).",
+        "Quang Trung ban Chiếu khuyến nông, dùng chữ Nôm trong hành chính – giáo dục, đúc tiền Quang Trung Thông Bảo và phát triển thủy quân chiến thuyền lớn.",
+        "Sau khi Quang Trung mất đột ngột (1792), triều Cảnh Thịnh suy yếu và mất dần ưu thế thủy chiến trước lực lượng Nguyễn Ánh."
+      ],
+      "figures": ["Nguyễn Nhạc", "Nguyễn Huệ", "Quang Trung", "Nguyễn Lữ", "Bùi Thị Xuân", "Trần Quang Diệu", "Nguyễn Ánh"]
+    },
+    {
+      "id": "nguyen_doc_lap",
+      "name": "Triều Nguyễn Độc lập (Gia Long – Minh Mạng – Thiệu Trị – Tự Đức)",
+      "start": 1802,
+      "end": 1857,
+      "polity": "Việt Nam / Đại Nam",
+      "capital": "Phú Xuân (Huế)",
+      "primarySource": "Đại Nam thực lục (Chính biên) & Khâm định Đại Nam hội điển sự lệ",
+      "wikiQueries": ["Nhà Nguyễn", "Minh Mạng", "Cải cách hành chính của Minh Mạng", "Đại Nam thực lục"],
+      "materialConstraints": [
+        "Chiều dài lãnh thổ Bắc – Nam hơn 1.600 km với eo biển hẹp miền Trung khiến việc điều quân và chuyển thóc gạo phụ thuộc lớn vào đường biển theo mùa gió.",
+        "Chính sách kiểm soát chặt ngoại thương và bế quan tỏa cảng hạn chế tiếp cận công nghệ công nghiệp hơi nước, luyện kim hiện đại từ phương Tây.",
+        "Hạn hán, vỡ đê liên miên ở Bắc Kỳ (đặc biệt đê Văn Giang) và hàng trăm cuộc nổi dậy địa phương bào mòn ngân khố."
+      ],
+      "keyFacts": [
+        "Năm 1802, Nguyễn Ánh lên ngôi Gia Long, thống nhất đất nước từ Lạng Sơn đến Cà Mau, định đô Phú Xuân, ban hành Hoàng Việt luật lệ (1815).",
+        "Năm 1831–1832, vua Minh Mạng xóa bỏ Bắc Thành và Gia Định Thành, chia cả nước thành 30 tỉnh và phủ Thừa Thiên, lập Nội các và Cơ mật viện; năm 1838 đổi quốc hiệu Đại Nam.",
+        "Cuối thập niên 1830, triều Minh Mạng từng mua tàu hơi nước phương Tây và thử nghiệm đóng tàu máy (máy hơi nước) tại xưởng đóng tàu kinh đô nhưng gặp giới hạn về luyện kim và kỹ sư."
+      ],
+      "figures": ["Gia Long", "Minh Mạng", "Thiệu Trị", "Tự Đức", "Nguyễn Văn Thành", "Lê Văn Duyệt", "Nguyễn Công Trứ", "Phan Thanh Giản"]
+    },
+    {
+      "id": "nguyen_khang_phap",
+      "name": "Đại Nam Kháng Pháp & Biến động Thuộc địa",
+      "start": 1858,
+      "end": 1945,
+      "polity": "Đại Nam / Liên bang Đông Dương",
+      "capital": "Phú Xuân (Huế) / Hà Nội",
+      "primarySource": "Đại Nam thực lục (Chính biên Đệ tứ kỷ trở về sau)",
+      "wikiQueries": ["Chiến tranh Pháp–Đại Nam", "Hòa ước Nhâm Tuất", "Nguyễn Trường Tộ", "Phong trào Cần Vương"],
+      "materialConstraints": [
+        "Chênh lệch công nghệ quân sự cực lớn giữa tàu chiến bọc thép, pháo rãnh xoắn của Pháp với pháo đài cổ và thủy quân thuyền gỗ Đại Nam.",
+        "Khi Nam Kỳ bị chiếm, trục tiếp vận gạo từ đồng bằng Cửu Long ra Kinh đô Huế bị cắt đứt, bóp nghẹt khả năng kháng chiến dài hạn của triều đình."
+      ],
+      "keyFacts": [
+        "Ngày 1/9/1858, liên quân Pháp – Tây Ban Nha nổ súng tấn công Đà Nẵng, mở đầu cuộc chiến tranh xâm lược Việt Nam; năm 1859 đánh chiếm thành Gia Định.",
+        "Các bản điều trần canh tân của Nguyễn Trường Tộ, Phạm Phú Thứ, Nguyễn Lộ Trạch được dâng lên triều Tự Đức trong thập niên 1860–1870 nhưng không được triển khai đồng bộ.",
+        "Sau Hòa ước Nhâm Tuất (1862), Giáp Tuất (1874) và Patenôtre (1884), phong trào Cần Vương và các cuộc khởi nghĩa chống Pháp lan rộng khắp ba kỳ."
+      ],
+      "figures": ["Tự Đức", "Nguyễn Tri Phương", "Trương Định", "Nguyễn Trường Tộ", "Hoàng Diệu", "Hàm Nghi", "Tôn Thất Thuyết", "Phan Đình Phùng", "Phan Bội Châu"]
+    }
+  ]
+}

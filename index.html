@@ -278,25 +278,37 @@
     </div>
 
     <!-- CỘT PHẢI: KHUNG CHAT CAN THIỆP LỊCH SỬ -->
+    <<!-- CỘT PHẢI: KHUNG HỘI THOẠI MÔ PHỎNG (KIỂU CHAT HỌC THUẬT v1.6) -->
     <aside class="chat-panel" id="chat-panel">
       <div class="chat-header">
         <div>
-          <h3>Bảng Can Thiệp Nhân Quả</h3>
-          <small id="chat-branch-sub">Đang ghi vào: Lịch sử gốc</small>
+          <h3>Hội Thoại Mô Phỏng</h3>
+          <small id="chat-branch-sub">Đang đồng bộ: Lịch sử gốc</small>
         </div>
+        <span class="chat-mode-chip" id="chat-active-mode-chip">Tiêu chuẩn 1.6</span>
       </div>
       <div class="chat-messages" id="chat-messages"></div>
-      <div class="quick-prompts">
-        <span class="quick-label">Gợi ý kịch bản thử nghiệm nhanh:</span>
-        <button class="quick-chip" onclick="fillPrompt('Năm 1838, triều đình mở cảng Đà Nẵng giao thương có kiểm soát và lập xưởng đóng tàu hơi nước.')">• 1838: Mở cảng Đà Nẵng & lập xưởng đóng tàu hơi nước</button>
-        <button class="quick-chip" onclick="fillPrompt('Năm 1840, một người tặng cho nhà Nguyễn 2000 khẩu súng cùng 10 tàu chiến hơi nước.')">• 1840: Tiếp nhận 2000 khẩu súng & 10 tàu hơi nước</button>
-        <button class="quick-chip" onclick="fillPrompt('Năm 1835, hạn hán và vỡ đê lớn tại đồng bằng Bắc Kỳ khiến sản lượng lúa giảm mạnh.')">• 1835: Thiên tai hạn hán, vỡ đê lớn tại đồng bằng Bắc Kỳ</button>
-      </div>
-      <div class="chat-input-box">
-        <textarea id="intervention-input" placeholder="Nhập biến cố muốn thử nghiệm (VD: Năm 1840, mở tuyến thương mại mới tại Hội An...) — Nhấn Ctrl+Enter để chạy nhanh"></textarea>
-        <div class="chat-actions">
-          <button class="btn-primary" onclick="runIntervention()">Chạy Mô Phỏng</button>
-          <button class="btn-bridge" onclick="copyGeminiBridge()" title="Sao chép hiện trạng + biến cố để dán cho Gemini phân tích sâu">Sao chép sang Gemini</button>
+      <div class="chat-input-box chat-composer-v16">
+        <div class="composer-shell">
+          <textarea id="intervention-input" rows="2" placeholder="Hỏi bối cảnh xã hội, kinh tế hiện tại hoặc mô tả biến cố muốn mô phỏng... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+          <div class="composer-split-wrap">
+            <button type="button" class="composer-send-btn" id="btn-sim-send" onclick="runIntervention()" title="Gửi hội thoại mô phỏng">➤</button>
+            <button type="button" class="composer-mode-caret" id="btn-sim-mode-caret" onclick="toggleSimModeMenu(event)" title="Chọn chế độ phân tích (Tiêu chuẩn / Chi tiết qua AI)">▾</button>
+            <div class="composer-mode-menu" id="composer-mode-menu" role="menu">
+              <button type="button" class="cmm-item" data-sim-mode="local" onclick="selectSimMode('local')">
+                <div class="cmm-title"><span>Phân tích Tiêu chuẩn</span><span class="cmm-tag">Mặc định 1.6</span></div>
+                <div class="cmm-desc">Tự mô phỏng đa tác nhân 0đ (1.000–2.000 từ) & hỏi đáp quan sát bối cảnh</div>
+              </button>
+              <button type="button" class="cmm-item" data-sim-mode="api" onclick="selectSimMode('api')">
+                <div class="cmm-title"><span>Phân tích Chi tiết (Qua AI)</span><span class="cmm-tag ai">>2.000 từ</span></div>
+                <div class="cmm-desc">Gọi trực tiếp API AI chuyên sâu cho kịch bản phức tạp & độ chi tiết cao</div>
+              </button>
+              <div class="cmm-divider"></div>
+              <button type="button" class="cmm-util" onclick="closeSimModeMenu(); openAISettingsModal()">⚙ Cấu hình khóa API (Gemini / Claude / OpenAI)</button>
+              <button type="button" class="cmm-util" onclick="closeSimModeMenu(); openMemoryContextModal()">🧠 Sổ phân kỳ & Ký ức nhánh</button>
+              <button type="button" class="cmm-util" onclick="closeSimModeMenu(); openAIJsonImportModal()">📥 Nhập JSON thủ công (Dự phòng)</button>
+            </div>
+          </div>
         </div>
       </div>
     </aside>

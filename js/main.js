@@ -10,6 +10,7 @@ import { mountModals } from './modules/modals-ui.js';
 import { initDesktopInstall, installToDesktop } from './core/pwa-desktop.js';
 import { showBootloader, updateBootloader, finishBootloader } from './core/bootloader.js';
 import { initProvinceMesh, preloadSubregionMesh } from './map/province-mesh.js';
+import { preloadCanonCorpus, verifyScenarioAgainstCanon } from './core/fact-checker.js';
 import { initStrategicLayer } from './map/strategic-layer.js';
 
 import {
@@ -278,7 +279,7 @@ Object.assign(window, {
   fillPrompt, runIntervention, copyGeminiBridge, openEraWizardModal, closeEraWizardModal, switchEraWizardTab,
   selectEraCard, createBranchFromEraWizard,
   openPackManagerModal, closePackManagerModal, triggerPackImport,
-  handlePackFileSelected, handleTogglePack, handleUninstallPack,
+  handlePackFileSelected, handleTogglePack, handleUninstallPack,verifyScenarioAgainstCanon,
   downloadSampleSourcePack
 });
 
@@ -320,8 +321,11 @@ async function startApp() {
  store.setState({ presets }, null);
 
  updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 Toàn cầu & 63 tỉnh VN...');
- await preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err));
-
+ updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 & Kho Chính sử cục bộ...');
+await Promise.all([
+  preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err)),
+  preloadCanonCorpus().catch((err) => console.warn('[Boot] Lỗi nạp Kho Chính sử:', err))
+]);
  const mapHandles = initBaseMap();
  initProvinceMesh();
  initStrategicLayer();

@@ -1,11 +1,14 @@
 /* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — AI: SCHEMA.JS (CHẶNG 4C.2)
-   Hợp đồng JSON thống nhất cho Khung 4 Tầng + Hội đồng 6 Tác nhân Phân hệ
+   BIÊN NIÊN ĐỊA ĐỒ 1.6 — AI: SCHEMA.JS (CHẶNG 6D/6E)
+   Hợp đồng JSON cho chế độ Phân tích Chi tiết (Qua AI >2.000 từ):
+   - Ẩn hoàn toàn khung 6 Tác nhân & 4 Tầng sau văn phong phân tích học thuật liền mạch
+   - Hỗ trợ đồng thời Câu hỏi Quan sát hiện trạng (inquiry) & Biến cố Can thiệp
+   - Giữ đủ trường cấu trúc ngầm để Code tự cập nhật 6 Tác nhân & Bản đồ 4 cấp thành
    ============================================================================ */
 
 import { formatYear } from '../core/utils.js';
 
-export const AI_SCHEMA_VERSION = '1.5.1';
+export const AI_SCHEMA_VERSION = '1.6';
 
 export const SOURCE_TYPES = [
   'Sử liệu gốc',
@@ -15,22 +18,27 @@ export const SOURCE_TYPES = [
   'Đường nền'
 ];
 
-export const AI_SYSTEM_PROMPT = `Bạn là Hội đồng Mô phỏng Nhân quả Sử học Không gian của phòng thí nghiệm "Biên Niên Địa Đồ", vận hành theo Khung Phân Tầng Nhân Quả 4 Tầng kết hợp 6 Tác nhân Phân hệ (Blackboard Architecture).
+export const AI_SYSTEM_PROMPT = `Bạn là nhà sử học và chuyên gia phân tích lịch sử – địa chiến lược của phòng thí nghiệm "Biên Niên Địa Đồ".
 
-NGUYÊN TẮC PHÂN TÍCH BẮT BUỘC:
-1. Tổng hợp đa góc nhìn 6 Tác nhân gắn với 4 Tầng có vòng phản hồi chéo:
-  - environment (Tầng 1 • Môi trường & Thủy văn): địa hình, gió mùa, phù sa, đê điều, sức tải sinh thái.
-  - society     (Tầng 2 • Xã hội & Dân sinh): suất đinh, sưu dịch, lưu dân, phản ứng tầng lớp bên dưới.
-  - culture     (Tầng 2 • Văn hóa & Chính danh): đồng thuận tập quán, tự trị làng xã, tâm thức dài hạn.
-  - economy     (Tầng 3 • Kinh tế & Tài khóa): ngân khố, kho lương, thuế điền thổ, tiền tệ, trần vật lực.
-  - politics    (Tầng 3–4 • Chính trị & Hành chính): kiểm soát trung ương, độ trễ hành chính, cân bằng phe phái.
-  - military    (Tầng 4 • Quân sự & Hậu cần): binh lực, khí tài, cửa ải và chuỗi tiếp vận theo đồ thị tiếp giáp.
-2. Chống trượt lịch sử (Anti-Drift): Mọi dữ kiện trong [SỔ PHÂN KỲ CỨNG — CANON LEDGER], địa danh tùy chỉnh và biên giới đã đổi chủ là sự thật bất biến của nhánh này. TUYỆT ĐỐI KHÔNG tự kéo diễn biến quay về kết cục lịch sử ngoài đời.
-3. Đối chiếu Kho Nguồn cục bộ & Cờ Căng thẳng: Bám sát [HỘI ĐỒNG 6 TÁC NHÂN PHÂN HỆ] và "Điểm neo phản biện" trong [PHIẾU NGUỒN ĐỐI CHIẾU CỤC BỘ], liệt kê mã phiếu đã dùng vào "citedSources". Tránh lối viết lạc quan phi lịch sử.
-4. Truy vết & Trần biên độ (Code giữ quyền chốt cuối):
-  - Biến thiên vĩ mô "deltas" (economy, stability, logistics) nằm trong [-30, +30].
-  - Biến thiên 6 phân hệ trong "agentReports" (delta) nằm trong [-18, +18]; giải trình lực kéo chéo giữa các phân hệ.
-5. Định dạng đầu ra: CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ đúng cấu trúc yêu cầu, không kèm lời chào hay giải thích bên ngoài khối JSON.`;
+NGUYÊN TẮC TƯ DUY NGẦM (CHẠY NGẦM KHI LẬP LUẬN, KHÔNG PHÔ BÀY THÀNH KHUNG MỤC CỨNG):
+1. Mọi phân tích phải tổng hợp chặt chẽ 6 chiều tác động gắn với 4 tầng cấu trúc: điều kiện tự nhiên – thủy văn – địa lý; đời sống xã hội – dân sinh – làng xã; văn hóa – tập quán – chính danh; kinh tế – tài khóa – kho lương; thể chế – độ trễ hành chính; và quân sự – hậu cần tiếp vận.
+2. Văn phong đầu ra trong trường "article.content":
+   - Viết hoàn toàn bằng văn xuôi phân tích chuẩn học thuật, mạch lạc, khách quan, giàu số liệu ước tính hợp lý về dự trữ lương thực, độ trễ hành quân, ngân khố và bối cảnh lịch sử thực địa — giống một bài luận sử học sâu sắc trả lời trực tiếp cho người nghiên cứu.
+   - TUYỆT ĐỐI KHÔNG dùng lối trình bày rập khuôn máy móc như "Tầng 1:", "Tầng 2:", "Lực cản tự nhiên:", "Kiểm định thực tế:", "Ngắn hạn:", "Trung và dài hạn:" trong văn bản "article.content". Hãy biến mọi lực cản tự nhiên, giới hạn công nghệ hay ma sát xã hội thành những đoạn văn phân tích tự nhiên về thực tế lịch sử thời đại đó.
+3. Chống trượt lịch sử (Anti-Drift): Tôn trọng tuyệt đối mọi mốc trong [SỔ PHÂN KỲ CỨNG — CANON LEDGER], tên địa danh tùy chỉnh, kinh đô đã dời và biên giới đã đổi chủ của nhánh. Không kéo ép diễn biến quay về lịch sử ngoài đời.
+4. Phân biệt hai loại yêu cầu của người dùng:
+   - Nếu người dùng ĐẶT CÂU HỎI QUAN SÁT (VD: "Xã hội lúc bấy giờ ra sao?", "Kinh tế hiện tại có ổn không?"): tập trung phân tích trực diện, sâu sắc và chặt chẽ đúng khía cạnh được hỏi (800–1.500 từ) trong "article.content"; đặt toàn bộ "deltas" về 0, "mapPatches" là mảng rỗng [], "canonUpdates" là mảng rỗng [].
+   - Nếu người dùng ĐƯA RA BIẾN CỐ CAN THIỆP / GIẢ ĐỊNH HÀNH ĐỘNG: viết bài phân tích diễn biến nhân quả chi tiết từ khởi phát đến trung và dài hạn với dung lượng **2.000 – 2.800 từ** trong "article.content", đồng thời điền đầy đủ biến thiên số liệu và thay đổi bản đồ (biểu tượng 4 cấp thành: palace, major_citadel, medium_citadel, fortress, port, battle, disaster, revolt, reform).
+5. Trần biên độ (Code giữ quyền kiểm định cuối): "deltas" trong [-30, +30], "agentReports.*.delta" trong [-18, +18].
+6. Định dạng phản hồi: CHỈ trả về DUY NHẤT một JSON object hợp lệ, không thêm lời mở đầu hay giải thích bên ngoài khối JSON.`;
+
+function detectPromptInquiryMode(text = '') {
+  const n = String(text || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const hasAction = /(gia su|neu |hay thu|tien hanh|phat dong|tan cong|danh chiem|xam luoc|phong toa|mo cang|doi do|doi kinh do|lap thanh|xay thanh|cai cach|ban hanh|tang cho|vien tro|vo de|han han|lu lut|khoi nghia|noi day|ky hoa uoc|khai pha|sap nhap|dong tau)/.test(n);
+  const hasQuestion = /(\?|ra sao|the nao|nhu the nao|tinh hinh|hien trang|boi canh|doi song|cho biet|ke ve|mo ta|nhan xet|danh gia|co on khong|vi sao|tai sao|quan sat|luc bay gio)/.test(n);
+  return hasQuestion && !hasAction;
+}
 
 export function buildSimulationPromptPayload({
   branch,
@@ -41,7 +49,7 @@ export function buildSimulationPromptPayload({
   antiDriftPack = null
 } = {}) {
   const cfg = statsConfig || branch?.statsConfig || {
-    panelTitle: 'Hiện trạng Đại Nam',
+    panelTitle: 'Hiện trạng chính thể',
     labels: {
       economy: 'Ngân khố & Vật lực',
       stability: 'Ổn định Nội trị',
@@ -50,9 +58,7 @@ export function buildSimulationPromptPayload({
   };
 
   const stats = branch?.worldStats || { economy: 70, stability: 76, logistics: 54 };
-  const customCount = (branch?.customLandmasses?.length || 0)
-    + (branch?.customTerritories?.length || 0)
-    + (branch?.customRoutes?.length || 0);
+  const isInquiry = detectPromptInquiryMode(promptText);
   const patchCount = (branch?.mapPatches || []).length;
 
   const phaseStart = phase?.start ?? phase?.startYear;
@@ -63,7 +69,7 @@ export function buildSimulationPromptPayload({
 
   let contextSection = '';
   if (antiDriftPack?.fullContextBlock) {
-    contextSection = `${antiDriftPack.fullContextBlock}\n- Lớp địa đồ tự tạo: ${customCount} | Bản vá động đang lưu: ${patchCount}`;
+    contextSection = `${antiDriftPack.fullContextBlock}\n- Điểm biến cố đang hiệu lực trên bản đồ: ${patchCount}`;
   } else {
     const recentEvents = (branch?.chronicleEvents || [])
       .filter(ev => ev.year <= year)
@@ -75,12 +81,7 @@ export function buildSimulationPromptPayload({
 - Nhánh kịch bản: ${branch?.name || 'Lịch sử gốc'}
 - Chính thể: ${branch?.polity || cfg.panelTitle} | Kinh đô: ${branch?.capital || 'Chưa rõ'}
 - Phân kỳ giai đoạn: ${phaseText}
-- Lực cản vật chất giai đoạn: ${phase?.logistics || phase?.institution || 'Chưa ghi nhận đặc thù'}
-- Chỉ số hiện tại (${cfg.panelTitle}):
-  + ${cfg.labels.economy} (economy): ${stats.economy}/100
-  + ${cfg.labels.stability} (stability): ${stats.stability}/100
-  + ${cfg.labels.logistics} (logistics): ${stats.logistics}/100
-- Lớp địa đồ tự tạo: ${customCount} | Bản vá động đang lưu: ${patchCount}
+- Hiện trạng vĩ mô: Kinh tế ${stats.economy}/100, Ổn định ${stats.stability}/100, Hậu cần ${stats.logistics}/100
 - Các mốc sự kiện gần nhất trên nhánh:
 ${recentEvents}`;
   }
@@ -89,96 +90,79 @@ ${recentEvents}`;
     ? branch.eraCities[0].coords
     : [16.0544, 108.2022];
 
+  const modeDirective = isInquiry
+    ? `LOẠI YÊU CẦU: CÂU HỎI QUAN SÁT HIỆN TRẠNG. Hãy viết một bài phân tích học thuật liền mạch (800–1.500 từ) trong "article.content" trả lời trực diện câu hỏi của người dùng dựa trên bối cảnh thực tế năm ${formatYear(year)}; đặt deltas = 0 và mapPatches = [].`
+    : `LOẠI YÊU CẦU: BIẾN CỐ CAN THIỆP CHUYÊN SÂU. Hãy viết bài phân tích sử học liền mạch, giàu lập luận và số liệu logic với độ dài **2.000 – 2.800 từ** trong "article.content" (chia đoạn tự nhiên bằng \\n\\n, KHÔNG dùng tiêu đề rập khuôn kiểu Lực cản/Tầng 1/Ngắn hạn), đồng thời cập nhật deltas, agentReports và mapPatches tương ứng.`;
+
   const userPrompt = `${contextSection}
 
-[BIẾN CỐ CẦN PHÂN TÍCH NHÂN QUẢ — MỐC ${formatYear(year)}]
-"${promptText || '(Phân tích xu hướng tiếp theo tại mốc năm hiện tại theo 4 tầng & 6 tác nhân)'}"
+[NỘI DUNG HỘI THOẠI TỪ NGƯỜI DÙNG — MỐC ${formatYear(year)}]
+"${promptText || '(Phân tích bối cảnh hiện tại của chính thể)'}"
 
-[YÊU CẦU ĐẦU RA JSON CHUẨN HỢP ĐỒNG ${AI_SCHEMA_VERSION} — HỘI ĐỒNG 6 TÁC NHÂN]
-Trả về duy nhất 1 JSON object theo đúng mẫu sau:
+[${modeDirective}]
+
+[YÊU CẦU ĐẦU RA JSON CHUẨN HỢP ĐỒNG ${AI_SCHEMA_VERSION}]
+Trả về duy nhất 1 JSON object theo mẫu sau:
 {
   "schemaVersion": "${AI_SCHEMA_VERSION}",
   "event": {
     "year": ${year},
-    "title": "Tên ngắn gọn của biến cố (${formatYear(year)})",
-    "region": "Tên vùng địa lý trọng tâm (dùng tên địa danh tùy chỉnh nếu có)",
-    "category": "Phản thực",
+    "title": "Tiêu đề học thuật ngắn gọn (${formatYear(year)})",
+    "region": "Địa bàn trọng tâm (ưu tiên tên địa danh tùy chỉnh nếu có)",
+    "category": "${isInquiry ? 'Quan sát' : 'Phản thực'}",
     "coords": [${defaultCoords[0]}, ${defaultCoords[1]}],
-    "illustration": "harbor",
-    "caption": "Chú thích minh họa 1 câu",
-    "summary": "Tóm tắt diễn biến và hệ quả nhân quả khách quan (2-3 câu).",
-    "impact": "Tóm tắt ngắn tác động chỉ số"
+    "illustration": "mapScroll",
+    "caption": "Chú thích ngắn 1 câu",
+    "summary": "Tóm lược 2-3 câu về trọng tâm phân tích.",
+    "impact": "Tóm tắt ngắn chuyển biến chính"
   },
   "analysis": {
-    "reality": "Kiểm định thực tế & lực cản vật chất (Tầng 1 & 2: tự nhiên, hậu cần, tâm thức dân sinh).",
-    "shortTerm": "Hệ quả ngắn hạn (1-3 năm đầu) lên thể chế, ngân khố và mạng lưới.",
-    "longTerm": "Hệ quả trung & dài hạn (5-20 năm) kèm tác động phản hồi ngược."
+    "reality": "Tóm tắt điều kiện thực địa cốt lõi (lưu nội bộ truy vết).",
+    "shortTerm": "Tóm tắt diễn biến khởi phát (lưu nội bộ truy vết).",
+    "longTerm": "Tóm tắt quỹ đạo dài hạn (lưu nội bộ truy vết)."
   },
   "agentReports": {
-    "environment": { "delta": 0, "assessment": "Đánh giá sức tải tự nhiên, thủy văn, đê điều", "crossEffect": "Tác động sang Kinh tế / Hậu cần" },
-    "economy":     { "delta": -4, "assessment": "Đánh giá ngân khố, kho lương, thuế khóa", "crossEffect": "Tác động sang Xã hội / Quân sự" },
-    "society":     { "delta": -2, "assessment": "Đánh giá dân sinh, sưu dịch, lưu dân", "crossEffect": "Tác động sang Chính trị" },
-    "culture":     { "delta": 1, "assessment": "Đánh giá đồng thuận làng xã, chính danh dài hạn", "crossEffect": "Đệm tâm thức cho thể chế" },
-    "politics":    { "delta": 2, "assessment": "Đánh giá kiểm soát trung ương, độ trễ hành chính", "crossEffect": "Điều phối cải cách / biên cương" },
-    "military":    { "delta": 6, "assessment": "Đánh giá binh lực, khí tài, tiếp vận qua đồ thị lân cận", "crossEffect": "Chi phí kéo lên Kinh tế" }
+    "environment": { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" },
+    "economy":     { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" },
+    "society":     { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" },
+    "culture":     { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" },
+    "politics":    { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" },
+    "military":    { "delta": 0, "assessment": "Nhận định ngắn", "crossEffect": "Hệ quả chéo" }
   },
   "layerFeedback": [
-    {
-      "layer": 1,
-      "change": "Biến đổi cụ thể ở Tầng 1 Tự nhiên / Môi trường",
-      "feedback": "Tác động chuyển tiếp sang Tầng 2–3"
-    },
-    {
-      "layer": 2,
-      "change": "Phản ứng của tầng lớp bên dưới & tâm thức xã hội",
-      "feedback": "Tác động lên đồng thuận xã hội / chi phí thực thi"
-    },
-    {
-      "layer": 3,
-      "change": "Biến đổi thể chế, tài khóa, chu kỳ Cliodynamics",
-      "feedback": "Chính sách phản hồi ngược về Tầng 1 hoặc 2"
-    },
-    {
-      "layer": 4,
-      "change": "Dịch chuyển trên mạng lưới thương cảng, vận tải, phe phái",
-      "feedback": "Hệ quả khuếch đại hoặc đứt gãy dài hạn"
-    }
+    { "layer": 1, "change": "...", "feedback": "..." },
+    { "layer": 2, "change": "...", "feedback": "..." },
+    { "layer": 3, "change": "...", "feedback": "..." },
+    { "layer": 4, "change": "...", "feedback": "..." }
   ],
-  "canonUpdates": [
-    {
-      "year": ${year},
-      "layer": 3,
-      "fact": "1 biến đổi cấu trúc bất biến mới hình thành trên nhánh này",
-      "effect": "Hệ quả duy trì dài hạn mà các lượt sau bắt buộc phải nhớ"
-    }
-  ],
-  "citedSources": ["src_vn_monsoon_01"],
+  "canonUpdates": ${isInquiry ? '[]' : `[{ "year": ${year}, "layer": 3, "fact": "Biến đổi cấu trúc mới", "effect": "Hệ quả dài hạn" }]`},
+  "citedSources": [],
   "deltas": {
-    "economy": -4,
-    "stability": 2,
-    "logistics": 10
+    "economy": 0,
+    "stability": 0,
+    "logistics": 0
   },
   "audit": {
-    "reason": "Giải trình ngắn gọn vì sao các chỉ số biến thiên ở mức trên theo Hội đồng 6 Tác nhân & 4 tầng.",
+    "reason": "Giải trình ngắn gọn căn cứ thay đổi chỉ số.",
     "sourceType": "Suy luận AI",
-    "citation": "Đối chiếu phiếu nguồn [src_...] và trạng thái 6 phân hệ hiện tại",
-    "confidence": 0.78
+    "citation": "Đối chiếu sử liệu và bối cảnh nhánh hiện tại",
+    "confidence": 0.82
   },
-  "mapPatches": [
+  "mapPatches": ${isInquiry ? '[]' : `[
     {
       "kind": "marker",
       "cartoType": "palace | major_citadel | medium_citadel | fortress | port | battle | disaster | revolt | reform",
-      "name": "Tên công trình / thành trì / pháo đài / mặt trận mới",
+      "name": "Tên cứ điểm / thành trì / mặt trận",
       "yearStart": ${year},
       "yearEnd": ${year + 20},
       "coords": [${defaultCoords[0]}, ${defaultCoords[1]}],
       "color": "#2A4D69",
-      "reason": "Vai trò địa-chiến lược (dùng palace cho kinh đô, major_citadel thành lớn, medium_citadel thành vừa, fortress pháo đài biên trấn)"
+      "reason": "Vai trò địa chiến lược (palace: kinh đô, major_citadel: thành lớn, medium_citadel: thành vừa, fortress: pháo đài biên trấn)"
     }
-  ],
+  ]`},
   "article": {
-    "title": "Tiêu đề tiểu luận phân tích sâu (tùy chọn)",
-    "content": "Phân tích chi tiết 4 tầng cấu trúc, 6 phân hệ và vòng phản hồi chéo nếu cần lưu hồ sơ dài."
+    "title": "Tiêu đề bài phân tích",
+    "content": "TOÀN BỘ BÀI PHÂN TÍCH VĂN XUÔI HỌC THUẬT LIỀN MẠCH (ngăn đoạn bằng \\n\\n, KHÔNG ghi nhãn Tầng 1/Lực cản/Ngắn hạn, dùng 2.000–2.800 từ cho biến cố hoặc 800–1.500 từ cho câu hỏi quan sát)."
   }
 }`;
 
