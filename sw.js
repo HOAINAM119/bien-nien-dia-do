@@ -2,7 +2,7 @@
    BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.6.0';
+const CACHE_NAME = 'bien-nien-dia-do-v1.6.1-b4';
 const HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v4';
 
 const HEAVY_ASSETS = [
@@ -22,6 +22,8 @@ const APP_SHELL_ASSETS = [
   './js/map/carto-icons.js',
   './js/map/strategic-layer.js',
   './css/map.css',
+  './js/map/motion-engine.js',
+  './js/map/graphics-v3.js',
   './js/core/chronicle-writer.js',
   './js/core/autonomous-sim.js',
   './js/core/wiki-client.js',

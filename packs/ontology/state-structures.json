@@ -1,0 +1,396 @@
+{
+  "schemaVersion": "1.6.1",
+  "title": "Hệ thống 3 Đại giai đoạn & 12 Cấu trúc Nhà nước (Biên Niên Địa Đồ)",
+  "grandEras": [
+    {
+      "id": "pre_state_ancient",
+      "label": "Tiền nhà nước & Cổ đại",
+      "structures": [
+        "cong_xa_nguyen_thuy",
+        "lien_minh_bo_lac",
+        "chiem_huu_no_le",
+        "quan_huyen_le_thuoc"
+      ]
+    },
+    {
+      "id": "monarchy_feudal",
+      "label": "Quân chủ & Phong kiến",
+      "structures": [
+        "phong_kien_cat_cu",
+        "phong_kien_tap_quyen_than_vuong",
+        "phong_kien_tap_quyen_quan_lieu",
+        "quan_chu_luong_tinh",
+        "quan_chu_chuyen_che"
+      ]
+    },
+    {
+      "id": "transition_modern",
+      "label": "Chuyển tiếp, Cận & Hiện đại",
+      "structures": [
+        "quan_chu_nghi_vien",
+        "thuoc_dia_nua_phong_kien",
+        "nha_nuoc_hien_dai"
+      ]
+    }
+  ],
+  "structures": [
+    {
+      "id": "cong_xa_nguyen_thuy",
+      "name": "Công xã nguyên thủy (Thị tộc – Bộ lạc sơ khai)",
+      "grandEra": "pre_state_ancient",
+      "adminLagFactor": 1.35,
+      "summary": "Tổ chức xã hội dựa trên huyết thống thị tộc và sở hữu chung nguồn lợi tự nhiên, chưa xuất hiện nhà nước chuyên nghiệp hay bộ máy cưỡng chế tách khỏi cộng đồng.",
+      "vocab": {
+        "ruler": "thủ lĩnh thị tộc / hội đồng già làng",
+        "admin": "cơ chế tự quản thị tộc và tập tục truyền miệng",
+        "revenue": "thặng dư chung của công xã và vật phẩm trao đổi tự nhiên",
+        "labor": "hợp lực theo nhóm săn bắt, hái lượm và canh tác sơ khai",
+        "force": "thanh niên vũ trang tự vệ của thị tộc",
+        "transport": "di chuyển bộ hành theo thung lũng và thuyền độc mộc dọc sông suối",
+        "record": "truyền khẩu và dấu hiệu nghi lễ",
+        "elite": "tầng lớp già làng và người giữ kỹ năng chế tác cốt lõi",
+        "baseCommunity": "thị tộc và xóm cư trú ven sông",
+        "center": "tụ điểm cư trú lớn của bộ lạc"
+      },
+      "forbiddenConcepts": [
+        "triều đình",
+        "ngân khố",
+        "thuế điền thổ",
+        "thuế tiền tệ",
+        "nha lại",
+        "sổ đinh",
+        "địa bạ",
+        "chính sách cai trị",
+        "chiếu chỉ",
+        "phủ huyện",
+        "khoa cử",
+        "quan liêu",
+        "quân đội thường trực",
+        "kinh tế thị trường"
+      ],
+      "mobilizationType": "Tự nguyện theo uy tín huyết thống và nhu cầu sinh tồn chung của cộng đồng.",
+      "failureMode": "Thiếu hụt nguồn thức ăn cục bộ hoặc tranh chấp bãi săn, mỏ đá/quặng khiến thị tộc phân tán hoặc va chạm với nhóm láng giềng.",
+      "transitions": ["lien_minh_bo_lac", "chiem_huu_no_le"]
+    },
+    {
+      "id": "lien_minh_bo_lac",
+      "name": "Liên minh bộ lạc / Nhà nước sơ khai",
+      "grandEra": "pre_state_ancient",
+      "adminLagFactor": 1.25,
+      "summary": "Cấu trúc liên kết nhiều bộ lạc nông nghiệp dưới quyền một thủ lĩnh chung nhưng quyền lực thực tế vẫn phân tán trong các hào trưởng bản địa và công xã nông thôn.",
+      "vocab": {
+        "ruler": "thủ lĩnh tối cao / vua Hùng – An Dương Vương",
+        "admin": "mạng lưới Lạc hầu, Lạc tướng và các chiềng chạ tự trị",
+        "revenue": "cống vật sản vật và thóc gạo dự trữ cộng đồng",
+        "labor": "huy động sức công xã theo mùa vụ để đắp bờ, xây lũy hoặc đúc khí cụ",
+        "force": "dân binh bộ lạc tập hợp khi có biến và đội vệ binh quanh thủ lĩnh",
+        "transport": "thuyền độc mộc, mảng bè dọc hợp lưu sông lớn và đường mòn ven đồi",
+        "record": "lễ nghi cộng đồng, biểu tượng quyền uy trên trống đồng và truyền khẩu",
+        "elite": "quý tộc bộ lạc, Lạc tướng và nhóm thợ luyện kim chuyên nghiệp",
+        "baseCommunity": "công xã nông thôn (chiềng, chạ, làng lúa nước)",
+        "center": "trung tâm hợp lưu của liên minh bộ lạc"
+      },
+      "forbiddenConcepts": [
+        "ngân khố",
+        "thuế tiền tệ",
+        "thuế điền thổ",
+        "nha lại",
+        "sổ đinh",
+        "địa bạ",
+        "khoa cử",
+        "hành chính quan liêu",
+        "chiếu chỉ",
+        "ban hành chính sách",
+        "bộ máy hành chính cấp tỉnh",
+        "lạm phát"
+      ],
+      "mobilizationType": "Dựa vào lễ tục, liên minh hôn nhân và nghĩa vụ cống nạp của các bộ lạc thành viên.",
+      "failureMode": "Khó giữ liên kết bền khi áp lực quân sự bên ngoài vượt quá khả năng huy động tự nguyện của các Lạc tướng.",
+      "transitions": ["chiem_huu_no_le", "quan_huyen_le_thuoc", "phong_kien_cat_cu"]
+    },
+    {
+      "id": "chiem_huu_no_le",
+      "name": "Chiếm hữu nô lệ / Kinh tế điền trang – thành bang cổ",
+      "grandEra": "pre_state_ancient",
+      "adminLagFactor": 1.15,
+      "summary": "Sức sản xuất và công trình lớn phụ thuộc đáng kể vào lao động cưỡng bức không tự do (nô lệ chiến tranh, nô lệ nợ) dưới quyền kiểm soát của tầng lớp chủ nô hoặc quý tộc thành bang.",
+      "vocab": {
+        "ruler": "quý tộc chấp chính / quân chủ thành bang",
+        "admin": "hội đồng quý tộc và quan giám sát điền trang – hầm mỏ",
+        "revenue": "sản phẩm lao động cưỡng bức, chiến lợi phẩm và mậu dịch đường biển",
+        "labor": "nô lệ điền trang, phu mỏ và lao dịch công trình quy mô lớn",
+        "force": "cận vệ quý tộc, quân công dân hoặc lính đánh thuê",
+        "transport": "đường trạm cổ, thuyền chèo ven bờ và xe kéo",
+        "record": "văn tự khắc đá, bảng đất sét hoặc sổ kiểm kê kho thóc",
+        "elite": "chủ nô, quý tộc thành bang và thương nhân đường dài",
+        "baseCommunity": "điền trang chủ nô và khu dân tự do quanh thành",
+        "center": "thành bang hoặc trung tâm vương triều cổ"
+      },
+      "forbiddenConcepts": [
+        "khoa cử",
+        "ngân hàng trung ương",
+        "công nghiệp nặng",
+        "đường sắt",
+        "hiến pháp hiện đại",
+        "dư luận báo chí"
+      ],
+      "mobilizationType": "Cưỡng bức lao động trực tiếp kết hợp nghĩa vụ quân sự của tầng lớp công dân tự do.",
+      "failureMode": "Nguồn cung nô lệ sụt giảm khi ngừng mở rộng lãnh thổ, kéo theo khủng hoảng năng suất và khởi nghĩa nô lệ.",
+      "transitions": ["phong_kien_cat_cu", "quan_huyen_le_thuoc", "phong_kien_tap_quyen_than_vuong"]
+    },
+    {
+      "id": "quan_huyen_le_thuoc",
+      "name": "Quận huyện lệ thuộc (Chế độ Đô hộ / Bảo hộ cổ – trung đại)",
+      "grandEra": "pre_state_ancient",
+      "adminLagFactor": 1.2,
+      "summary": "Quyền lực cao nhất nằm trong tay bộ máy cai trị ngoại bang đặt tại trị sở quận huyện, nhưng lớp làng xã và hào trưởng bản địa vẫn giữ vai trò trung gian và tự trị tương đối.",
+      "vocab": {
+        "ruler": "thứ sử / thái thú / tiết độ sứ ngoại triều",
+        "admin": "bộ máy quận huyện đô hộ song song với tầng lớp hào trưởng bản địa",
+        "revenue": "sản vật cống nạp, thuế đinh – hộ khẩu và đặc sản nhiệt đới",
+        "labor": "phu dịch vận chuyển cống phẩm, đắp thành lũy và khai thác lâm sản",
+        "force": "quân đồn trú đế chế phối hợp hương binh bản địa",
+        "transport": "trục dịch trạm nối về phương Bắc và mạng lưới sông châu thổ",
+        "record": "sổ hộ tịch, công văn quan phủ bằng văn tự đế chế",
+        "elite": "quan lại ngoại triều và tầng lớp hào trưởng – thổ hào bản xứ",
+        "baseCommunity": "làng xã bản địa giữ tập tục cũ bên dưới quyền kiểm soát quận huyện",
+        "center": "trị sở đô hộ phủ"
+      },
+      "forbiddenConcepts": [
+        "chính phủ quốc gia độc lập",
+        "hiến pháp",
+        "đường sắt",
+        "điện báo",
+        "nghị viện"
+      ],
+      "mobilizationType": "Áp đặt qua quyền lực quân sự đồn trú nhưng buộc phải mặc cả với hào trưởng để thu nạp thực tế.",
+      "failureMode": "Khi trung tâm đế chế phương Bắc suy yếu hoặc thuế cống quá nặng, hào trưởng bản địa nhanh chóng chuyển sang ly khai và khởi nghĩa.",
+      "transitions": ["phong_kien_cat_cu", "phong_kien_tap_quyen_than_vuong"]
+    },
+    {
+      "id": "phong_kien_cat_cu",
+      "name": "Phong kiến cát cứ / Phân quyền lãnh địa",
+      "grandEra": "monarchy_feudal",
+      "adminLagFactor": 1.3,
+      "summary": "Quyền lực quân sự và thu thuế phân mảnh vào tay các sứ quân, lãnh chúa hoặc dòng họ địa phương; trung tâm chỉ mang tính danh nghĩa hoặc liên minh lỏng lẻo.",
+      "vocab": {
+        "ruler": "sứ quân / lãnh chúa địa phương",
+        "admin": "gia thần, thân binh và mạng lưới đồn lũy theo lãnh địa",
+        "revenue": "tô ruộng đất, thuế trạm bến và cống nạp cục bộ",
+        "labor": "tá điền và gia nô trực thuộc lãnh địa chúa đất",
+        "force": "quân tư binh gắn chặt với lòng trung thành cá nhân",
+        "transport": "bến đò, đường mòn kiểm soát từng đoạn bởi trạm gác lãnh địa",
+        "record": "gia phả, sắc phong địa phương và sổ thóc lãnh trang",
+        "elite": "võ tướng, hào tộc cát cứ và chủ điền trang lớn",
+        "baseCommunity": "làng xã phụ thuộc vào sự bảo hộ an ninh của sứ quân tại chỗ",
+        "center": "đại bản doanh hoặc thành lũy của phe chiếm ưu thế"
+      },
+      "forbiddenConcepts": [
+        "quốc hội",
+        "ngân sách quốc gia thống nhất",
+        "công nghiệp nặng",
+        "điện báo",
+        "đường sắt"
+      ],
+      "mobilizationType": "Dựa trên lợi ích bảo hộ đất đai, quan hệ hôn nhân dòng tộc và binh lực tư hữu.",
+      "failureMode": "Giao thương liên vùng tê liệt vì thuế cắt khúc, chiến tranh nội bộ kéo dài khiến xã hội kiệt quệ và dễ bị hợp nhất bằng vũ lực hoặc ngoại xâm.",
+      "transitions": ["phong_kien_tap_quyen_than_vuong", "quan_chu_luong_tinh"]
+    },
+    {
+      "id": "phong_kien_tap_quyen_than_vuong",
+      "name": "Phong kiến tập quyền thân vương (Quân chủ tông thất)",
+      "grandEra": "monarchy_feudal",
+      "adminLagFactor": 1.05,
+      "summary": "Nhà nước độc lập thống nhất lấy hoàng tộc làm trụ cột cai trị, kết hợp cơ chế ngụ binh ư nông, điền trang thái ấp hoặc hệ sinh thái tín ngưỡng (như Phật giáo thời Lý – Trần).",
+      "vocab": {
+        "ruler": "hoàng đế và tầng lớp tôn thất cầm quyền",
+        "admin": "triều đình trung ương kết hợp thái ấp thân vương và hương xã tự trị",
+        "revenue": "thuế ruộng công, cống nạp sản vật và nguồn lực từ điền trang",
+        "labor": "lao dịch mùa khô (đắp đê, dựng thành) gắn với chế độ ngụ binh ư nông",
+        "force": "cấm quân kinh đô kết hợp quân các lộ và gia binh vương hầu",
+        "transport": "đường thủy sông Hồng – sông Mã và mạng lưới trạm thuyền",
+        "record": "hộ tịch, địa bạ sơ kỳ, sử biên niên và bia ký",
+        "elite": "quý tộc tôn thất, tăng lữ tri thức và lớp văn quan sơ khởi",
+        "baseCommunity": "công xã làng Việt giữ cơ chế tự quản tương đối cao",
+        "center": "kinh đô của hoàng triều"
+      },
+      "forbiddenConcepts": [
+        "nghị viện",
+        "đường sắt",
+        "điện báo",
+        "cổ phiếu",
+        "đảng phái chính trị"
+      ],
+      "mobilizationType": "Huy động nhanh toàn dân khi có ngoại xâm nhờ liên kết hoàng tộc – làng xã và ngụ binh ư nông.",
+      "failureMode": "Sự phình to của điền trang thái ấp cuối triều làm xói mòn ruộng công, tăng tá điền bỏ làng và suy giảm năng lực thu thuế trung ương.",
+      "transitions": ["phong_kien_tap_quyen_quan_lieu", "phong_kien_cat_cu"]
+    },
+    {
+      "id": "phong_kien_tap_quyen_quan_lieu",
+      "name": "Phong kiến tập quyền quan liêu Nho giáo",
+      "grandEra": "monarchy_feudal",
+      "adminLagFactor": 0.98,
+      "summary": "Bộ máy hành chính phân cấp chặt từ triều đình xuống phủ huyện qua khoa cử và luật thành văn; đề cao trọng nông ức thương và kiểm soát chặt hộ tịch – điền thổ.",
+      "vocab": {
+        "ruler": "hoàng đế và các bộ, viện trung ương",
+        "admin": "quan lại khoa cử, phủ huyện, tổng lý và pháp điển thành văn",
+        "revenue": "ngân khố, thuế điền thổ, thuế đinh, tô thóc kho công và thuế chợ bến",
+        "labor": "binh dịch, phu dịch theo sổ đinh và lệ đắp đê định kỳ",
+        "force": "quân thường trực phân ban, thủy binh và đồn biên ải",
+        "transport": "đường thiên lý, trạm dịch ngựa và đường tào vận ven biển",
+        "record": "sổ đinh, địa bạ, thực lục, sắc chỉ và hồ sơ tấu sớ",
+        "elite": "quan liêu Nho học, sĩ phu khoa bảng và hào mục làng xã",
+        "baseCommunity": "làng xã Việt vận hành theo hương ước song song pháp luật triều đình",
+        "center": "kinh thành hoàng triều"
+      },
+      "forbiddenConcepts": [
+        "hiến pháp lập hiến",
+        "đảng phái nghị trường",
+        "điện báo",
+        "nhà máy thép",
+        "xe lửa"
+      ],
+      "mobilizationType": "Điều phối bằng chỉ dụ, sổ đinh, địa bạ và hệ thống khảo hạch quan lại theo cấp bậc.",
+      "failureMode": "Bộ máy hành chính cồng kềnh dễ rơi vào nhũng nhiễu, khai gian sổ đinh và trì trệ cải cách trước sức ép công nghệ hay ngoại thương mới.",
+      "transitions": ["quan_chu_luong_tinh", "quan_chu_chuyen_che", "quan_chu_nghi_vien"]
+    },
+    {
+      "id": "quan_chu_luong_tinh",
+      "name": "Quân chủ lưỡng tính (Song trùng quyền lực Vua – Chúa / Triều – Phủ)",
+      "grandEra": "monarchy_feudal",
+      "adminLagFactor": 1.08,
+      "summary": "Quyền biểu tượng và chính danh nằm ở hoàng đế, nhưng thực quyền quân sự, tài khóa và bổ nhiệm thuộc về phủ chúa, nhiếp chính hoặc dòng họ võ tướng cầm quyền.",
+      "vocab": {
+        "ruler": "hoàng đế giữ danh nghĩa cùng chúa phủ / quyền thần nắm thực quyền",
+        "admin": "cơ chế song song giữa triều đình hoàng đế và bộ máy phủ chúa",
+        "revenue": "ngân khố phủ chúa, thuế điền thổ, thuế thương cảng và nguồn bạc ngoại thương",
+        "labor": "trưng dụng dân công, lính đồn trú và sưu dịch chiến tranh kéo dài",
+        "force": "quân tinh nhuệ của phủ chúa gắn với phòng tuyến giới tuyến",
+        "transport": "tuyến sông – biển nội địa và các trạm dịch kiểm soát chặt giao lưu hai miền",
+        "record": "sổ phủ chúa, sắc phong danh nghĩa của triều đình và tấu nghị ngoại giao",
+        "elite": "tướng lĩnh phủ chúa, quan lại lưỡng hệ và tầng lớp hào trưởng vùng đất mới",
+        "baseCommunity": "làng xã duy trì sinh kế giữa nghĩa vụ kép và áp lực phân tranh",
+        "center": "kinh đô danh nghĩa song hành cùng phủ chúa thực quyền"
+      },
+      "forbiddenConcepts": [
+        "tổng thống",
+        "hiến pháp dân chủ",
+        "đảng phái nghị viện",
+        "đường sắt",
+        "điện báo"
+      ],
+      "mobilizationType": "Tùy thuộc vào sự phân vai giữa uy tín chính danh của vua và sức ép quân sự – tài chính của phủ chúa.",
+      "failureMode": "Khi quyền thần lạm quyền hoặc kinh tế suy kiệt, mâu thuẫn nội bộ giữa hai trung tâm quyền lực và giới võ tướng nhanh chóng làm tan rã bộ máy.",
+      "transitions": ["quan_chu_chuyen_che", "phong_kien_cat_cu", "quan_chu_nghi_vien"]
+    },
+    {
+      "id": "quan_chu_chuyen_che",
+      "name": "Quân chủ chuyên chế tập quyền cao độ",
+      "grandEra": "monarchy_feudal",
+      "adminLagFactor": 0.94,
+      "summary": "Toàn bộ quyền lập pháp, hành pháp, tư pháp và chỉ huy quân sự tập trung tuyệt đối vào hoàng đế cùng cơ quan mật vụ/nội các trực thuộc, giảm thiểu quyền tự chủ của các đại trấn.",
+      "vocab": {
+        "ruler": "hoàng đế chuyên chế cùng nội các và cơ mật viện",
+        "admin": "hệ thống tỉnh – phủ – huyện trực thuộc triều đình trung ương",
+        "revenue": "ngân khố quốc gia, bạc nén, thuế điền thổ – thuế đinh và kho tào vận",
+        "labor": "dân công xây thành, đắp đê, làm đường thiên lý và nghĩa vụ binh dịch",
+        "force": "lục quân, thủy sư chính quy và mạng lưới pháo đài duyên hải",
+        "transport": "đường thiên lý Bắc – Nam, dịch trạm ngựa và thuyền vận lương theo mùa gió",
+        "record": "châu bản, thực lục, hội điển và sổ địa bạ thống nhất",
+        "elite": "đại thần nội các, quan lại khoa cử trung thành tuyệt đối và sĩ phu",
+        "baseCommunity": "làng xã chịu sự kiểm soát hành chính ngày càng sát từ cấp tỉnh – huyện",
+        "center": "kinh đô hoàng thành trung tâm"
+      },
+      "forbiddenConcepts": [
+        "quốc hội dân cử",
+        "đa đảng",
+        "tự do báo chí hiện đại"
+      ],
+      "mobilizationType": "Mệnh lệnh dọc từ hoàng đế qua nội các xuống trực tiếp các tuần phủ, tổng đốc.",
+      "failureMode": "Nút thắt ra quyết định dồn toàn bộ lên một cá nhân; chính sách kiểm soát chặt ngoại thương và bế quan dễ làm quốc gia chậm chân trước công nghiệp hóa.",
+      "transitions": ["quan_chu_nghi_vien", "thuoc_dia_nua_phong_kien", "nha_nuoc_hien_dai"]
+    },
+    {
+      "id": "quan_chu_nghi_vien",
+      "name": "Quân chủ nghị viện / Quân chủ lập hiến",
+      "grandEra": "transition_modern",
+      "adminLagFactor": 0.85,
+      "summary": "Nhà vua đóng vai trò biểu tượng thống nhất quốc gia, còn quyền lập pháp và quyết định ngân sách nằm trong tay nghị viện do cử tri hoặc tầng lớp đại diện bầu ra.",
+      "vocab": {
+        "ruler": "quốc vương lập hiến, nội các chịu trách nhiệm trước nghị viện",
+        "admin": "chính phủ dân sự, bộ ngành chuyên môn và bộ máy công chức hưởng lương",
+        "revenue": "ngân sách nhà nước minh bạch, thuế thu nhập, thuế thương mại và trái phiếu công",
+        "labor": "lao động hợp đồng và thị trường nhân công tự do",
+        "force": "quân đội chuyên nghiệp chịu sự giám sát ngân sách của nghị viện",
+        "transport": "đường sắt, tàu hơi nước, cảng nước sâu và đường dây điện báo",
+        "record": "hiến pháp, công báo nghị trường, báo chí công khai và số liệu thống kê",
+        "elite": "chính khách nghị viện, tầng lớp công thương, trí thức kỹ trị và quý tộc cải cách",
+        "baseCommunity": "đô thị công thương và chính quyền địa phương dân cử",
+        "center": "thủ đô hiến định"
+      },
+      "forbiddenConcepts": [
+        "cống nạp bộ lạc",
+        "sưu dịch phong kiến vô điều kiện",
+        "Lạc tướng"
+      ],
+      "mobilizationType": "Thông qua thỏa hiệp đa số trong nghị viện, cơ chế thuế công khai và huy động tín dụng.",
+      "failureMode": "Bế tắc đảng phái kéo dài hoặc chênh lệch quyền lợi giữa giới tư sản công thương và quý tộc cũ làm tê liệt phản ứng trước khủng hoảng.",
+      "transitions": ["nha_nuoc_hien_dai", "quan_chu_chuyen_che"]
+    },
+    {
+      "id": "thuoc_dia_nua_phong_kien",
+      "name": "Nhà nước thuộc địa – nửa phong kiến",
+      "grandEra": "transition_modern",
+      "adminLagFactor": 0.9,
+      "summary": "Cấu trúc quyền lực kép trong đó bộ máy thuộc địa ngoại bang kiểm soát quân sự, tài chính, ngoại giao và khai thác tài nguyên, còn chính quyền phong kiến bản địa bị giữ lại làm bình phong hành chính.",
+      "vocab": {
+        "ruler": "chính quyền bảo hộ / toàn quyền thuộc địa song song triều đình bản xứ suy yếu",
+        "admin": "cơ quan thuộc địa, công sứ cấp tỉnh và bộ máy quan lại – lý trưởng bản địa",
+        "revenue": "thuế thân, độc quyền muối – rượu – thuốc phiện, thuế xuất khẩu tài nguyên và ngân sách Đông Dương",
+        "labor": "phu đồn điền, phu mỏ, lao động cưỡng bức hạ tầng đường sắt và nông dân làm thuê",
+        "force": "quân đội viễn chinh hiện đại kết hợp lính khố xanh – khố đỏ bản xứ",
+        "transport": "đường sắt, đường bộ rải đá, cảng tàu hơi nước và mạng điện báo",
+        "record": "công báo thuộc địa, thống kê xuất nhập khẩu và báo chí chữ quốc ngữ",
+        "elite": "quan chức thuộc địa, đại địa chủ, tầng lớp tư sản – trí thức Tây học và sĩ phu kháng chiến",
+        "baseCommunity": "làng xã biến đổi dưới kinh tế tiền tệ và khu đô thị – đồn điền mới",
+        "center": "phủ toàn quyền và trung tâm hành chính thuộc địa"
+      },
+      "forbiddenConcepts": [
+        "Lạc hầu Lạc tướng",
+        "súng thần cơ độc quyền",
+        "liên minh bộ lạc"
+      ],
+      "mobilizationType": "Kiểm soát hành chính – thuế khóa chặt bằng vũ lực vượt trội kết hợp phân hóa xã hội bản địa.",
+      "failureMode": "Bóc lột tài nguyên, sưu thuế nặng và xung đột dân tộc – giai cấp nuôi dưỡng phong trào giải phóng dân tộc không thể đảo ngược.",
+      "transitions": ["nha_nuoc_hien_dai", "quan_chu_nghi_vien"]
+    },
+    {
+      "id": "nha_nuoc_hien_dai",
+      "name": "Nhà nước Cận – Hiện đại (Cộng hòa / Công nghiệp hóa)",
+      "grandEra": "transition_modern",
+      "adminLagFactor": 0.65,
+      "summary": "Nhà nước pháp quyền hiện đại quản trị bằng hiến pháp, cơ quan hành chính chuyên môn hóa, nền kinh tế công nghiệp – dịch vụ và mạng lưới truyền thông tức thời.",
+      "vocab": {
+        "ruler": "chính phủ, cơ quan lập pháp và ban lãnh đạo điều hành",
+        "admin": "hệ thống bộ ngành, ủy ban hành chính địa phương và dịch vụ công số hóa",
+        "revenue": "ngân sách quốc gia, thuế giá trị gia tăng, thuế thu nhập, tín dụng và ngoại thương",
+        "labor": "lực lượng lao động chuyên môn hóa theo hợp đồng và đào tạo nghề",
+        "force": "lực lượng vũ trang chính quy hiện đại gắn với công nghiệp quốc phòng",
+        "transport": "mạng đường bộ cao tốc, đường sắt, hàng không, cảng container và viễn thông",
+        "record": "luật pháp thành văn, cơ sở dữ liệu quốc gia, báo chí và thống kê vĩ mô",
+        "elite": "kỹ trị, giới doanh nhân, trí thức khoa học và các thiết chế xã hội",
+        "baseCommunity": "đô thị hiện đại, khu công nghiệp và cộng đồng dân cư địa phương",
+        "center": "thủ đô hành chính quốc gia"
+      },
+      "forbiddenConcepts": [
+        "cống nạp bộ lạc",
+        "sổ đinh",
+        "sưu dịch mùa khô",
+        "tào vận thuyền buồm"
+      ],
+      "mobilizationType": "Vận hành qua pháp luật, ngân sách, tín dụng, truyền thông đại chúng và năng lực công nghiệp.",
+      "failureMode": "Khủng hoảng nợ công, bất bình đẳng đô thị – nông thôn, đứt gãy chuỗi cung ứng hoặc tụt hậu công nghệ kéo dài.",
+      "transitions": []
+    }
+  ]
+}
