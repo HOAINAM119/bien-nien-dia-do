@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MODULES: PACKS-UI.JS (CHẶNG 2B)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5.1 — MODULES: PACKS-UI.JS (CHẶNG 2B)
    1. Trình Khởi tạo Giai đoạn Việt Nam tùy ý (đọc packs/eras/vietnam-eras.json)
    2. Hộp thoại Quản lý Gói Cắm Rút (Nhập JSON, Bật/Tắt, Gỡ gói, Tải gói mẫu)
    ============================================================================ */
@@ -641,7 +641,7 @@ export function downloadSampleSourcePack() {
     type: 'source',
     name: 'Tư liệu mẫu: Thủy lợi, Gió mùa & Hậu cần Việt Nam',
     version: '1.0.0',
-    author: 'Biên Niên Địa Đồ',
+    author: 'THIÊN DIỄN TRƯỜNG CA',
     description: 'Gói mẫu gồm 2 phiếu nguồn sử học – địa lý để kiểm thử bộ lập chỉ mục kho Sources.',
     sources: [
       {

@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5b — MODULES: BRANCHES.JS
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5b — MODULES: BRANCHES.JS
    Quản lý Đa nhánh trên IndexedDB v3, Phả hệ Cha-Con & Xuất/Nhập dữ liệu
    ============================================================================ */
 
@@ -613,7 +613,7 @@ export function importBackupJSON(event) {
       toast(`Đã khôi phục ${incomingBranches.length} nhánh từ tệp sao lưu!`);
     } catch (err) {
       console.error('[Branches] Lỗi nhập tệp sao lưu:', err);
-      toast('Tệp sao lưu bị lỗi hoặc không đúng định dạng Biên Niên Địa Đồ.');
+      toast('Tệp sao lưu bị lỗi hoặc không đúng định dạng THIÊN DIỄN TRƯỜNG CA.');
     } finally {
       event.target.value = '';
     }

@@ -1,5 +1,5 @@
-/* ================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — CORE: DB.JS
+﻿/* ================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5 — CORE: DB.JS
    IndexedDB v3 đa bảng:
    - branches_meta   : Thông tin gọn từng nhánh (hỗ trợ cây cha-con 1.5b)
    - branch_payloads : Dữ liệu chi tiết từng nhánh (chỉ ghi nhánh đang sửa)
@@ -56,7 +56,7 @@ export function openDB() {
     };
 
     req.onblocked = () => {
-      reject(new Error('IndexedDB đang bị khóa bởi một tab Biên Niên Địa Đồ khác. Hãy đóng các tab thừa rồi tải lại trang.'));
+      reject(new Error('IndexedDB đang bị khóa bởi một tab THIÊN DIỄN TRƯỜNG CA khác. Hãy đóng các tab thừa rồi tải lại trang.'));
     };
 
     req.onsuccess = e => {

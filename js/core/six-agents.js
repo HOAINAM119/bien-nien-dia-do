@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — CORE: SIX-AGENTS.JS (CHẶNG 4C.1)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5.1 — CORE: SIX-AGENTS.JS (CHẶNG 4C.1)
    Động cơ 6 Tác nhân Phân hệ (Blackboard Architecture — Tầng A Offline 0 ms)
    Gắn chặt Khung 4 Tầng & Đồ thị Lân cận Toàn cầu (neighborGraph)
    ============================================================================ */

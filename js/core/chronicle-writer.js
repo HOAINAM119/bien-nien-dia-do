@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — CORE: CHRONICLE-WRITER.JS (CHẶNG 6D)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — CORE: CHRONICLE-WRITER.JS (CHẶNG 6D)
    Trình biên soạn văn phong phân tích sử học chuẩn học thuật (ẩn hoàn toàn khung
    6 Tác nhân & 4 Tầng sau lập luận tự nhiên, khách quan, gắn số liệu nội sinh):
    - Chế độ Biến cố (intervention): 1.000 – 2.000 từ, diễn giải nhân quả nhiều nhịp

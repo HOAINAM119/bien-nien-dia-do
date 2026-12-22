@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — CORE: BOOTLOADER.JS (CHẶNG 6B)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — CORE: BOOTLOADER.JS (CHẶNG 6B)
    Màn hình Intro khởi động & Nền tải xuống phong cách Địa đồ Chiến lược cổ điển
    ============================================================================ */
 
@@ -180,7 +180,7 @@ export function showBootloader(initialStatus = 'Đang khởi tạo Phòng thí n
     <div class="boot-frame">
       <div class="boot-emblem">${EMBLEM_SVG}</div>
       <div class="boot-ver-pill">PHIÊN BẢN 1.6 • TỰ CHỦ ĐA TÁC NHÂN</div>
-      <h2 class="boot-title">BIÊN NIÊN ĐỊA ĐỒ</h2>
+      <h2 class="boot-title">THIÊN DIỄN TRƯỜNG CA</h2>
       <div class="boot-sub">Phòng thí nghiệm Sử học Không gian • GIS Toàn cầu & Khung Nhân quả 4 Tầng</div>
       <div class="boot-stages">${stagesHtml}</div>
       <div class="boot-track"><div class="boot-fill" id="boot-fill"></div></div>

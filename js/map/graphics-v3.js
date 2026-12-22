@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6.1 — MAP: GRAPHICS-V3.JS (V3 HIGHER)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — MAP: GRAPHICS-V3.JS (V3 HIGHER)
    Hệ thống Đồ họa Sa bàn Cổ điển & Tối ưu Màn hình Web:
    - 4 mức chất lượng: Siêu nét (ultra) / Cao (high) / Cân bằng / Nhẹ (low)
    - Chất liệu vân giấy cổ (Procedural Parchment Texture) hòa trộn GPU (0% CPU)
@@ -161,24 +161,22 @@ function injectGraphicsV3Styles() {
     }
     .v3-map-vignette.hidden { opacity: 0; }
 
-    /* La bàn 16 hướng cổ điển + Kim chỉ hướng gió mùa trực tiếp */
-    .v3-compass-badge {
-      position: absolute; left: 14px; bottom: 16px; width: 62px; height: 62px;
-      pointer-events: none; z-index: 456; opacity: 0.88;
-      filter: drop-shadow(0 3px 6px rgba(32, 20, 10, 0.32));
-    }
+    /* Ẩn la bàn tĩnh cũ nếu có để nhường chỗ cho la bàn 16 hướng xoay theo gió V3 Higher */
+.map-compass, .compass-rose, #map-compass { display: none !important; }
+
+.v3-compass-badge {
+  position: absolute; left: 54px; bottom: 14px; width: 58px; height: 58px;
+  pointer-events: none; z-index: 456; opacity: 0.9;
+  filter: drop-shadow(0 3px 6px rgba(32, 20, 10, 0.32));
+}
     #v3-wind-vane {
       transform-origin: 32px 32px;
       transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .v3-monsoon-pill {
-      position: absolute; left: 82px; bottom: 26px; z-index: 456; pointer-events: none;
-      font-family: 'Lora', Georgia, serif; font-size: 11px; font-weight: 600;
-      color: #362516; background: rgba(253, 248, 236, 0.90);
-      border: 1px solid rgba(154, 119, 56, 0.56); border-radius: 99px;
-      padding: 4px 10px; box-shadow: 0 3px 8px rgba(36, 25, 17, 0.14);
-      backdrop-filter: blur(4px);
-    }
+  position: absolute; left: 118px; bottom: 24px; z-index: 456; pointer-events: none;
+  ...
+}
 
     /* Hộp nút điều khiển Đồ họa V3 Higher góc dưới phải */
     .v3-gfx-control {

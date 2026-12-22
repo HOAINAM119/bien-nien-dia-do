@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — MODULES: TIMELINE.JS
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5 — MODULES: TIMELINE.JS
    Thanh Dữ Kiện Giai Đoạn, Chấm Sự Kiện, Nút Phát, Chỉ số Động & Sparkline
    ============================================================================ */
 
@@ -1017,7 +1017,7 @@ export function updateCleanViewBanner() {
 
   const phase = getPhaseForYear(br, br.currentYear);
   const cfg = br.statsConfig || getDefaultStatsConfig();
-  titleEl.textContent = `${(cfg.panelTitle || 'BIÊN NIÊN ĐỊA ĐỒ').toUpperCase()} — NĂM ${formatYear(br.currentYear)}`;
+  titleEl.textContent = `${(cfg.panelTitle || 'THIÊN DIỄN TRƯỜNG CA').toUpperCase()} — NĂM ${formatYear(br.currentYear)}`;
   subEl.textContent = `Nhánh: ${br.name} • ${phase ? phase.name : br.timelineRange.label}`;
 }
 

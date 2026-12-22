@@ -1,9 +1,9 @@
-{
+﻿{
   "packId": "core-vn-references",
   "type": "source",
   "name": "Kho Phiếu Đối Chiếu Lõi Việt Nam (4 Tầng Cấu Trúc)",
   "version": "1.0.0",
-  "author": "Biên Niên Địa Đồ",
+  "author": "THIÊN DIỄN TRƯỜNG CA",
   "description": "16 phiếu đối chiếu chuẩn về địa lý, tâm thức xã hội, thể chế tài khóa và mạng lưới hậu cần Việt Nam dùng làm mốc phản biện cục bộ.",
   "sources": [
     {

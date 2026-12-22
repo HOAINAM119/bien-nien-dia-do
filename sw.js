@@ -1,9 +1,9 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — SERVICE WORKER (PWA OFFLINE)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5.1 — SERVICE WORKER (PWA OFFLINE)
    ============================================================================ */
 
-const CACHE_NAME = 'bien-nien-dia-do-v1.6.1-b4';
-const HEAVY_ASSETS_CACHE = 'bien-nien-dia-do-assets-v4';
+const CACHE_NAME = 'thien-dien-truong-ca-v1.6.1-b7';
+const HEAVY_ASSETS_CACHE = 'thien-dien-truong-ca-assets-v4';
 
 const HEAVY_ASSETS = [
   './packs/maps/vn-provinces.geojson',
@@ -16,6 +16,9 @@ const APP_SHELL_ASSETS = [
   './manifest.json',
   './icon.png',
   './icon-192.png',
+  './js/core/hsf/protocol.js',
+  './js/core/hsf/consistency-guard.js',
+  './js/core/hsf/orchestrator.js',
   './js/core/six-agents.js',
   './js/modules/six-agents-ui.js',
   './css/base.css',

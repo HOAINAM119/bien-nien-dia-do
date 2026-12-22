@@ -1,5 +1,5 @@
-/* ================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5 — CORE: DATA-LOADER.JS
+﻿/* ================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5 — CORE: DATA-LOADER.JS
    Nạp lười (Lazy-load) presets.json & các tệp .geojson chuẩn GIS
    Tự động lưu đệm (cache) trong RAM để không tải lặp lại
 ================================================================ */

@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — CORE: FACT-CHECKER.JS (CHẶNG 6C)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — CORE: FACT-CHECKER.JS (CHẶNG 6C)
    Bộ kiểm định sử học tự động bằng mã nguồn (0đ, không cần AI):
    1. Đối chiếu Kho Chính sử cục bộ (packs/corpus/vn-chronicle-canon.json)
    2. Bắt lỗi vượt niên đại công nghệ (Anachronism) & sai nhân vật theo thời kỳ

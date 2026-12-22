@@ -1,8 +1,10 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — MAP: STRATEGIC-LAYER.JS (CHẶNG 6B.3)
-   Lớp điểm chiến lược động phân 4 cấp thành theo tầm quan trọng:
-   - palace (Kinh đô đa lầu gác) > major_citadel (Thành trì lớn / Cố đô)
-   - medium_citadel (Thành trì vừa / Lầu gác) > fortress (Pháo đài / Biên trấn)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — MAP: STRATEGIC-LAYER.JS (V3 HIGHER)
+   Lớp điểm chiến lược động phân 4 cấp thành + kết nối Motion Engine V3 Higher:
+   - Dời Kinh đô -> hoạt ảnh Hoàng thành bay theo cung cong + hào quang vàng
+   - Lập Thành / Pháo đài / Cảng -> điều động thực thể từ Kinh đô tới an vị
+   - Tuyến vận tải / thương thuyền chạy nền giữa Kinh đô & các Cảng / Đại thành
+   - Xuất getActiveStrategicAnchors() để province-mesh.js né chồng chữ nhãn quốc gia
    ============================================================================ */
 
 import { store } from '../core/store.js';
@@ -185,7 +187,100 @@ const HISTORICAL_SITES = [
   }
 ];
 
-/* ---------------- HÀM HÀNH CHÍNH ĐỘNG (DỜI ĐÔ / LẬP THÀNH 3 CẤP / MỞ CẢNG) ---------------- */
+function getActiveCustomCapital(branch, year) {
+  const hist = Array.isArray(branch?.capitalHistory) ? branch.capitalHistory : [];
+  return [...hist]
+    .filter(c => c && Number(c.year) <= year)
+    .sort((a, b) => Number(b.year) - Number(a.year))[0] || null;
+}
+
+function collectSitesForYear(branch, year) {
+  const activeCustomCap = getActiveCustomCapital(branch, year);
+  const list = [];
+
+  HISTORICAL_SITES.forEach(s => {
+    if (year < s.start || year > s.end) return;
+    if (activeCustomCap && s.isCoreCapital) {
+      const sameSpot = Math.hypot(s.coords[0] - activeCustomCap.coords[0], s.coords[1] - activeCustomCap.coords[1]) < 0.25;
+      if (sameSpot) return;
+      list.push({
+        ...s,
+        type: 'major_citadel',
+        name: `${s.name} (Cố đô)`,
+        note: `${s.note} (Đã chuyển kinh đô về ${activeCustomCap.name} từ ${formatYear(activeCustomCap.year)}).`
+      });
+      return;
+    }
+    list.push({ ...s });
+  });
+
+  const capHist = (Array.isArray(branch?.capitalHistory) ? branch.capitalHistory : [])
+    .filter(c => c && Number(c.year) <= year)
+    .sort((a, b) => Number(a.year) - Number(b.year));
+
+  capHist.forEach((cap) => {
+    const isCurrent = activeCustomCap && cap.id === activeCustomCap.id;
+    list.push({
+      id: cap.id,
+      name: isCurrent ? cap.name : `${cap.name} (Cố đô)`,
+      type: isCurrent ? 'palace' : 'major_citadel',
+      coords: cap.coords,
+      polity: cap.polity || branch.polity || branch.name,
+      note: isCurrent
+        ? cap.note
+        : `Từng là kinh đô từ ${formatYear(cap.year)} trước khi dời về ${activeCustomCap?.name}.`,
+      isCustom: true,
+      alwaysVisibleMidZoom: true
+    });
+  });
+
+  const customSites = (Array.isArray(branch?.strategicSites) ? branch.strategicSites : [])
+    .filter(s => s && Number(s.start) <= year && (s.end === null || s.end === undefined || year <= Number(s.end)));
+
+  customSites.forEach(s => {
+    list.push({
+      ...s,
+      type: normalizeCartoType(s.type),
+      isCustom: true,
+      alwaysVisibleMidZoom: true
+    });
+  });
+
+  const existingCoords = list.map(s => s.coords);
+  if (Array.isArray(branch?.eraCities)) {
+    branch.eraCities.forEach((c, idx) => {
+      if (!Array.isArray(c?.coords) || c.coords.length < 2) return;
+      const dup = existingCoords.some(
+        pt => Math.hypot(pt[0] - c.coords[0], pt[1] - c.coords[1]) < 0.25
+      );
+      if (dup) return;
+      const isCap = !activeCustomCap && (c.isCapital || (branch.capital && String(c.name || '').toLowerCase().includes(branch.capital.toLowerCase())));
+      list.push({
+        id: `era_city_${idx}`,
+        name: c.name || 'Thành thị',
+        type: isCap ? 'palace' : (c.isPort ? 'port' : 'medium_citadel'),
+        coords: c.coords,
+        polity: branch.polity || branch.name || 'Chính thể nhánh',
+        note: c.desc || c.role || 'Điểm dân cư – chiến lược thuộc giai đoạn đang mở.'
+      });
+    });
+  }
+
+  return list;
+}
+
+/* Xuất danh sách tọa độ neo quan trọng cho province-mesh.js né chồng nhãn & xác định kinh đô gốc */
+export function getActiveStrategicAnchors(branch = null, year = null) {
+  const br = branch || store.get('activeBranch');
+  if (!br) return { capital: null, majors: [], all: [] };
+  const y = Number(year ?? br.currentYear ?? 1832);
+  const sites = collectSitesForYear(br, y).filter(s => !s.isNeighbor);
+  const capital = sites.find(s => normalizeCartoType(s.type) === 'palace') || null;
+  const majors = sites.filter(s => ['palace', 'major_citadel'].includes(normalizeCartoType(s.type)));
+  return { capital, majors, all: sites };
+}
+
+/* ---------------- HÀM HÀNH CHÍNH ĐỘNG + HOẠT ẢNH MOTION V3 HIGHER ---------------- */
 export function relocateCapital({
   branch = null,
   unitId = null,
@@ -198,6 +293,9 @@ export function relocateCapital({
   if (!br || !Array.isArray(coords) || coords.length < 2) return null;
 
   const targetYear = Number(year ?? br.currentYear ?? 1832);
+  const prevCap = getActiveStrategicAnchors(br, targetYear).capital;
+  const prevCoords = prevCap?.coords || null;
+
   const cleanName = String(name || 'Kinh đô mới').trim();
   if (!Array.isArray(br.capitalHistory)) br.capitalHistory = [];
 
@@ -228,6 +326,13 @@ export function relocateCapital({
   });
 
   if (!silent) {
+    /* Phát hoạt ảnh Hoàng thành bay có hào quang vàng sang kinh đô mới trước khi an vị */
+    store.emit('motion:capital', {
+      from: prevCoords || entry.coords,
+      to: entry.coords,
+      newName: cleanName,
+      durationMs: 2200
+    });
     renderStrategicLayer(true);
     store.emit('year:changed');
     store.emit('branch:save');
@@ -287,6 +392,20 @@ export function establishStrategicSite({
   br.strategicSites.push(entry);
 
   if (!silent) {
+    const cap = getActiveStrategicAnchors(br, targetYear).capital;
+    if (cap?.coords) {
+      const moveType = finalType === 'port' ? 'trade' : (finalType === 'fortress' ? 'army' : 'envoy');
+      store.emit('motion:move', {
+        from: cap.coords,
+        to: entry.coords,
+        type: moveType,
+        label: `Lập ${cleanName}`,
+        durationMs: 1750,
+        dashed: finalType === 'port'
+      });
+    } else {
+      store.emit('motion:ripple', { coords: entry.coords, color: '#9C6819', rings: 2 });
+    }
     renderStrategicLayer(true);
     store.emit('branch:save');
     store.emit('ui:toast', `Đã dựng ${ROLE_LABELS[finalType] || 'điểm hành chính'}: "${cleanName}"!`);
@@ -322,93 +441,6 @@ export function removeStrategicSite(siteId) {
   if (removedName) store.emit('ui:toast', `Đã gỡ điểm hành chính "${removedName}".`);
 }
 
-function getActiveCustomCapital(branch, year) {
-  const hist = Array.isArray(branch?.capitalHistory) ? branch.capitalHistory : [];
-  return [...hist]
-    .filter(c => c && Number(c.year) <= year)
-    .sort((a, b) => Number(b.year) - Number(a.year))[0] || null;
-}
-
-function collectSitesForYear(branch, year) {
-  const activeCustomCap = getActiveCustomCapital(branch, year);
-  const list = [];
-
-  /* 1. Các điểm lịch sử mặc định (nếu dời đô sang nơi khác, cố đô cũ tự hạ từ palace xuống major_citadel) */
-  HISTORICAL_SITES.forEach(s => {
-    if (year < s.start || year > s.end) return;
-    if (activeCustomCap && s.isCoreCapital) {
-      const sameSpot = Math.hypot(s.coords[0] - activeCustomCap.coords[0], s.coords[1] - activeCustomCap.coords[1]) < 0.25;
-      if (sameSpot) return;
-      list.push({
-        ...s,
-        type: 'major_citadel',
-        name: `${s.name} (Cố đô)`,
-        note: `${s.note} (Đã chuyển kinh đô về ${activeCustomCap.name} từ ${formatYear(activeCustomCap.year)}).`
-      });
-      return;
-    }
-    list.push({ ...s });
-  });
-
-  /* 2. Lịch sử kinh đô tùy chỉnh (Kinh đô mới = palace đa lầu gác; cố đô cũ = major_citadel) */
-  const capHist = (Array.isArray(branch?.capitalHistory) ? branch.capitalHistory : [])
-    .filter(c => c && Number(c.year) <= year)
-    .sort((a, b) => Number(a.year) - Number(b.year));
-
-  capHist.forEach((cap) => {
-    const isCurrent = activeCustomCap && cap.id === activeCustomCap.id;
-    list.push({
-      id: cap.id,
-      name: isCurrent ? cap.name : `${cap.name} (Cố đô)`,
-      type: isCurrent ? 'palace' : 'major_citadel',
-      coords: cap.coords,
-      polity: cap.polity || branch.polity || branch.name,
-      note: isCurrent
-        ? cap.note
-        : `Từng là kinh đô từ ${formatYear(cap.year)} trước khi dời về ${activeCustomCap?.name}.`,
-      isCustom: true,
-      alwaysVisibleMidZoom: true
-    });
-  });
-
-  /* 3. Các Thành trì 3 cấp & Thương cảng do người dùng hoặc AI thiết lập */
-  const customSites = (Array.isArray(branch?.strategicSites) ? branch.strategicSites : [])
-    .filter(s => s && Number(s.start) <= year && (s.end === null || s.end === undefined || year <= Number(s.end)));
-
-  customSites.forEach(s => {
-    list.push({
-      ...s,
-      type: normalizeCartoType(s.type),
-      isCustom: true,
-      alwaysVisibleMidZoom: true
-    });
-  });
-
-  /* 4. Đô thị riêng trong gói giai đoạn */
-  const existingCoords = list.map(s => s.coords);
-  if (Array.isArray(branch?.eraCities)) {
-    branch.eraCities.forEach((c, idx) => {
-      if (!Array.isArray(c?.coords) || c.coords.length < 2) return;
-      const dup = existingCoords.some(
-        pt => Math.hypot(pt[0] - c.coords[0], pt[1] - c.coords[1]) < 0.25
-      );
-      if (dup) return;
-      const isCap = !activeCustomCap && (c.isCapital || (branch.capital && String(c.name || '').toLowerCase().includes(branch.capital.toLowerCase())));
-      list.push({
-        id: `era_city_${idx}`,
-        name: c.name || 'Thành thị',
-        type: isCap ? 'palace' : (c.isPort ? 'port' : 'medium_citadel'),
-        coords: c.coords,
-        polity: branch.polity || branch.name || 'Chính thể nhánh',
-        note: c.desc || c.role || 'Điểm dân cư – chiến lược thuộc giai đoạn đang mở.'
-      });
-    });
-  }
-
-  return list;
-}
-
-/* Tính kích thước hiển thị theo thứ bậc tầm quan trọng & độ phóng zoom */
 function getTieredIconSize(type, zoom, isNeighbor) {
   if (isNeighbor) {
     if (type === 'palace') return zoom >= 6 ? 32 : 26;
@@ -429,7 +461,37 @@ function getTieredZIndex(type, isCustom) {
   if (type === 'major_citadel') return 420;
   if (type === 'medium_citadel') return isCustom ? 360 : 320;
   if (type === 'port') return 290;
-  return isCustom ? 270 : 230; // fortress
+  return isCustom ? 270 : 230;
+}
+
+/* Tạo tối đa 3 tuyến vận tải / thương thuyền chạy nền êm ái nối Kinh đô với Cảng/Đại thành */
+function syncAmbientCorridors(sites) {
+  const coreSites = sites.filter(s => !s.isNeighbor);
+  const capital = coreSites.find(s => normalizeCartoType(s.type) === 'palace');
+  if (!capital) {
+    store.emit('motion:ambient', []);
+    return;
+  }
+
+  const targets = coreSites
+    .filter(s => s.id !== capital.id && ['port', 'major_citadel'].includes(normalizeCartoType(s.type)))
+    .filter(s => Math.hypot(s.coords[0] - capital.coords[0], s.coords[1] - capital.coords[1]) >= 0.45)
+    .slice(0, 3);
+
+  const routes = targets.map((t, i) => {
+    const isPort = normalizeCartoType(t.type) === 'port';
+    const midLat = (capital.coords[0] + t.coords[0]) * 0.5;
+    const midLng = (capital.coords[1] + t.coords[1]) * 0.5 + (isPort ? 0.35 : 0.12);
+    return {
+      points: [capital.coords, [midLat, midLng], t.coords],
+      color: isPort ? 'rgba(32, 71, 102, 0.32)' : 'rgba(138, 102, 46, 0.28)',
+      dotColor: isPort ? '#204766' : '#8A662E',
+      periodMs: 12000 + i * 2400,
+      convoys: isPort ? 2 : 1
+    };
+  });
+
+  store.emit('motion:ambient', routes);
 }
 
 export function renderStrategicLayer(force = false) {
@@ -450,13 +512,14 @@ export function renderStrategicLayer(force = false) {
   lastRenderedKey = renderKey;
 
   strategicGroup.clearLayers();
+  const sites = collectSitesForYear(br, year);
+  syncAmbientCorridors(sites);
+
   if (z < 4) return;
 
-  const sites = collectSitesForYear(br, year);
   sites.forEach(site => {
     const type = normalizeCartoType(site.type);
 
-    /* Phân cấp độ phóng: Zoom 4 chỉ Kinh đô; Zoom 5 mở thêm Thành lớn & điểm tự dựng; Zoom >= 6 mở toàn bộ */
     if (z === 4 && type !== 'palace') return;
     if (z === 5 && type !== 'palace' && type !== 'major_citadel' && !site.alwaysVisibleMidZoom) return;
 

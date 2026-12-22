@@ -1,9 +1,9 @@
-{
+﻿{
   "packId": "core-causal-4layers",
   "type": "system",
   "name": "Hệ Phân Tầng Nhân Quả 4 Tầng (Lõi Phương Pháp Luận)",
   "version": "1.0.0",
-  "author": "Biên Niên Địa Đồ",
+  "author": "THIÊN DIỄN TRƯỜNG CA",
   "description": "Khung phân tích 4 tầng đan xen có phản hồi chéo: Tự nhiên/Môi trường -> Chủ thể/Tâm thức -> Kinh tế/Thể chế/Cliodynamics -> Mạng lưới Nhân quả.",
   "layers": [
     {

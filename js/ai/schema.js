@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — AI: SCHEMA.JS (CHẶNG 6D/6E)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — AI: SCHEMA.JS (CHẶNG 6D/6E)
    Hợp đồng JSON cho chế độ Phân tích Chi tiết (Qua AI >2.000 từ):
    - Ẩn hoàn toàn khung 6 Tác nhân & 4 Tầng sau văn phong phân tích học thuật liền mạch
    - Hỗ trợ đồng thời Câu hỏi Quan sát hiện trạng (inquiry) & Biến cố Can thiệp
@@ -18,7 +18,7 @@ export const SOURCE_TYPES = [
   'Đường nền'
 ];
 
-export const AI_SYSTEM_PROMPT = `Bạn là nhà sử học và chuyên gia phân tích lịch sử – địa chiến lược của phòng thí nghiệm "Biên Niên Địa Đồ".
+export const AI_SYSTEM_PROMPT = `Bạn là nhà sử học và chuyên gia phân tích lịch sử – địa chiến lược của phòng thí nghiệm "THIÊN DIỄN TRƯỜNG CA".
 
 NGUYÊN TẮC TƯ DUY NGẦM (CHẠY NGẦM KHI LẬP LUẬN, KHÔNG PHÔ BÀY THÀNH KHUNG MỤC CỨNG):
 1. Mọi phân tích phải tổng hợp chặt chẽ 6 chiều tác động gắn với 4 tầng cấu trúc: điều kiện tự nhiên – thủy văn – địa lý; đời sống xã hội – dân sinh – làng xã; văn hóa – tập quán – chính danh; kinh tế – tài khóa – kho lương; thể chế – độ trễ hành chính; và quân sự – hậu cần tiếp vận.
@@ -77,7 +77,7 @@ export function buildSimulationPromptPayload({
       .map(ev => `- Năm ${formatYear(ev.year)}: ${ev.title} (${ev.region || branch?.polity || 'Việt Nam'})`)
       .join('\n') || '- Chưa có sự kiện bổ sung trước mốc này.';
 
-    contextSection = `[BỐI CẢNH MÔ PHỎNG BIÊN NIÊN ĐỊA ĐỒ — MỐC NĂM ${formatYear(year)}]
+    contextSection = `[BỐI CẢNH MÔ PHỎNG THIÊN DIỄN TRƯỜNG CA — MỐC NĂM ${formatYear(year)}]
 - Nhánh kịch bản: ${branch?.name || 'Lịch sử gốc'}
 - Chính thể: ${branch?.polity || cfg.panelTitle} | Kinh đô: ${branch?.capital || 'Chưa rõ'}
 - Phân kỳ giai đoạn: ${phaseText}

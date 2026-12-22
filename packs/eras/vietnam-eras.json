@@ -1,9 +1,9 @@
-{
+﻿{
   "packId": "core-vietnam-eras",
   "type": "era",
   "name": "Tuyển tập Giai đoạn Lịch sử Việt Nam (Lõi)",
   "version": "1.5.1",
-  "author": "Biên Niên Địa Đồ",
+  "author": "THIÊN DIỄN TRƯỜNG CA",
   "description": "5 mốc khởi đầu tiêu biểu từ thế kỷ XI đến XIX, kèm lực cản địa lý Annales và sự kiện nền chống trượt lịch sử.",
   "eras": [
     {

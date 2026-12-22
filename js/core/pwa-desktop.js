@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — MÔ-ĐUN CÀI ĐẶT DESKTOP (PWA STANDALONE)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5.1 — MÔ-ĐUN CÀI ĐẶT DESKTOP (PWA STANDALONE)
    ============================================================================ */
 
 let deferredPrompt = null;
@@ -33,7 +33,7 @@ function syncInstallButton() {
 
   btn.style.display = 'inline-flex';
   btn.title = deferredPrompt
-    ? 'Cài Biên Niên Địa Đồ ra màn hình Desktop ngay'
+    ? 'Cài THIÊN DIỄN TRƯỜNG CA ra màn hình Desktop ngay'
     : 'Hướng dẫn cài ra màn hình Desktop (Chrome / Edge)';
 }
 
@@ -49,7 +49,7 @@ export function initDesktopInstall() {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     syncInstallButton();
-    notify('Đã cài Biên Niên Địa Đồ ra màn hình Desktop thành công!');
+    notify('Đã cài THIÊN DIỄN TRƯỜNG CA ra màn hình Desktop thành công!');
   });
 }
 
@@ -65,7 +65,7 @@ export async function installToDesktop() {
     deferredPrompt = null;
     syncInstallButton();
     if (outcome === 'accepted') {
-      notify('Đang tạo biểu tượng Biên Niên Địa Đồ ngoài Desktop...');
+      notify('Đang tạo biểu tượng THIÊN DIỄN TRƯỜNG CA ngoài Desktop...');
     }
     return;
   }

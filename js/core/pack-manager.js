@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5.1 — BỘ QUẢN LÝ GÓI (MICRO-KERNEL PACK MANAGER)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.5.1 — BỘ QUẢN LÝ GÓI (MICRO-KERNEL PACK MANAGER)
    Hỗ trợ: Gói Giai đoạn (era), Gói Nguồn (source), Gói Tài nguyên (asset),
            Gói Tính năng (feature), Gói Hệ thống/API (system)
    ============================================================================ */

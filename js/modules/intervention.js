@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — MODULES: INTERVENTION.JS (CHẶNG 6D + 6E)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — MODULES: INTERVENTION.JS (CHẶNG 6D + 6E)
    Khung Hội Thoại Mô Phỏng kiểu Chat học thuật:
    - Mặc định: Phân tích Tiêu chuẩn 1.6 (Động cơ Tự mô phỏng Đa tác nhân 0đ,
      1.000–2.000 từ & chế độ Hỏi đáp quan sát bối cảnh)

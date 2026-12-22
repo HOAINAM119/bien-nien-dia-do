@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6.1 — MAP: MOTION-ENGINE.JS (V3 HIGHER)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — MAP: MOTION-ENGINE.JS (V3 HIGHER)
    Động cơ Bản đồ Động 60 FPS HiDPI Canvas (0 DOM Reflow):
    - Lộ trình đa điểm mượt (Catmull-Rom Spline) & đường cong Bezier
    - Hệ hạt vật lý theo thực thể: vệt rẽ sóng V (thủy quân/thương thuyền),

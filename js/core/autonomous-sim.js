@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — CORE: AUTONOMOUS-SIM.JS (CHẶNG 6D)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6 — CORE: AUTONOMOUS-SIM.JS (CHẶNG 6D)
    Động cơ Tự Mô phỏng Đa Tác nhân Nội bộ (0đ • Không phụ thuộc API trả phí):
    - Tự phân loại Hội thoại Quan sát (inquiry) vs. Biến cố Can thiệp (intervention)
    - Chạy Hội đồng 6 Tác nhân qua 4 nhịp thời gian liên tiếp kèm phản hồi chéo

@@ -1,7 +1,7 @@
-{
+﻿{
   "id": "./",
-  "name": "Biên Niên Địa Đồ — Phòng Thí Nghiệm Sử Học Số",
-  "short_name": "Biên Niên Địa Đồ",
+  "name": "THIÊN DIỄN TRƯỜNG CA — Phòng Thí Nghiệm Sử Học Số",
+  "short_name": "THIÊN DIỄN TRƯỜNG CA",
   "description": "Phòng thí nghiệm mô phỏng sử học không gian, phản thực, đa nhánh và bản đồ GIS động.",
   "start_url": "./index.html",
   "scope": "./",

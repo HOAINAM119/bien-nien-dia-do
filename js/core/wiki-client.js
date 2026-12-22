@@ -1,5 +1,5 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6.1 — CORE: WIKI-CLIENT.JS (v3.0 • CHẶNG 1B + 1C)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — CORE: WIKI-CLIENT.JS (v3.0 • CHẶNG 1B + 1C)
    Động cơ Tri thức Mở Wikimedia 0đ (CORS origin=*, hoàn toàn không cần API Key):
    1. Đa nguồn: Wikipedia VI, Wikisource VI, Wikipedia EN (fallback + langlinks),
       Wikidata (dữ liệu cấu trúc niên đại/tọa độ/P18) & Wikimedia Commons (ảnh cổ)

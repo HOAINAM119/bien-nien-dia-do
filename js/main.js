@@ -1,6 +1,6 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.5b — MAIN.JS
-   Điểm khởi chạy ES Module duy nhất: lắp ráp lõi, bản đồ, các mô-đun & phím tắt
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — MAIN.JS
+   Điểm khởi chạy ES Module duy nhất: lắp ráp lõi, bản đồ V3 Higher, mô-đun & phím tắt
    ============================================================================ */
 
 import { store } from './core/store.js';
@@ -12,6 +12,8 @@ import { showBootloader, updateBootloader, finishBootloader } from './core/bootl
 import { initProvinceMesh, preloadSubregionMesh } from './map/province-mesh.js';
 import { preloadCanonCorpus, verifyScenarioAgainstCanon } from './core/fact-checker.js';
 import { initStrategicLayer } from './map/strategic-layer.js';
+import { initGraphicsV3, toggleMapFocusMode, setGraphicsPreset } from './map/graphics-v3.js';
+import { initMotionEngine } from './map/motion-engine.js';
 
 import {
   initBaseMap,
@@ -156,6 +158,7 @@ import {
   runIntervention,
   copyGeminiBridge
 } from './modules/intervention.js';
+
 import {
   initPacksUI,
   openEraWizardModal,
@@ -251,6 +254,7 @@ function toggleCleanView(forceState) {
 Object.assign(window, {
   installToDesktop,
   switchMode, locateOnMap, toggleChatPanel, toggleCleanView,
+  toggleMapFocusMode, setGraphicsPreset,
   setBaseLayer, toggleBaseVietnam, toggleBaseRivers, toggleSmartLabels,
   toggleSplitMap, openSplitMap, closeSplitMap,
   toggleMapPatches, focusMapPatch, deleteMapPatch,
@@ -279,7 +283,7 @@ Object.assign(window, {
   fillPrompt, runIntervention, copyGeminiBridge, openEraWizardModal, closeEraWizardModal, switchEraWizardTab,
   selectEraCard, createBranchFromEraWizard,
   openPackManagerModal, closePackManagerModal, triggerPackImport,
-  handlePackFileSelected, handleTogglePack, handleUninstallPack,verifyScenarioAgainstCanon,
+  handlePackFileSelected, handleTogglePack, handleUninstallPack, verifyScenarioAgainstCanon,
   downloadSampleSourcePack
 });
 
@@ -315,26 +319,29 @@ document.addEventListener('keydown', (e) => {
 async function startApp() {
   try {
     showBootloader('1/4 • Khởi tạo IndexedDB & Gói giai đoạn lịch sử...');
- mountModals('modals-root');
+    mountModals('modals-root');
 
- const presets = await loadPresets();
- store.setState({ presets }, null);
+    const presets = await loadPresets();
+    store.setState({ presets }, null);
 
- updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 Toàn cầu & 63 tỉnh VN...');
- updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 & Kho Chính sử cục bộ...');
-await Promise.all([
-  preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err)),
-  preloadCanonCorpus().catch((err) => console.warn('[Boot] Lỗi nạp Kho Chính sử:', err))
-]);
- const mapHandles = initBaseMap();
- initProvinceMesh();
- initStrategicLayer();
- initSixAgentsUI();
- updateBootloader(70, '3/4 • Dựng đồ thị lân cận & Bộ biểu tượng Chiến lược SVG...');
+    updateBootloader(35, '2/4 • Đang nạp Bản đồ GIS Admin-1 & Kho Chính sử cục bộ...');
+    await Promise.all([
+      preloadSubregionMesh().catch((err) => console.warn('[Boot] Lỗi nạp trước lưới:', err)),
+      preloadCanonCorpus().catch((err) => console.warn('[Boot] Lỗi nạp Kho Chính sử:', err))
+    ]);
+
+    const mapHandles = initBaseMap();
+    initProvinceMesh();
+    initStrategicLayer();
+    initSixAgentsUI();
+
+    updateBootloader(70, '3/4 • Kích hoạt Đồ họa Sa bàn & Bản đồ Động V3 Higher...');
+    initGraphicsV3(mapHandles.map);
+    initMotionEngine(mapHandles.map);
 
     initSplitMap(mapHandles.map);
     initMapPatches(mapHandles.map);
-   initDrawTools(mapHandles);
+    initDrawTools(mapHandles);
     initLogisticsRuler(mapHandles.map);
     initChronicle();
     initTimeline();
@@ -345,10 +352,10 @@ await Promise.all([
 
     await bootstrapWorkspace();
 
-    updateBootloader(95, '4/4 • Kích hoạt Khung 4 Tầng & Bản đồ Chiến lược...');
+    updateBootloader(95, '4/4 • Hoàn tất Khung 4 Tầng & Bản đồ Chiến lược V3 Higher...');
     store.emit('year:changed');
   } catch (err) {
-    console.error('[Main] Lỗi khởi chạy Biên Niên Địa Đồ 1.5:', err);
+    console.error('[Main] Lỗi khởi chạy THIÊN DIỄN TRƯỜNG CA 1.6.1:', err);
     showToast('Không khởi chạy được ứng dụng – hãy kiểm tra bạn đang mở bằng Live Server.');
   } finally {
     finishBootloader();

@@ -1,11 +1,11 @@
-/* ============================================================================
-   BIÊN NIÊN ĐỊA ĐỒ 1.6 — MAP: CARTO-ICONS.JS (CHẶNG 6B.3)
+﻿/* ============================================================================
+   THIÊN DIỄN TRƯỜNG CA 1.6.1 — MAP: CARTO-ICONS.JS (V3 HIGHER)
    Bộ biểu tượng chiến lược SVG nét mực cổ phân 4 cấp thành theo tầm quan trọng:
    - Cấp 4: palace         (Hoàng thành đa lầu gác — Kinh đô)
    - Cấp 3: major_citadel  (Cung điện 2 tầng — Thành trì lớn / Cố đô / Đại trấn)
    - Cấp 2: medium_citadel (Tòa lầu gác — Thành trì vừa / Phủ lỵ / Nội thành)
    - Cấp 1: fortress       (Thành lỗ châu mai — Pháo đài / Biên trấn / Đồn ải)
-   Cùng: battle, port, disaster, revolt, reform, diplomacy
+   Cùng: battle, port, disaster, revolt, reform, diplomacy + lớp Zoom LOD V3
    ============================================================================ */
 
 import { escapeHtml } from '../core/utils.js';
@@ -15,7 +15,7 @@ export const CARTO_DEFAULTS = {
   major_citadel:  { size: 34, color: '#241911', accent: '#CFA044', halo: '#FFFBF0', label: 'Thành trì lớn' },
   medium_citadel: { size: 27, color: '#2F2318', accent: '#C49A52', halo: '#FFFDF5', label: 'Thành trì vừa' },
   fortress:       { size: 21, color: '#382B1F', accent: '#A8824A', halo: '#FAF4E6', label: 'Pháo đài / Biên trấn' },
-  citadel:        { size: 27, color: '#2F2318', accent: '#C49A52', halo: '#FFFDF5', label: 'Thành trì' }, // Tương thích ngược
+  citadel:        { size: 27, color: '#2F2318', accent: '#C49A52', halo: '#FFFDF5', label: 'Thành trì' },
   battle:         { size: 35, color: '#8F1D18', accent: '#E0B454', halo: '#FFF3E8', label: 'Chiến sự' },
   port:           { size: 25, color: '#1E4663', accent: '#75A8C7', halo: '#F2F8FC', label: 'Thương cảng' },
   disaster:       { size: 30, color: '#A84316', accent: '#E89B3C', halo: '#FFF6EA', label: 'Thiên tai' },
@@ -132,7 +132,6 @@ export function injectCartoIconStyles() {
   document.head.appendChild(style);
 }
 
-/* Sinh SVG vector sắc nét phân 4 cấp thành + các biểu tượng chiến lược */
 export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
   const type = normalizeCartoType(rawType);
   const def = CARTO_DEFAULTS[type] || CARTO_DEFAULTS.medium_citadel;
@@ -142,26 +141,20 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
   const h = opts.halo || def.halo;
 
   switch (type) {
-    /* CẤP 4 — KINH ĐÔ: Hoàng thành uy nghiêm nhiều lầu gác (Chính điện 3 tầng + 2 lầu gác tả hữu + cổng tam quan) */
     case 'palace':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Nền thành đá & bậc tam cấp -->
           <path d="M4 40.5H44V43.5H4V40.5Z" fill="${c}"/>
           <path d="M7 33.5H41V40.5H7V33.5Z" fill="${h}" stroke="${c}" stroke-width="1.6"/>
-          <!-- Ba cổng vòm Hoàng thành -->
           <path d="M21 40.5V36C21 34.7 22.3 33.9 24 33.9C25.7 33.9 27 34.7 27 36V40.5H21Z" fill="${c}"/>
           <path d="M12.5 40.5V37C12.5 36.2 13.3 35.7 14.3 35.7C15.3 35.7 16.1 36.2 16.1 37V40.5H12.5Z" fill="${c}"/>
           <path d="M31.9 40.5V37C31.9 36.2 32.7 35.7 33.7 35.7C34.7 35.7 35.5 36.2 35.5 37V40.5H31.9Z" fill="${c}"/>
-          <!-- Lầu gác bên trái -->
           <rect x="6.5" y="25.8" width="7.2" height="7.7" fill="${a}" stroke="${c}" stroke-width="1.3"/>
           <path d="M3.2 26.2C5.2 25.9 6.6 24.8 7.6 23.2H12.8C13.8 24.8 15 25.8 16.5 26.2L15 27.9H5.2L3.2 26.2Z" fill="${c}"/>
           <path d="M5.6 21.8C7.2 21.5 8.4 20.5 9.2 19.2H11.2C12 20.5 13.2 21.5 14.8 21.8L13.5 23.2H6.9L5.6 21.8Z" fill="${c}"/>
-          <!-- Lầu gác bên phải -->
           <rect x="34.3" y="25.8" width="7.2" height="7.7" fill="${a}" stroke="${c}" stroke-width="1.3"/>
           <path d="M31.5 26.2C33 25.8 34.2 24.8 35.2 23.2H40.4C41.4 24.8 42.8 25.9 44.8 26.2L42.8 27.9H33L31.5 26.2Z" fill="${c}"/>
           <path d="M33.2 21.8C34.8 21.5 36 20.5 36.8 19.2H38.8C39.6 20.5 40.8 21.5 42.4 21.8L41.1 23.2H34.5L33.2 21.8Z" fill="${c}"/>
-          <!-- Tòa Chính điện trung tâm (3 tầng mái đao) -->
           <rect x="14.5" y="24" width="19" height="9.5" fill="${a}" stroke="${c}" stroke-width="1.5"/>
           <line x1="19" y1="24.5" x2="19" y2="33" stroke="${c}" stroke-width="1.2"/>
           <line x1="24" y1="24.5" x2="24" y2="33" stroke="${c}" stroke-width="1.2"/>
@@ -174,7 +167,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <path d="M21.6 6.2L24 3L26.4 6.2H21.6Z" fill="${a}" stroke="${c}" stroke-width="1.1"/>
         </svg>`;
 
-    /* CẤP 3 — THÀNH TRÌ LỚN (Biểu tượng cung điện 2 tầng mái cong cũ) */
     case 'major_citadel':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -191,23 +183,19 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <line x1="22" y1="19" x2="22" y2="24.2" stroke="${c}" stroke-width="1.2"/>
         </svg>`;
 
-    /* CẤP 2 — THÀNH TRÌ VỪA: Tòa lầu gác / Vọng lâu thanh thoát trên bệ thành */
     case 'medium_citadel':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M7 29.5H29V32H7V29.5Z" fill="${c}"/>
           <path d="M9.5 23.5H26.5V29.5H9.5V23.5Z" fill="${h}" stroke="${c}" stroke-width="1.5"/>
           <path d="M15.8 29.5V26.2C15.8 25.2 16.7 24.6 18 24.6C19.3 24.6 20.2 25.2 20.2 26.2V29.5H15.8Z" fill="${c}"/>
-          <!-- Tầng lầu gác thanh mảnh -->
           <rect x="12.2" y="15.2" width="11.6" height="8.3" fill="${a}" stroke="${c}" stroke-width="1.4"/>
           <line x1="15.5" y1="15.6" x2="15.5" y2="23.2" stroke="${c}" stroke-width="1.1"/>
           <line x1="20.5" y1="15.6" x2="20.5" y2="23.2" stroke="${c}" stroke-width="1.1"/>
-          <!-- Mái lầu cong -->
           <path d="M7.5 16.2C10.5 15.8 12.6 14 14.2 11.4H21.8C23.4 14 25.5 15.8 28.5 16.2L26.2 18H9.8L7.5 16.2Z" fill="${c}"/>
           <path d="M14.8 11.4L18 7.5L21.2 11.4H14.8Z" fill="${a}" stroke="${c}" stroke-width="1.1"/>
         </svg>`;
 
-    /* CẤP 1 — PHÁO ĐÀI / BIÊN TRẤN: Biểu tượng thành trì lỗ châu mai & lá cờ gốc */
     case 'fortress':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -220,7 +208,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <path d="M18 7L25 9.2L18 11.5V7Z" fill="${a}" stroke="${c}" stroke-width="1.1" stroke-linejoin="round"/>
         </svg>`;
 
-    /* CHIẾN SỰ: Hai thanh kiếm giao đấu sắc bén + tia va chạm */
     case 'battle':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -234,7 +221,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <path d="M18 6.5L19.1 9.5L22 10.2L19.1 11.1L18 14L16.9 11.1L14 10.2L16.9 9.5L18 6.5Z" fill="${a}" stroke="${c}" stroke-width="0.9"/>
         </svg>`;
 
-    /* THƯƠNG CẢNG / HẢI QUÂN: Mỏ neo cổ */
     case 'port':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -247,7 +233,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <path d="M26.5 22.8L25.2 20.5L23.2 22.2" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>`;
 
-    /* THIÊN TAI / LŨ LỤT / HẠN HÁN */
     case 'disaster':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -256,7 +241,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <path d="M11 26.2C13 24.8 15.5 24.8 18 26.2C20.5 27.6 23 27.6 25 26.2" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
         </svg>`;
 
-    /* KHỞI NGHĨA / BẤT ỔN DÂN SINH */
     case 'revolt':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -266,7 +250,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <line x1="14.2" y1="20.5" x2="21.8" y2="20.5" stroke="#241911" stroke-width="1.8" stroke-linecap="round"/>
         </svg>`;
 
-    /* CẢI CÁCH / HÀNH CHÍNH */
     case 'reform':
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -277,7 +260,6 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
           <circle cx="21.5" cy="22" r="2.7" fill="${a}" stroke="${c}" stroke-width="1.1"/>
         </svg>`;
 
-    /* NGOẠI GIAO */
     case 'diplomacy':
     default:
       return `
@@ -289,7 +271,7 @@ export function getCartoSvg(rawType = 'medium_citadel', opts = {}) {
   }
 }
 
-/* Tạo Leaflet divIcon sẵn dùng kèm nhãn tùy chọn */
+/* Tạo Leaflet divIcon sẵn dùng kèm nhãn tùy chọn + lớp LOD V3 Higher */
 export function createCartoLeafletIcon(rawType = 'medium_citadel', {
   label = '',
   size = null,
@@ -302,8 +284,11 @@ export function createCartoLeafletIcon(rawType = 'medium_citadel', {
   const def = CARTO_DEFAULTS[type] || CARTO_DEFAULTS.medium_citadel;
   const finalSize = Number(size || def.size);
   const svg = getCartoSvg(type, { size: finalSize, color, accent });
-  const labelHtml = label ? `<div class="carto-label-tag">${escapeHtml(label)}</div>` : '';
-  const extraClass = `is-${type}${isNeighbor ? ' is-neighbor' : ''}`;
+  const isMinorLabel = isNeighbor || type === 'fortress' || type === 'medium_citadel' || type === 'port';
+  const labelHtml = label
+    ? `<div class="carto-label-tag${isMinorLabel ? ' carto-label-minor' : ''}">${escapeHtml(label)}</div>`
+    : '';
+  const extraClass = `is-${type} carto-tier-${type}${isNeighbor ? ' is-neighbor' : ''}`;
 
   return L.divIcon({
     className: '',
